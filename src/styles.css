@@ -459,6 +459,7 @@ input[type="number"] {
 }
 
 .toggle-control {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-self: start;
