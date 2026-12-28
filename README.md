@@ -110,6 +110,8 @@ pnpm tauri build
 
 ```bash
 pnpm install
+pnpm lint
+pnpm fmt:check
 pnpm typecheck
 pnpm build
 
