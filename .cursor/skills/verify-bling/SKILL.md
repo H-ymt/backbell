@@ -1,13 +1,13 @@
 ---
-name: verify-backlog-os-notify
-description: Drive the Backlog OS Notify Tauri tray PoC the way a user does — launch the desktop window against a local read-only mock, exercise settings/connection/list behavior, and keep evidence after cleanup.
+name: verify-bling
+description: Drive the Bling Tauri tray PoC the way a user does — launch the desktop window against a local read-only mock, exercise settings/connection/list behavior, and keep evidence after cleanup.
 ---
 
-# Verify Backlog OS Notify
+# Verify Bling
 
 Use this skill when you need to prove the desktop settings window and polling PoC, not just that unit tests passed.
 
-The primary surface is the Tauri window titled `Backlog OS通知`. Secondary surfaces are the tray/menu-bar menu and OS notifications. This Linux environment can drive the window through AT-SPI. Tray click events are limited on Linux; prove tray presence separately and do not treat a missing tray click as a window failure.
+The primary surface is the Tauri window titled `Bling`. Secondary surfaces are the tray/menu-bar menu and OS notifications. This Linux environment can drive the window through AT-SPI. Tray click events are limited on Linux; prove tray presence separately and do not treat a missing tray click as a window failure.
 
 Never type or store a real Backlog API key. The mock accepts any non-empty dummy value such as `verify-dummy-key-not-real`.
 
@@ -24,12 +24,12 @@ Start an isolated instance (mock Backlog + app + empty data dir):
 
 ```bash
 export VERIFY_RUN_ID="$(date +%Y%m%d-%H%M%S)"
-export VERIFY_STATE_DIR="/tmp/backlog-os-notify-verify-$VERIFY_RUN_ID"
-export VERIFY_EVIDENCE_DIR="/opt/cursor/artifacts/verify-backlog-os-notify/$VERIFY_RUN_ID"
-.cursor/skills/verify-backlog-os-notify/scripts/control-backlog-notify launch
+export VERIFY_STATE_DIR="/tmp/bling-verify-$VERIFY_RUN_ID"
+export VERIFY_EVIDENCE_DIR="/opt/cursor/artifacts/verify-bling/$VERIFY_RUN_ID"
+.cursor/skills/verify-bling/scripts/control-bling launch
 ```
 
-Ready means AT-SPI can see application `backlog-os-notify` and window `Backlog OS通知`. The helper prints JSON with `ready: true`.
+Ready means AT-SPI can see application `bling` and window `Bling`. The helper prints JSON with `ready: true`.
 
 The helper sets:
 
@@ -43,7 +43,7 @@ Teardown is `cleanup` below. Launch does not reuse a previous data dir.
 ## Doctor
 
 ```bash
-.cursor/skills/verify-backlog-os-notify/scripts/control-backlog-notify doctor
+.cursor/skills/verify-bling/scripts/control-bling doctor
 ```
 
 Read-only. Succeeds only when the recorded app PID and mock PID are alive, `GET /health` on the mock returns 200, AT-SPI sees the app, and the disposable data dir exists. If anything looks off, run doctor before driving.
@@ -54,14 +54,14 @@ All interaction goes through the helper. It uses AT-SPI roles and accessible nam
 
 ```bash
 # Fill the masked API key field with a dummy value
-.cursor/skills/verify-backlog-os-notify/scripts/control-backlog-notify fill \
+.cursor/skills/verify-bling/scripts/control-bling fill \
   --name "Backlog API キー" --value "verify-dummy-key-not-real" --password
 
 # Click a named button
-.cursor/skills/verify-backlog-os-notify/scripts/control-backlog-notify click --name "接続テスト"
+.cursor/skills/verify-bling/scripts/control-bling click --name "接続テスト"
 
 # Wait until the accessibility tree contains text
-.cursor/skills/verify-backlog-os-notify/scripts/control-backlog-notify wait-text --text "検証ユーザー"
+.cursor/skills/verify-bling/scripts/control-bling wait-text --text "検証ユーザー"
 ```
 
 Stable handles:
@@ -85,12 +85,12 @@ Read `features/README.md` before driving a mapped feature. Drive the real window
 
 ## Evidence
 
-Write proof under `$VERIFY_EVIDENCE_DIR` (default `/opt/cursor/artifacts/verify-backlog-os-notify/$VERIFY_RUN_ID`):
+Write proof under `$VERIFY_EVIDENCE_DIR` (default `/opt/cursor/artifacts/verify-bling/$VERIFY_RUN_ID`):
 
 ```bash
-.cursor/skills/verify-backlog-os-notify/scripts/control-backlog-notify snapshot \
+.cursor/skills/verify-bling/scripts/control-bling snapshot \
   --path "$VERIFY_EVIDENCE_DIR/tree.txt"
-.cursor/skills/verify-backlog-os-notify/scripts/control-backlog-notify screenshot \
+.cursor/skills/verify-bling/scripts/control-bling screenshot \
   --path "$VERIFY_EVIDENCE_DIR/window.png"
 ```
 
@@ -105,17 +105,17 @@ Proof standards:
 ## Cleanup
 
 ```bash
-.cursor/skills/verify-backlog-os-notify/scripts/control-backlog-notify cleanup
+.cursor/skills/verify-bling/scripts/control-bling cleanup
 ```
 
 Kills only the PIDs recorded by this run. Removes scratch state and the disposable data dir. Leaves `$VERIFY_EVIDENCE_DIR` in place. After cleanup, confirm the evidence files still exist.
 
-Never `killall backlog-os-notify`.
+Never `killall bling`.
 
 ## Helpers
 
-- `.cursor/skills/verify-backlog-os-notify/scripts/control-backlog-notify` — launch, doctor, fill, click, wait-text, snapshot, screenshot, cleanup
-- `.cursor/skills/verify-backlog-os-notify/scripts/mock_backlog.py` — read-only mock started by `launch`
+- `.cursor/skills/verify-bling/scripts/control-bling` — launch, doctor, fill, click, wait-text, snapshot, screenshot, cleanup
+- `.cursor/skills/verify-bling/scripts/mock_backlog.py` — read-only mock started by `launch`
 
 Both are executable. Invoke the control script with the subcommands above.
 

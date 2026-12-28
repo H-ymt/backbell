@@ -15,18 +15,18 @@ Unread list lets a user see recent unread Backlog notifications and open the mat
 - Choose `今すぐ確認` in the header to poll immediately.
 - Click a row in the list. The row shows an issue-key pill, title, body summary, local time, and an open icon.
 
-## Driving it with control-backlog-notify
+## Driving it with control-bling
 
 Preconditions:
 
 - Settings have been saved with the dummy key. Open the `設定` tab first if the key still needs to be typed.
-- `control-backlog-notify doctor` reports `"ok": true`.
+- `control-bling doctor` reports `"ok": true`.
 - The mock returns baseline unread `PROJ-1` on the first notifications GET and adds `PROJ-3` later.
 
-- **Poll now.** Choose `今すぐ確認`. Run `control-backlog-notify click --name "今すぐ確認"`.
-- **See unread rows.** Choose the `お知らせ` nav button if it is not already selected. Run `control-backlog-notify click --name "お知らせ"`. Wait for issue keys. Run `control-backlog-notify wait-text --text "PROJ-1" --timeout 12`. Wait for the body summary with `control-backlog-notify wait-text --text "担当が割り当てられました" --timeout 5`. After a later poll, `PROJ-3` appears.
+- **Poll now.** Choose `今すぐ確認`. Run `control-bling click --name "今すぐ確認"`.
+- **See unread rows.** Choose the `お知らせ` nav button if it is not already selected. Run `control-bling click --name "お知らせ"`. Wait for issue keys. Run `control-bling wait-text --text "PROJ-1" --timeout 12`. Wait for the body summary with `control-bling wait-text --text "担当が割り当てられました" --timeout 5`. After a later poll, `PROJ-3` appears.
 - **Open a row.** Click the `PROJ-3` row button if it is exposed as a push button whose name includes the issue key. If AT-SPI does not expose the row name, record that limitation in Gotchas rather than clicking by coordinates.
-- **Proof.** Run `control-backlog-notify snapshot --path "$VERIFY_EVIDENCE_DIR/unread-list/after.tree.txt"` and `control-backlog-notify screenshot --path "$VERIFY_EVIDENCE_DIR/unread-list/after.png"`. The artifacts show the unread list region. The card must show the issue key, title, a body summary that is not the raw ISO timestamp, and a readable local time. The accessibility tree and screenshot must not contain `2026-01-01T00:00:00Z`.
+- **Proof.** Run `control-bling snapshot --path "$VERIFY_EVIDENCE_DIR/unread-list/after.tree.txt"` and `control-bling screenshot --path "$VERIFY_EVIDENCE_DIR/unread-list/after.png"`. The artifacts show the unread list region. The card must show the issue key, title, a body summary that is not the raw ISO timestamp, and a readable local time. The accessibility tree and screenshot must not contain `2026-01-01T00:00:00Z`.
 
 ## Gotchas
 

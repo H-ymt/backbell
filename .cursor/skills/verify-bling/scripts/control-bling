@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launch, doctor, drive, capture, and clean up Backlog OS Notify for verification."""
+"""Launch, doctor, drive, capture, and clean up Bling for verification."""
 from __future__ import annotations
 
 import argparse
@@ -15,10 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 SKILL_DIR = Path(__file__).resolve().parents[1]
-DEFAULT_EVIDENCE = Path("/opt/cursor/artifacts/verify-backlog-os-notify")
+DEFAULT_EVIDENCE = Path("/opt/cursor/artifacts/verify-bling")
 APP_BIN_CANDIDATES = [
-    ROOT / "src-tauri/target/debug/backlog-os-notify",
-    ROOT / "src-tauri/target/release/backlog-os-notify",
+    ROOT / "src-tauri/target/debug/bling",
+    ROOT / "src-tauri/target/release/bling",
 ]
 
 
@@ -27,7 +27,7 @@ def run_id() -> str:
 
 
 def state_dir() -> Path:
-    return Path(os.environ.get("VERIFY_STATE_DIR") or f"/tmp/backlog-os-notify-verify-{run_id()}")
+    return Path(os.environ.get("VERIFY_STATE_DIR") or f"/tmp/bling-verify-{run_id()}")
 
 
 def evidence_dir() -> Path:
@@ -101,7 +101,7 @@ def find_app(Atspi):
     desktop = Atspi.get_desktop(0)
     for i in range(desktop.get_child_count()):
         app = desktop.get_child_at_index(i)
-        if app and app.get_name() == "backlog-os-notify":
+        if app and app.get_name() == "bling":
             return app
     return None
 
@@ -121,7 +121,7 @@ def find_node(role: str, name: str):
     Atspi = atspi()
     app = find_app(Atspi)
     if app is None:
-        raise SystemExit("AT-SPI cannot see backlog-os-notify")
+        raise SystemExit("AT-SPI cannot see bling")
     nodes = []
     walk(app, nodes)
     for node in nodes:
@@ -137,7 +137,7 @@ def dump_tree() -> str:
     Atspi = atspi()
     app = find_app(Atspi)
     if app is None:
-        return "application backlog-os-notify not found"
+        return "application bling not found"
     lines = []
 
     def rec(node, depth=0):

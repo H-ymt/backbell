@@ -1,6 +1,6 @@
-# Backlog OS通知常駐アプリ（Tauri v2）PoC
+# Bling
 
-ブラウザを閉じていても、Backlog（デフォルト `globetails.backlog.jp`）の自分宛て未読お知らせを定期取得し、OS のネイティブ通知を出すトレイ／メニューバー常駐アプリの PoC です。Mac / Windows 両対応を見据えて Tauri v2 で構築しています。
+Bling は Backlog 非公式のデスクトップ通知常駐アプリです。ブラウザを閉じていても、Backlog（デフォルト `globetails.backlog.jp`）の自分宛て未読お知らせを定期取得し、OS のネイティブ通知を出します。Mac / Windows 両対応を見据えて Tauri v2 で構築しています。
 
 このアプリは **読み取り専用** です。`GET /api/v2/notifications` と `GET /api/v2/users/myself` 以外の Backlog API（既読化などの書き込み）は呼びません。
 
@@ -39,7 +39,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 # Node.js / pnpm（例）
 brew install node pnpm
 
-cd backlog-os-notify
+cd bling
 pnpm install
 pnpm tauri dev
 ```
@@ -54,7 +54,7 @@ pnpm tauri dev
 4. WebView2 Runtime が入っていることを確認する（Windows 11 では標準搭載のことが多い）
 
 ```powershell
-cd backlog-os-notify
+cd bling
 pnpm install
 pnpm tauri dev
 ```
@@ -80,7 +80,7 @@ pnpm install
 pnpm tauri build
 ```
 
-成果物は `src-tauri/target/release/bundle/` 以下に出ます。配布用の署名・公証は未実施です。
+成果物は `src-tauri/target/release/bling` と `src-tauri/target/release/bundle/` 以下に出ます。配布用の署名・公証は未実施です。
 
 ## テスト
 
@@ -102,7 +102,7 @@ GitHub Actions の雛形は `.github/workflows/build.yml` です。`workflow_dis
 
 PoC では API キーを OS キーチェーンではなく、アプリのデータディレクトリの `settings.json` に保存します。
 
-- Linux: `$XDG_CONFIG_HOME/backlog-os-notify/` または `~/.config/backlog-os-notify/`
+- Linux: `$XDG_CONFIG_HOME/bling/` または `~/.config/bling/`
 - macOS / Windows もホームまたは `%APPDATA%` 配下の同名ディレクトリ
 - 検証用に `BACKLOG_NOTIFY_DATA_DIR` で保存先を差し替えられます
 
@@ -154,12 +154,12 @@ Linux VM（この PoC 作業環境）での結果です。macOS / Windows 実機
 - `pnpm build`（`tsc` + `vite build`）成功
 - `cargo check` 成功
 - `cargo test` 成功（ユニット 15 件、結合 4 件）
-- `pnpm tauri build --debug --no-bundle` で Linux 向けバイナリを生成できた
-- 検証スキル `.cursor/skills/verify-backlog-os-notify/` を新 UI に合わせて更新し、launch / doctor / 設定・接続テスト / 保存 / ベースライン確認 / cleanup を実行した
+- `pnpm tauri build --debug --no-bundle` で Linux 向けバイナリ `src-tauri/target/debug/bling` を生成できた
+- 検証スキル `.cursor/skills/verify-bling/` を rename 後の名前に合わせて更新し、launch / doctor / 設定・接続テスト / 保存 / ベースライン確認 / cleanup を実行した
 - 接続テストはローカルの読み取り専用モックに対して行い、`検証ユーザー (verify-user)` を表示した
 - 設定保存後の再確認で、初回ベースライン（未読 1 件、一斉通知なし）と一覧の `PROJ-1` を確認した
 - 形式検証スキル `.cursor/skills/formal-verify-polling/` で TLC を実行し、本体モデルは不変条件を満たした。壊した変種はそれぞれ失敗した
-- cleanup 後も `/opt/cursor/artifacts/verify-backlog-os-notify/` にスクリーンショットと AT-SPI ツリーが残った
+- cleanup 後も `/opt/cursor/artifacts/verify-bling/` にスクリーンショットと AT-SPI ツリーが残った
 - スクリーンショットはリポジトリに含めていない
 
 Linux では Tauri のトレイクリックイベントが飛ばないため、トレイメニュー操作の自動操作は未完了です。ウィンドウ本体の設定・接続テストは実アプリで確認済みです。

@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    name: Test and typecheck
+    name: Test and typecheck Bling
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
           cargo test
 
   build:
-    name: Bundle (${{ matrix.os }})
+    name: Bundle Bling (${{ matrix.os }})
     needs: test
     strategy:
       fail-fast: false

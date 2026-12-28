@@ -199,7 +199,7 @@ async fn update_tray(app: &AppHandle) {
         )
     };
     let status_label = menu_status_label(&kind, paused);
-    let tooltip = format!("Backlog OS通知: {tray_label}");
+    let tooltip = format!("Bling: {tray_label}");
     if let Some(tray) = app.tray_by_id("main-tray") {
         let _ = tray.set_tooltip(Some(&tooltip));
     }
@@ -312,7 +312,7 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                 let _ = app
                     .notification()
                     .builder()
-                    .title("Backlog OS通知")
+                    .title("Bling")
                     .body("初回テスト通知です。以降は新着のみ通知します。")
                     .show();
             }
@@ -375,7 +375,11 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     )?;
     let quit_i = MenuItem::with_id(app, "quit", "終了", true, Some("CmdOrCtrl+Q"))?;
 
+    let app_label = MenuItem::with_id(app, "app-label", "Bling", false, None::<&str>)?;
+
     let menu = MenuBuilder::new(app)
+        .item(&app_label)
+        .separator()
         .item(&open_i)
         .item(&check_i)
         .item(&pause_i)
@@ -397,7 +401,7 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     TrayIconBuilder::with_id("main-tray")
         .icon_templated(tray_icon)
         .menu(&menu)
-        .tooltip("Backlog OS通知")
+        .tooltip("Bling")
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open-inbox" => show_main_window_tab(app, "inbox"),

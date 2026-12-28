@@ -32,8 +32,8 @@ function renderShell(): void {
         <div class="sidebar-brand" data-tauri-drag-region>
           <span class="brand-mark" aria-hidden="true"></span>
           <div>
-            <p class="eyebrow">Backlog</p>
-            <h1>OS通知</h1>
+            <p class="eyebrow">Backlog 非公式</p>
+            <h1>Bling</h1>
           </div>
         </div>
         <nav class="nav" aria-label="表示切替">
@@ -58,7 +58,7 @@ function renderShell(): void {
       <div class="main" id="main">
         <header class="topbar" data-tauri-drag-region>
           <div>
-            <p class="crumb" id="crumb">Backlog / お知らせ</p>
+            <p class="crumb" id="crumb">Bling / お知らせ</p>
             <h2 id="page-title">お知らせ</h2>
           </div>
           <div class="quick-actions">
@@ -165,7 +165,7 @@ function setTab(tab: TabId): void {
   el("tab-settings").classList.toggle("active", !inbox);
   el("panel-inbox").hidden = !inbox;
   el("panel-settings").hidden = inbox;
-  el("crumb").textContent = inbox ? "Backlog / お知らせ" : "Backlog / 設定";
+  el("crumb").textContent = inbox ? "Bling / お知らせ" : "Bling / 設定";
   el("page-title").textContent = inbox ? "お知らせ" : "設定";
   el("main").scrollTop = 0;
 }

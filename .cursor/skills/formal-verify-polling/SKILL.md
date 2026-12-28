@@ -1,6 +1,6 @@
 ---
 name: formal-verify-polling
-description: Model-check Backlog OS Notify polling, pause, retry, baseline, dedup, and settings consistency with TLC. Use when changing run_poll_cycle, DedupState::apply, toggle_pause, or save_settings.
+description: Model-check Bling polling, pause, retry, baseline, dedup, and settings consistency with TLC. Use when changing run_poll_cycle, DedupState::apply, toggle_pause, or save_settings.
 ---
 
 # Formal verify polling

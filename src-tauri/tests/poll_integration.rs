@@ -1,4 +1,4 @@
-use backlog_os_notify_lib::testing::{
+use bling_lib::testing::{
     issue_url, notification_target_url, parse_notifications, poll_once, unread_only, BacklogClient,
     DedupState, Settings,
 };

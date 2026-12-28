@@ -1,7 +1,8 @@
 {
-  "name": "backlog-os-notify",
+  "name": "bling",
   "private": true,
   "version": "0.1.0",
+  "description": "Bling, unofficial desktop notifier for Backlog",
   "type": "module",
   "engines": {
     "node": ">=26"

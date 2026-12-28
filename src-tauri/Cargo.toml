@@ -1,13 +1,13 @@
 [package]
-name = "backlog-os-notify"
+name = "bling"
 version = "0.1.0"
-description = "Backlog OS notification tray PoC"
+description = "Bling, unofficial desktop notifier for Backlog"
 authors = ["yamato-handai-dev"]
 edition = "2021"
 rust-version = "1.97"
 
 [lib]
-name = "backlog_os_notify_lib"
+name = "bling_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
