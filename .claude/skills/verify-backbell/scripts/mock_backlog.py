@@ -46,6 +46,7 @@ WITH_NEW = [
 
 class Handler(BaseHTTPRequestHandler):
     poll_count = 0
+    mode = "ok"
     log_path: Path | None = None
 
     def log_message(self, fmt: str, *args) -> None:
@@ -72,6 +73,17 @@ class Handler(BaseHTTPRequestHandler):
         api_key = (query.get("apiKey") or [""])[0]
         if parsed.path == "/health":
             self._send(200, {"ok": True, "pollCount": Handler.poll_count})
+            return
+        if parsed.path == "/control":
+            Handler.mode = query["mode"][0]
+            self._send(200, {"mode": Handler.mode})
+            return
+        if Handler.mode == "drop":
+            self.log_message("%s", f"dropped GET {self.path}")
+            self.close_connection = True
+            return
+        if Handler.mode != "ok":
+            self._send(int(Handler.mode), {"errors": [{"message": f"mock {Handler.mode}"}]})
             return
         if not api_key:
             self._send(401, {"errors": [{"message": "Authentication failure."}]})

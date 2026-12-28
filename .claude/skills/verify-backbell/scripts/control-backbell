@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""検証用の Backbell を macOS で起動し、操作し、証拠を残して片付ける。"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[4]
+SCRIPTS = Path(__file__).resolve().parent
+# `cargo test` などが target/debug/backbell を画面の空なバイナリで上書きするので、ビルド先を分ける。
+TARGET_DIR = ROOT / "src-tauri/target/verify"
+BINARY = TARGET_DIR / "debug/backbell"
+SOURCES = ["src", "index.html", "src-tauri/src", "src-tauri/Cargo.toml", "src-tauri/tauri.conf.json"]
+READY_TEXT = "今すぐ確認"
+KEYCHAIN_SERVICE = "io.github.h-ymt.backbell"
+
+RUN_ID = os.environ.get("VERIFY_RUN_ID", "default")
+SCRATCH = Path(f"/tmp/backbell-verify-{RUN_ID}")
+STATE_FILE = SCRATCH / "run.json"
+DATA_DIR = SCRATCH / "data"
+AX = SCRATCH / "ax"
+MOCK_LOG = SCRATCH / "mock.log"
+
+
+def load_state() -> dict:
+    if not STATE_FILE.exists():
+        raise SystemExit(f"{STATE_FILE} がない。先に launch する")
+    return json.loads(STATE_FILE.read_text())
+
+
+def command_of(pid: int) -> str:
+    return subprocess.run(["ps", "-p", str(pid), "-o", "command="], capture_output=True, text=True).stdout
+
+
+def owned(state: dict, key: str) -> bool:
+    """pid が再利用されていても他人のプロセスを触らないよう、コマンドも照合する。"""
+    marker = {"appPid": str(BINARY), "mockPid": str(MOCK_LOG)}[key]
+    return key in state and marker in command_of(state[key])
+
+
+def ax(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    result = subprocess.run([str(AX), *args], capture_output=True, text=True)
+    if check and result.returncode != 0:
+        raise SystemExit(result.stderr.strip())
+    return result
+
+
+def app_ax(*args: str) -> str:
+    state = load_state()
+    if not owned(state, "appPid"):
+        raise SystemExit("この検証で起動した Backbell が動いていない")
+    return ax(args[0], str(state["appPid"]), *args[1:]).stdout
+
+
+def permissions() -> dict:
+    return json.loads(ax("permissions").stdout)
+
+
+def mock_get(state: dict, path: str) -> dict:
+    with urllib.request.urlopen(f"http://127.0.0.1:{state['mockPort']}{path}", timeout=2) as response:
+        return json.load(response)
+
+
+def wait_until(probe, timeout: float, message: str) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if probe():
+            return
+        time.sleep(0.3)
+    raise SystemExit(message)
+
+
+def stale_sources() -> list[str]:
+    if not BINARY.exists():
+        return ["(未ビルド)"]
+    built = BINARY.stat().st_mtime
+    files = [f for s in SOURCES for f in ([ROOT / s] if (ROOT / s).is_file() else (ROOT / s).rglob("*"))]
+    return [str(f.relative_to(ROOT)) for f in files if f.is_file() and f.stat().st_mtime > built]
+
+
+def cmd_build(_: argparse.Namespace) -> None:
+    subprocess.check_call(
+        ["pnpm", "tauri", "build", "--debug", "--no-bundle"],
+        cwd=ROOT,
+        env={**os.environ, "CARGO_TARGET_DIR": str(TARGET_DIR)},
+    )
+
+
+def cmd_launch(_: argparse.Namespace) -> None:
+    if SCRATCH.exists():
+        raise SystemExit(f"{SCRATCH} が残っている。cleanup するか、別の VERIFY_RUN_ID を使う")
+    if stale := stale_sources():
+        raise SystemExit(f"バイナリが古い: {stale}\ncontrol-backbell build を実行する")
+
+    SCRATCH.mkdir()
+    DATA_DIR.mkdir()
+    evidence = Path.home() / ".cache/backbell-verify" / f"{time.strftime('%Y%m%d-%H%M%S')}-{RUN_ID}"
+    evidence.mkdir(parents=True)
+    state: dict = {"evidence": str(evidence)}
+    STATE_FILE.write_text(json.dumps(state))
+    subprocess.check_call(["swiftc", str(SCRIPTS / "ax.swift"), "-o", str(AX)])
+    if not permissions()["accessibility"]:
+        shutil.rmtree(SCRATCH)
+        evidence.rmdir()
+        raise SystemExit("アクセシビリティ権限がない。SKILL.md の「権限」を見る")
+
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        state["mockPort"] = sock.getsockname()[1]
+    mock = subprocess.Popen(
+        [sys.executable, str(SCRIPTS / "mock_backlog.py"), "--port", str(state["mockPort"]), "--log", str(MOCK_LOG)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    state["mockPid"] = mock.pid
+    STATE_FILE.write_text(json.dumps(state))
+
+    def mock_ready() -> bool:
+        try:
+            return mock_get(state, "/health")["ok"]
+        except OSError:
+            return False
+
+    wait_until(mock_ready, 10, "モックが起動しない")
+
+    with (SCRATCH / "app.log").open("w") as log:
+        app = subprocess.Popen(
+            [str(BINARY)],
+            env={
+                **os.environ,
+                "BACKLOG_NOTIFY_DATA_DIR": str(DATA_DIR),
+                "BACKLOG_NOTIFY_API_BASE": f"http://127.0.0.1:{state['mockPort']}",
+            },
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    state["appPid"] = app.pid
+    STATE_FILE.write_text(json.dumps(state))
+
+    wait_until(
+        lambda: READY_TEXT in ax("tree", str(app.pid), check=False).stdout,
+        20,
+        "画面の中身が表示されない",
+    )
+    # 起動直後の確認が終わると入力欄が保存値で上書きされる。それより前に操作させない。
+    wait_until(
+        lambda: "APIキーが設定されていません" in ax("tree", str(app.pid), check=False).stdout,
+        10,
+        "起動直後の確認が終わらない",
+    )
+    time.sleep(0.5)
+    print(json.dumps({"ready": True, "evidence": str(evidence)}, ensure_ascii=False))
+
+
+def cmd_doctor(_: argparse.Namespace) -> None:
+    state = load_state()
+    granted = permissions()
+    problems = [f"{key} のプロセスがない" for key in ("appPid", "mockPid") if not owned(state, key)]
+    if stale := stale_sources():
+        problems.append(f"バイナリが古い: {stale}")
+    try:
+        mock_get(state, "/health")
+    except (OSError, KeyError) as error:
+        problems.append(f"モックが応答しない: {error}")
+    if not granted["accessibility"]:
+        problems.append("アクセシビリティ権限がない")
+    elif owned(state, "appPid"):
+        # ウィンドウを閉じている間はツリーが空になる。それは正常。
+        tree = app_ax("tree")
+        if tree and READY_TEXT not in tree:
+            problems.append("ウィンドウの中身が空")
+    if not granted["screenRecording"]:
+        problems.append("画面収録の権限がない（screenshot が使えない）")
+    print(json.dumps({"ok": not problems, "problems": problems, **state}, ensure_ascii=False, indent=2))
+    if problems:
+        raise SystemExit(1)
+
+
+def cmd_click(args: argparse.Namespace) -> None:
+    app_ax("press", args.name)
+
+
+def cmd_fill(args: argparse.Namespace) -> None:
+    app_ax("fill", args.name, args.value)
+
+
+def cmd_close(_: argparse.Namespace) -> None:
+    app_ax("close")
+
+
+def cmd_tray(args: argparse.Namespace) -> None:
+    print(app_ax("tray", args.item) if args.item else app_ax("tray-tree"), end="")
+
+
+def cmd_wait_text(args: argparse.Namespace) -> None:
+    wait_until(lambda: args.text in app_ax("tree"), args.timeout, f"{args.text!r} が画面に出ない")
+
+
+def cmd_mock(args: argparse.Namespace) -> None:
+    print(json.dumps(mock_get(load_state(), f"/control?mode={args.mode}")))
+
+
+def cmd_capture(args: argparse.Namespace) -> None:
+    base = Path(load_state()["evidence"]) / args.name
+    base.parent.mkdir(parents=True, exist_ok=True)
+    tree = base.with_name(base.name + ".tree.txt")
+    tree.write_text(app_ax("tree"))
+    print(tree)
+    shutil.copy(MOCK_LOG, base.with_name(base.name + ".mock.log")) if MOCK_LOG.exists() else None
+    if not permissions()["screenRecording"]:
+        raise SystemExit("ツリーだけ保存した。画面収録の権限がないのでスクリーンショットは撮れない")
+    image = base.with_name(base.name + ".png")
+    subprocess.check_call(["screencapture", "-x", "-o", f"-l{app_ax('window-id').strip()}", str(image)])
+    print(image)
+
+
+def cmd_cleanup(_: argparse.Namespace) -> None:
+    if not SCRATCH.exists():
+        print("片付けるものはない")
+        return
+    state = load_state() if STATE_FILE.exists() else {}
+    for key in ("appPid", "mockPid"):
+        if owned(state, key):
+            os.kill(state[key], signal.SIGTERM)
+            wait_until(lambda: not owned(state, key), 5, f"{key} が終了しない")
+    # アプリはデータディレクトリごとにキーチェーンの項目を作る。この検証の項目だけ消す。
+    keychain = subprocess.run(
+        ["security", "delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", str(DATA_DIR)],
+        capture_output=True,
+    )
+    shutil.rmtree(SCRATCH)
+    print(json.dumps({"keychainItemDeleted": keychain.returncode == 0, "evidenceKept": state.get("evidence")}))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(required=True)
+
+    def command(name: str, handler, *arguments) -> None:
+        child = sub.add_parser(name)
+        child.set_defaults(handler=handler)
+        for flags, options in arguments:
+            child.add_argument(flags, **options)
+
+    command("build", cmd_build)
+    command("launch", cmd_launch)
+    command("doctor", cmd_doctor)
+    command("click", cmd_click, ("name", {}))
+    command("fill", cmd_fill, ("name", {}), ("value", {}))
+    command("close", cmd_close)
+    command("tray", cmd_tray, ("item", {"nargs": "?"}))
+    command("wait-text", cmd_wait_text, ("text", {}), ("--timeout", {"type": float, "default": 8}))
+    command("mock", cmd_mock, ("mode", {"choices": ["ok", "401", "429", "drop"]}))
+    command("capture", cmd_capture, ("name", {}))
+    command("cleanup", cmd_cleanup)
+    args = parser.parse_args()
+    args.handler(args)
+
+
+if __name__ == "__main__":
+    main()
