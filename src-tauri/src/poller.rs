@@ -28,10 +28,72 @@ impl Default for PersistedState {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PollStatusKind {
+    #[default]
+    Idle,
+    Polling,
+    Paused,
+    MissingKey,
+    AuthError,
+    NetworkError,
+    RateLimited,
+    Ok,
+    Error,
+}
+
+impl PollStatusKind {
+    pub const ALL: [Self; 9] = [
+        Self::Idle,
+        Self::Polling,
+        Self::Paused,
+        Self::MissingKey,
+        Self::AuthError,
+        Self::NetworkError,
+        Self::RateLimited,
+        Self::Ok,
+        Self::Error,
+    ];
+
+    pub fn tray_label(self, paused: bool) -> &'static str {
+        if paused {
+            return "一時停止中";
+        }
+        match self {
+            Self::Ok => "監視中",
+            Self::Polling => "確認中",
+            Self::MissingKey => "APIキー未設定",
+            Self::AuthError => "認証エラー",
+            Self::NetworkError => "ネットワークエラー",
+            Self::RateLimited => "レート制限",
+            Self::Error => "エラー",
+            Self::Idle | Self::Paused => "待機中",
+        }
+    }
+
+    pub fn menu_label(self, paused: bool) -> &'static str {
+        if paused {
+            return "一時停止中";
+        }
+        match self {
+            Self::Ok => "稼働中",
+            Self::Idle
+            | Self::Polling
+            | Self::Paused
+            | Self::MissingKey
+            | Self::AuthError
+            | Self::NetworkError
+            | Self::RateLimited
+            | Self::Error => self.tray_label(false),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppStatus {
-    pub kind: String,
+    pub kind: PollStatusKind,
     pub message: String,
     pub paused: bool,
     pub last_checked_at: Option<String>,
@@ -42,12 +104,12 @@ pub struct AppStatus {
 impl Default for AppStatus {
     fn default() -> Self {
         Self {
-            kind: "idle".into(),
+            kind: PollStatusKind::Idle,
             message: "待機中".into(),
             paused: false,
             last_checked_at: None,
             unread_count: 0,
-            tray_label: "待機中".into(),
+            tray_label: PollStatusKind::Idle.tray_label(false).into(),
         }
     }
 }
@@ -74,29 +136,14 @@ pub fn save_persisted_state(dir: &Path, state: &PersistedState) -> Result<(), St
 }
 
 pub fn status_from_error(error: &ApiError, paused: bool) -> AppStatus {
+    let kind = error.kind();
     AppStatus {
-        kind: error.kind().into(),
+        kind,
         message: error.to_string(),
         paused,
         last_checked_at: Some(now_label()),
         unread_count: 0,
-        tray_label: tray_label_for(error.kind(), paused),
-    }
-}
-
-pub fn tray_label_for(kind: &str, paused: bool) -> String {
-    if paused {
-        return "一時停止中".into();
-    }
-    match kind {
-        "ok" => "監視中".into(),
-        "polling" => "確認中".into(),
-        "missing_key" => "APIキー未設定".into(),
-        "auth_error" => "認証エラー".into(),
-        "network_error" => "ネットワークエラー".into(),
-        "rate_limited" => "レート制限".into(),
-        "error" => "エラー".into(),
-        _ => "待機中".into(),
+        tray_label: kind.tray_label(paused).into(),
     }
 }
 
@@ -168,13 +215,13 @@ impl RuntimeState {
         let mut status = AppStatus::default();
         status.paused = persisted.paused;
         if persisted.paused {
-            status.kind = "paused".into();
+            status.kind = PollStatusKind::Paused;
             status.message = "ポーリングを一時停止しています".into();
-            status.tray_label = tray_label_for("paused", true);
+            status.tray_label = PollStatusKind::Paused.tray_label(true).into();
         } else if settings.api_key.trim().is_empty() {
-            status.kind = "missing_key".into();
+            status.kind = PollStatusKind::MissingKey;
             status.message = "APIキーが設定されていません".into();
-            status.tray_label = tray_label_for("missing_key", false);
+            status.tray_label = PollStatusKind::MissingKey.tray_label(false).into();
         }
         Ok(Self {
             settings,
@@ -198,4 +245,69 @@ pub fn notification_title(item: &Notification) -> String {
 
 pub fn notification_body(item: &Notification) -> String {
     item.summary_text()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    fn parse_ts_poll_status_kinds(types_ts: &str) -> BTreeSet<String> {
+        let start = types_ts
+            .find("export type PollStatusKind")
+            .expect("PollStatusKind declaration in src/types.ts");
+        let after = &types_ts[start..];
+        let end = after
+            .find(';')
+            .expect("semicolon terminating PollStatusKind in src/types.ts");
+        let block = &after[..end];
+
+        let mut kinds = BTreeSet::new();
+        let mut rest = block;
+        while let Some(open) = rest.find('"') {
+            rest = &rest[open + 1..];
+            let close = rest
+                .find('"')
+                .expect("closing quote in PollStatusKind literal");
+            kinds.insert(rest[..close].to_string());
+            rest = &rest[close + 1..];
+        }
+        kinds
+    }
+
+    #[test]
+    fn poll_status_kind_matches_typescript_union() {
+        let ts_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/types.ts");
+        let ts_source = fs::read_to_string(&ts_path)
+            .unwrap_or_else(|err| panic!("failed to read {}: {err}", ts_path.display()));
+        let ts_kinds = parse_ts_poll_status_kinds(&ts_source);
+
+        let rust_kinds: BTreeSet<String> = PollStatusKind::ALL
+            .into_iter()
+            .map(|kind| {
+                serde_json::to_value(kind)
+                    .expect("serialize PollStatusKind")
+                    .as_str()
+                    .expect("PollStatusKind serializes to string")
+                    .to_string()
+            })
+            .collect();
+
+        assert_eq!(
+            rust_kinds, ts_kinds,
+            "Rust PollStatusKind and src/types.ts PollStatusKind diverged; update both enums"
+        );
+    }
+
+    #[test]
+    fn paused_overrides_tray_and_menu_labels() {
+        for kind in PollStatusKind::ALL {
+            assert_eq!(kind.tray_label(true), "一時停止中");
+            assert_eq!(kind.menu_label(true), "一時停止中");
+            assert!(!kind.tray_label(false).is_empty());
+            assert!(!kind.menu_label(false).is_empty());
+        }
+        assert_eq!(PollStatusKind::Ok.tray_label(false), "監視中");
+        assert_eq!(PollStatusKind::Ok.menu_label(false), "稼働中");
+    }
 }

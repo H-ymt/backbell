@@ -1,6 +1,6 @@
 use bling_lib::testing::{
     issue_url, notification_target_url, parse_notifications, poll_once, unread_only, BacklogClient,
-    DedupState, Settings,
+    DedupState, PollStatusKind, Settings,
 };
 use serde_json::json;
 use wiremock::matchers::{method, path, query_param};
@@ -108,10 +108,10 @@ async fn auth_and_rate_limit_errors_are_classified() {
     let mut dedup = DedupState::default();
 
     let auth = poll_once(&client, &settings, &mut dedup).await.unwrap_err();
-    assert_eq!(auth.kind(), "auth_error");
+    assert_eq!(auth.kind(), PollStatusKind::AuthError);
 
     let limited = poll_once(&client, &settings, &mut dedup).await.unwrap_err();
-    assert_eq!(limited.kind(), "rate_limited");
+    assert_eq!(limited.kind(), PollStatusKind::RateLimited);
 }
 
 #[tokio::test]
@@ -121,7 +121,7 @@ async fn missing_api_key_does_not_call_network() {
     settings.api_key.clear();
     let mut dedup = DedupState::default();
     let err = poll_once(&client, &settings, &mut dedup).await.unwrap_err();
-    assert_eq!(err.kind(), "missing_key");
+    assert_eq!(err.kind(), PollStatusKind::MissingKey);
 }
 
 #[test]
