@@ -60,6 +60,115 @@ pub struct PollOutcome {
     pub emit_first_run_test: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PollTrigger {
+    Auto,
+    Manual,
+}
+
+impl PollTrigger {
+    pub fn should_skip(self, paused: bool) -> bool {
+        paused && matches!(self, Self::Auto)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum PollCycleReport {
+    SkippedPaused,
+    Completed(PollOutcome),
+    Failed,
+}
+
+pub struct PollCoordinator {
+    lock: Mutex<()>,
+}
+
+impl Default for PollCoordinator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl PollCoordinator {
+    pub fn new() -> Self {
+        Self {
+            lock: Mutex::new(()),
+        }
+    }
+
+    pub async fn run_cycle<F, Fut>(
+        &self,
+        state: &SharedState,
+        trigger: PollTrigger,
+        on_polling_started: F,
+    ) -> PollCycleReport
+    where
+        F: FnOnce() -> Fut,
+        Fut: std::future::Future<Output = ()>,
+    {
+        let _poll_guard = self.lock.lock().await;
+
+        let (client, settings) = {
+            let mut guard = state.lock().await;
+            if trigger.should_skip(guard.persisted.paused) {
+                return PollCycleReport::SkippedPaused;
+            }
+            guard.status.kind = "polling".into();
+            guard.status.message = "お知らせを確認しています".into();
+            guard.status.tray_label = tray_label_for("polling", guard.persisted.paused);
+            (guard.client.clone(), guard.settings.clone())
+        };
+        on_polling_started().await;
+
+        match fetch_unread(&client, &settings).await {
+            Ok(unread) => {
+                let items = to_items(&settings.host, &unread);
+                let mut guard = state.lock().await;
+                let first_baseline = !guard.persisted.dedup.baseline_done;
+                let DedupResult {
+                    baseline_recorded,
+                    new_notifications,
+                } = guard.persisted.dedup.apply(&unread);
+                let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
+                let paused = guard.persisted.paused;
+                guard.recent = items;
+                guard.status = AppStatus {
+                    kind: if paused { "paused".into() } else { "ok".into() },
+                    message: if baseline_recorded {
+                        format!(
+                            "初回ベースラインを記録しました（未読 {} 件、一斉通知なし）",
+                            unread.len()
+                        )
+                    } else if new_notifications.is_empty() {
+                        format!("新着なし（未読 {} 件）", unread.len())
+                    } else {
+                        format!("新着 {} 件を検知しました", new_notifications.len())
+                    },
+                    paused,
+                    last_checked_at: Some(now_label()),
+                    unread_count: unread.len(),
+                    tray_label: tray_label_for(if paused { "paused" } else { "ok" }, paused),
+                };
+                PollCycleReport::Completed(PollOutcome {
+                    unread,
+                    new_notifications,
+                    baseline_recorded,
+                    emit_first_run_test: first_baseline && settings.first_run_test_notification,
+                })
+            }
+            Err(err) => {
+                let mut guard = state.lock().await;
+                let paused = guard.persisted.paused;
+                guard.status = status_from_error(&err, paused);
+                if matches!(err, ApiError::MissingApiKey) {
+                    guard.recent.clear();
+                }
+                PollCycleReport::Failed
+            }
+        }
+    }
+}
+
 pub fn load_persisted_state(dir: &Path) -> PersistedState {
     match fs::read_to_string(state_path(dir)) {
         Ok(raw) => serde_json::from_str(&raw).unwrap_or_default(),
@@ -126,18 +235,25 @@ pub fn to_items(host: &str, notifications: &[Notification]) -> Vec<NotificationI
         .collect()
 }
 
-pub async fn poll_once(
+async fn fetch_unread(
     client: &BacklogClient,
     settings: &Settings,
-    dedup: &mut DedupState,
-) -> Result<PollOutcome, ApiError> {
+) -> Result<Vec<Notification>, ApiError> {
     if settings.api_key.trim().is_empty() {
         return Err(ApiError::MissingApiKey);
     }
     let fetched = client
         .fetch_notifications(&settings.host, &settings.api_key)
         .await?;
-    let unread = unread_only(fetched);
+    Ok(unread_only(fetched))
+}
+
+pub async fn poll_once(
+    client: &BacklogClient,
+    settings: &Settings,
+    dedup: &mut DedupState,
+) -> Result<PollOutcome, ApiError> {
+    let unread = fetch_unread(client, settings).await?;
     let first_baseline = !dedup.baseline_done;
     let DedupResult {
         baseline_recorded,

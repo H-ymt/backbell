@@ -6,10 +6,10 @@ mod settings;
 mod urls;
 
 use crate::backlog::NotificationItem;
-use crate::error::{ApiError, ConnectionTestResult};
+use crate::error::ConnectionTestResult;
 use crate::poller::{
-    notification_body, notification_title, now_label, poll_once, save_persisted_state,
-    status_from_error, to_items, tray_label_for, AppStatus, RuntimeState, SharedState,
+    notification_body, notification_title, save_persisted_state, tray_label_for, AppStatus,
+    PollCoordinator, PollCycleReport, PollTrigger, RuntimeState, SharedState,
 };
 use crate::settings::{
     data_dir, resolve_api_key, save_settings as persist_settings, PublicSettings, Settings,
@@ -25,8 +25,11 @@ use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::{Mutex, Notify};
 
+const INITIAL_POLL_DELAY: Duration = Duration::from_secs(1);
+
 struct PollControl {
     wake: Notify,
+    coordinator: PollCoordinator,
 }
 
 struct TrayMenuHandles {
@@ -77,6 +80,7 @@ async fn get_settings(state: tauri::State<'_, SharedState>) -> Result<PublicSett
 async fn save_settings(
     app: AppHandle,
     state: tauri::State<'_, SharedState>,
+    control: tauri::State<'_, Arc<PollControl>>,
     host: String,
     api_key: String,
     poll_interval_secs: u64,
@@ -100,7 +104,8 @@ async fn save_settings(
     drop(guard);
     emit_refresh(&app);
     update_tray(&app).await;
-    run_poll_cycle(&app, &state, true).await;
+    run_poll_cycle(&app, &state, &control, PollTrigger::Manual).await;
+    control.wake.notify_one();
     Ok(next.public_view())
 }
 
@@ -124,22 +129,29 @@ async fn test_connection(
     host: String,
     api_key: String,
 ) -> Result<ConnectionTestResult, String> {
-    let guard = state.lock().await;
-    let key = resolve_api_key(&guard.settings.api_key, &api_key);
-    let host = if host.trim().is_empty() {
-        guard.settings.host.clone()
-    } else {
-        host
+    let (client, host, key) = {
+        let guard = state.lock().await;
+        let key = resolve_api_key(&guard.settings.api_key, &api_key);
+        let host = if host.trim().is_empty() {
+            guard.settings.host.clone()
+        } else {
+            host
+        };
+        (guard.client.clone(), host, key)
     };
-    match guard.client.fetch_myself(&host, &key).await {
+    match client.fetch_myself(&host, &key).await {
         Ok(user) => Ok(ConnectionTestResult::success(user.name, user.user_id)),
         Err(err) => Ok(ConnectionTestResult::failure(err.to_string())),
     }
 }
 
 #[tauri::command]
-async fn check_now(app: AppHandle, state: tauri::State<'_, SharedState>) -> Result<AppStatus, String> {
-    run_poll_cycle(&app, &state, true).await;
+async fn check_now(
+    app: AppHandle,
+    state: tauri::State<'_, SharedState>,
+    control: tauri::State<'_, Arc<PollControl>>,
+) -> Result<AppStatus, String> {
+    run_poll_cycle(&app, &state, &control, PollTrigger::Manual).await;
     let guard = state.lock().await;
     Ok(guard.status.clone())
 }
@@ -235,7 +247,7 @@ async fn toggle_pause_state(app: &AppHandle) {
     let Some(state) = app.try_state::<SharedState>() else {
         return;
     };
-    {
+    let resumed = {
         let mut guard = state.lock().await;
         guard.persisted.paused = !guard.persisted.paused;
         if guard.persisted.paused {
@@ -250,64 +262,38 @@ async fn toggle_pause_state(app: &AppHandle) {
             guard.status.tray_label = tray_label_for("idle", false);
         }
         let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
+        !guard.persisted.paused
+    };
+    if resumed {
+        if let Some(control) = app.try_state::<Arc<PollControl>>() {
+            control.wake.notify_one();
+        }
     }
     emit_refresh(app);
     update_tray(app).await;
 }
 
-async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
-    let (client, settings, paused) = {
-        let mut guard = state.lock().await;
-        if guard.persisted.paused && !manual {
-            return;
-        }
-        if guard.persisted.paused && manual {
-            // Manual check is allowed while paused, matching "今すぐ確認".
-        }
-        guard.status.kind = "polling".into();
-        guard.status.message = "お知らせを確認しています".into();
-        guard.status.tray_label = tray_label_for("polling", guard.persisted.paused);
-        (
-            guard.client.clone(),
-            guard.settings.clone(),
-            guard.persisted.paused,
-        )
-    };
-    emit_refresh(app);
-    update_tray(app).await;
+async fn run_poll_cycle(
+    app: &AppHandle,
+    state: &SharedState,
+    control: &PollControl,
+    trigger: PollTrigger,
+) {
+    let report = control
+        .coordinator
+        .run_cycle(state, trigger, || async {
+            emit_refresh(app);
+            update_tray(app).await;
+        })
+        .await;
 
-    let mut dedup = {
-        let guard = state.lock().await;
-        guard.persisted.dedup.clone()
-    };
-
-    match poll_once(&client, &settings, &mut dedup).await {
-        Ok(outcome) => {
-            let items = to_items(&settings.host, &outcome.unread);
-            {
-                let mut guard = state.lock().await;
-                guard.persisted.dedup = dedup;
-                let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
-                guard.recent = items;
-                guard.status = AppStatus {
-                    kind: if paused { "paused".into() } else { "ok".into() },
-                    message: if outcome.baseline_recorded {
-                        format!(
-                            "初回ベースラインを記録しました（未読 {} 件、一斉通知なし）",
-                            outcome.unread.len()
-                        )
-                    } else if outcome.new_notifications.is_empty() {
-                        format!("新着なし（未読 {} 件）", outcome.unread.len())
-                    } else {
-                        format!("新着 {} 件を検知しました", outcome.new_notifications.len())
-                    },
-                    paused,
-                    last_checked_at: Some(now_label()),
-                    unread_count: outcome.unread.len(),
-                    tray_label: tray_label_for(if paused { "paused" } else { "ok" }, paused),
-                };
-            }
-
+    match report {
+        PollCycleReport::SkippedPaused => return,
+        PollCycleReport::Completed(outcome) => {
+            let host = {
+                let guard = state.lock().await;
+                guard.settings.host.clone()
+            };
             if outcome.emit_first_run_test {
                 let _ = app
                     .notification()
@@ -324,19 +310,12 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                     .title(notification_title(item))
                     .body(notification_body(item))
                     .show();
-                if let Ok(url) = notification_target_url(&settings.host, item) {
+                if let Ok(url) = notification_target_url(&host, item) {
                     log::info!("new notification {} -> {}", item.id, url);
                 }
             }
         }
-        Err(err) => {
-            let mut guard = state.lock().await;
-            let paused = guard.persisted.paused;
-            guard.status = status_from_error(&err, paused);
-            if matches!(err, ApiError::MissingApiKey) {
-                guard.recent.clear();
-            }
-        }
+        PollCycleReport::Failed => {}
     }
 
     emit_refresh(app);
@@ -409,8 +388,11 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             "check" => {
                 let handle = app.clone();
                 tauri::async_runtime::spawn(async move {
-                    if let Some(state) = handle.try_state::<SharedState>() {
-                        run_poll_cycle(&handle, &state, true).await;
+                    if let (Some(state), Some(control)) = (
+                        handle.try_state::<SharedState>(),
+                        handle.try_state::<Arc<PollControl>>(),
+                    ) {
+                        run_poll_cycle(&handle, &state, &control, PollTrigger::Manual).await;
                     }
                 });
             }
@@ -431,16 +413,20 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
 
 fn spawn_poll_loop(app: AppHandle, state: SharedState, control: Arc<PollControl>) {
     tauri::async_runtime::spawn(async move {
-        // Initial poll shortly after launch so missing-key state is visible.
-        tokio::time::sleep(Duration::from_secs(1)).await;
+        tokio::time::sleep(INITIAL_POLL_DELAY).await;
+        run_poll_cycle(&app, &state, &control, PollTrigger::Auto).await;
         loop {
-            run_poll_cycle(&app, &state, false).await;
             let interval = {
                 let guard = state.lock().await;
-                guard.settings.poll_interval_secs.max(crate::settings::MIN_POLL_INTERVAL_SECS)
+                guard
+                    .settings
+                    .poll_interval_secs
+                    .max(crate::settings::MIN_POLL_INTERVAL_SECS)
             };
             tokio::select! {
-                _ = tokio::time::sleep(Duration::from_secs(interval)) => {}
+                _ = tokio::time::sleep(Duration::from_secs(interval)) => {
+                    run_poll_cycle(&app, &state, &control, PollTrigger::Auto).await;
+                }
                 _ = control.wake.notified() => {}
             }
         }
@@ -452,7 +438,10 @@ pub fn run() {
     let data_dir = data_dir();
     let runtime = RuntimeState::new(data_dir).expect("runtime state");
     let shared: SharedState = Arc::new(Mutex::new(runtime));
-    let control = Arc::new(PollControl { wake: Notify::new() });
+    let control = Arc::new(PollControl {
+        wake: Notify::new(),
+        coordinator: PollCoordinator::new(),
+    });
 
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
@@ -498,7 +487,10 @@ pub fn run() {
 pub mod testing {
     pub use crate::backlog::{parse_notifications, unread_only, BacklogClient, Notification};
     pub use crate::dedup::DedupState;
-    pub use crate::poller::poll_once;
+    pub use crate::poller::{
+        poll_once, PersistedState, PollCoordinator, PollCycleReport, PollTrigger, RuntimeState,
+        SharedState,
+    };
     pub use crate::settings::Settings;
     pub use crate::urls::{issue_url, notification_target_url};
 }
