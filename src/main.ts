@@ -27,76 +27,153 @@ function renderShell(): void {
   }
   root.innerHTML = `
     <div class="shell">
-      <header class="topbar">
-        <div class="brand">
-          <p class="eyebrow">Tray resident</p>
-          <h1>Backlog OS通知</h1>
-        </div>
-        <div class="topbar-status">
-          <span class="badge" id="status-badge" role="status">待機中</span>
-          <small id="status-meta">最終確認: まだありません</small>
-        </div>
-        <div class="quick-actions">
-          <button type="button" id="check-now">今すぐ確認</button>
-          <button type="button" class="secondary" id="toggle-pause">一時停止</button>
-        </div>
-      </header>
-
-      <p class="status-line" id="status-message">読み込み中…</p>
-
-      <nav class="tabs" role="tablist" aria-label="表示切替">
-        <button type="button" class="tab" role="tab" id="tab-inbox" aria-controls="panel-inbox" aria-selected="true">お知らせ</button>
-        <button type="button" class="tab" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false">設定</button>
-      </nav>
-
-      <section class="panel" id="panel-inbox" role="tabpanel" aria-labelledby="tab-inbox">
-        <div class="panel-head">
-          <h2>最近の未読お知らせ</h2>
-          <span class="count" id="unread-count">0</span>
-        </div>
-        <p class="empty" id="notifications-empty">未読お知らせはありません。</p>
-        <ul class="notifications" id="notifications-list" aria-label="最近の未読お知らせ"></ul>
-      </section>
-
-      <section class="panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-        <div class="panel-head">
-          <h2>設定</h2>
-        </div>
-        <form id="settings-form">
-          <label for="host">Backlog スペースホスト</label>
-          <input id="host" name="host" type="text" autocomplete="off" value="${DEFAULT_HOST}" />
-
-          <label for="api-key">Backlog API キー</label>
-          <input id="api-key" name="apiKey" type="password" autocomplete="off" placeholder="未設定" />
-          <p class="hint" id="api-key-hint">保存済みキーがある場合、空のまま保存すると既存キーを維持します。</p>
-
-          <label for="interval">ポーリング間隔（秒）</label>
-          <input id="interval" name="interval" type="number" min="15" step="1" value="60" />
-          <p class="hint" id="interval-hint">最小値は起動後に表示します。デフォルトは 60 秒です。</p>
-
-          <label class="checkbox">
-            <input id="first-run-test" name="firstRunTest" type="checkbox" />
-            初回起動時にテスト通知を出す
-          </label>
-
-          <div class="row">
-            <button type="submit" id="save-settings">設定を保存</button>
-            <button type="button" class="secondary" id="test-connection">接続テスト</button>
+      <aside class="sidebar">
+        <div class="sidebar-brand" data-tauri-drag-region>
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <p class="eyebrow">Backlog</p>
+            <h1>OS通知</h1>
           </div>
-          <p id="form-error" role="alert"></p>
-          <p id="connection-result" class="feedback"></p>
-        </form>
-      </section>
+        </div>
+        <nav class="nav" aria-label="表示切替">
+          <button type="button" class="nav-item active" id="tab-inbox" aria-current="page">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 6.5 10 3l7 3.5v7L10 17 3 13.5v-7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 6.5 10 10l7-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            お知らせ
+          </button>
+          <button type="button" class="nav-item" id="tab-settings">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3.2v1.6M10 15.2v1.6M3.2 10h1.6M15.2 10h1.6M5.2 5.2l1.1 1.1M13.7 13.7l1.1 1.1M14.8 5.2l-1.1 1.1M6.3 13.7l-1.1 1.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            設定
+          </button>
+        </nav>
+        <div class="monitor">
+          <span class="monitor-dot" id="monitor-dot"></span>
+          <div>
+            <p class="monitor-label" id="status-badge" role="status">待機中</p>
+            <small id="status-meta">最終確認: まだありません</small>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main" id="main">
+        <header class="topbar" data-tauri-drag-region>
+          <div>
+            <p class="crumb" id="crumb">Backlog / お知らせ</p>
+            <h2 id="page-title">お知らせ</h2>
+          </div>
+          <div class="quick-actions">
+            <button type="button" id="check-now">今すぐ確認</button>
+            <button type="button" class="secondary" id="toggle-pause">一時停止</button>
+          </div>
+        </header>
+
+        <p class="status-line" id="status-message">読み込み中…</p>
+
+        <section class="panel" id="panel-inbox" aria-labelledby="page-title">
+          <div class="group-card">
+            <div class="panel-head">
+              <h3>最近の未読お知らせ</h3>
+              <span class="count" id="unread-count">0</span>
+            </div>
+            <p class="empty" id="notifications-empty">未読お知らせはありません。</p>
+            <ul class="notifications" id="notifications-list" aria-label="最近の未読お知らせ"></ul>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-settings" aria-labelledby="page-title" hidden>
+          <form id="settings-form">
+            <h3 class="section-title">接続</h3>
+            <div class="group-card">
+              <div class="setting-row">
+                <div>
+                  <label for="host">Backlog スペースホスト</label>
+                  <p class="hint">接続先の Backlog スペースです。</p>
+                </div>
+                <input id="host" name="host" type="text" autocomplete="off" value="${DEFAULT_HOST}" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label for="api-key">Backlog API キー</label>
+                  <p class="hint" id="api-key-hint">保存済みキーがある場合、空のまま保存すると既存キーを維持します。</p>
+                </div>
+                <input id="api-key" name="apiKey" type="password" autocomplete="off" placeholder="未設定" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <p class="row-title">接続テスト</p>
+                  <p class="hint">読み取り専用の自分情報 API で資格情報を確認します。</p>
+                </div>
+                <button type="button" class="secondary" id="test-connection">接続テスト</button>
+              </div>
+            </div>
+
+            <h3 class="section-title">ポーリング</h3>
+            <div class="group-card">
+              <div class="setting-row">
+                <div>
+                  <label for="interval">ポーリング間隔（秒）</label>
+                  <p class="hint" id="interval-hint">最小値は起動後に表示します。デフォルトは 60 秒です。</p>
+                </div>
+                <input id="interval" name="interval" type="number" min="15" step="1" value="60" />
+              </div>
+              <div class="setting-row">
+                <div>
+                  <p class="row-title">一時停止</p>
+                  <p class="hint">自動確認を止めます。今すぐ確認は一時停止中でも使えます。</p>
+                </div>
+                <button type="button" class="secondary" id="settings-pause">監視を一時停止</button>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <p class="row-title">初回ベースライン</p>
+                  <p class="hint">初回の成功した取得では、既存の未読を記録するだけで一斉通知しません。</p>
+                </div>
+                <span class="pill muted">記録のみ</span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <label class="row-title" for="first-run-test">初回起動時にテスト通知を出す</label>
+                  <p class="hint">初回起動の確認用です。未読の一斉通知とは別です。</p>
+                </div>
+                <label class="toggle">
+                  <input id="first-run-test" name="firstRunTest" type="checkbox" />
+                  <span>初回起動時にテスト通知を出す</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="row">
+              <button type="submit" id="save-settings">設定を保存</button>
+            </div>
+            <p id="form-error" role="alert"></p>
+            <p id="connection-result" class="feedback"></p>
+          </form>
+        </section>
+      </div>
     </div>
   `;
 }
 
 function setTab(tab: TabId): void {
   const inbox = tab === "inbox";
-  el("tab-inbox").setAttribute("aria-selected", inbox ? "true" : "false");
-  el("tab-settings").setAttribute("aria-selected", inbox ? "false" : "true");
+  el("tab-inbox").setAttribute("aria-current", inbox ? "page" : "false");
+  el("tab-settings").setAttribute("aria-current", inbox ? "false" : "page");
+  el("tab-inbox").classList.toggle("active", inbox);
+  el("tab-settings").classList.toggle("active", !inbox);
   el("panel-inbox").hidden = !inbox;
   el("panel-settings").hidden = inbox;
+  el("crumb").textContent = inbox ? "Backlog / お知らせ" : "Backlog / 設定";
+  el("page-title").textContent = inbox ? "お知らせ" : "設定";
+  el("main").scrollTop = 0;
+}
+
+function monitorLabel(status: AppStatus): string {
+  if (status.paused) {
+    return "一時停止中";
+  }
+  if (status.kind === "ok" || status.kind === "idle" || status.kind === "polling") {
+    return status.kind === "polling" ? "確認中" : "稼働中";
+  }
+  return "エラー";
 }
 
 function setFormError(message: string): void {
@@ -109,9 +186,12 @@ function applyStatus(status: AppStatus): void {
   el("status-meta").textContent = `${checked} / 未読 ${status.unreadCount} 件`;
   el("unread-count").textContent = String(status.unreadCount);
   const badge = el("status-badge");
-  badge.textContent = status.trayLabel;
-  badge.className = `badge ${status.kind}`;
-  el<HTMLButtonElement>("toggle-pause").textContent = status.paused ? "再開" : "一時停止";
+  badge.textContent = monitorLabel(status);
+  badge.className = `monitor-label ${status.kind}`;
+  el("monitor-dot").className = `monitor-dot ${status.paused ? "paused" : status.kind}`;
+  const pauseLabel = status.paused ? "再開" : "一時停止";
+  el<HTMLButtonElement>("toggle-pause").textContent = pauseLabel;
+  el<HTMLButtonElement>("settings-pause").textContent = status.paused ? "監視を再開" : "監視を一時停止";
 }
 
 function applySettings(settings: PublicSettings): void {
@@ -239,6 +319,7 @@ async function saveSettings(event: Event): Promise<void> {
     });
     applySettings(saved);
     await refresh();
+    el("main").scrollTop = 0;
   } catch (err) {
     setFormError(String(err));
   }
@@ -288,6 +369,7 @@ async function togglePause(): Promise<void> {
 
 async function main(): Promise<void> {
   renderShell();
+  setTab("inbox");
   el("tab-inbox").addEventListener("click", () => setTab("inbox"));
   el("tab-settings").addEventListener("click", () => setTab("settings"));
   el("settings-form").addEventListener("submit", (event) => {
@@ -301,6 +383,16 @@ async function main(): Promise<void> {
   });
   el("toggle-pause").addEventListener("click", () => {
     void togglePause();
+  });
+  el("settings-pause").addEventListener("click", () => {
+    void togglePause();
+  });
+  document.addEventListener("contextmenu", (event) => {
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+      return;
+    }
+    event.preventDefault();
   });
 
   await listen("status-changed", () => {

@@ -70,15 +70,15 @@ Stable handles:
 - password text `Backlog API キー`
 - entry `ポーリング間隔（秒）`
 - check box `初回起動時にテスト通知を出す`
-- page tab `お知らせ`
-- page tab `設定`
+- button `お知らせ`
+- button `設定`
 - push button `設定を保存`
 - push button `接続テスト`
 - push button `今すぐ確認`
 - push button `一時停止` / `再開`
 - list `最近の未読お知らせ`
 
-The settings form is on the `設定` tab. Click that tab before filling host, key, or interval. Header actions `今すぐ確認` and `一時停止` stay visible on both tabs.
+The settings form is on the `設定` view. Click that nav button before filling host, key, or interval. Header actions `今すぐ確認` and `一時停止` stay visible on both views.
 
 Read `features/README.md` before driving a mapped feature. Drive the real window. Do not call Tauri commands from a test-only HTTP port; this app does not expose one.
 

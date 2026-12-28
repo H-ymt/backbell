@@ -22,7 +22,7 @@ Preconditions:
 - Fresh launch with empty disposable data dir.
 - `control-backlog-notify doctor` reports `"ok": true`.
 
-- **Missing key.** Snapshot immediately after launch. The header badge and status line are visible without opening the settings tab. Run `control-backlog-notify wait-text --text "APIキーが設定されていません"` and `control-backlog-notify screenshot --path "$VERIFY_EVIDENCE_DIR/error-states/missing-key.png"`. The status text is visible and the process is still running.
+- **Missing key.** Snapshot immediately after launch. The sidebar monitor and status line are visible without opening the settings view. Run `control-backlog-notify wait-text --text "APIキーが設定されていません"` and `control-backlog-notify screenshot --path "$VERIFY_EVIDENCE_DIR/error-states/missing-key.png"`. The status text is visible and the process is still running.
 - **Proof.** Run `control-backlog-notify snapshot --path "$VERIFY_EVIDENCE_DIR/error-states/missing-key.tree.txt"`. The tree still contains `Backlog OS通知`.
 
 ## Gotchas
