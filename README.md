@@ -18,7 +18,7 @@
 ## 前提ツール
 
 - Rust（stable。Tauri v2 / 通知プラグインの都合で 1.94 以降を推奨）
-- Node.js 20 以降
+- Node.js 26 以上（Active LTS）
 - pnpm または npm
 - macOS: Xcode Command Line Tools
 - Windows: Microsoft C++ Build Tools、WebView2 Runtime
