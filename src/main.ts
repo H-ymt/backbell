@@ -108,6 +108,17 @@ function renderShell(): void {
             <button type="submit" id="save-settings">設定を保存</button>
           </form>
 
+          <h3>通知</h3>
+          <div class="group-card">
+            <div class="setting-row">
+              <div>
+                <p>OS 通知のテスト</p>
+                <p class="result" id="test-notification-result" role="status"></p>
+              </div>
+              <button type="button" class="secondary" id="send-test-notification">テスト通知を送る</button>
+            </div>
+          </div>
+
           <h3>更新</h3>
           <div class="group-card">
             <div class="setting-row">
@@ -320,6 +331,24 @@ async function testConnection(): Promise<void> {
   }
 }
 
+async function sendTestNotification(): Promise<void> {
+  const button = el<HTMLButtonElement>("send-test-notification");
+  const result = el("test-notification-result");
+  button.disabled = true;
+  result.className = "result";
+  result.textContent = "送信中…";
+  try {
+    await invoke("send_test_notification");
+    result.className = "result ok-text";
+    result.textContent = "テスト通知を送りました（届かない場合は OS の通知設定を確認してください）";
+  } catch (err) {
+    result.className = "result error-text";
+    result.textContent = String(err);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function checkNow(): Promise<void> {
   setError("");
   try {
@@ -399,6 +428,9 @@ async function main(): Promise<void> {
   });
   el("test-connection").addEventListener("click", () => {
     void testConnection();
+  });
+  el("send-test-notification").addEventListener("click", () => {
+    void sendTestNotification();
   });
   el("check-now").addEventListener("click", () => {
     void checkNow();

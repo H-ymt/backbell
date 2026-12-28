@@ -1,6 +1,8 @@
 mod backlog;
 mod dedup;
 mod error;
+#[cfg(target_os = "macos")]
+mod foreground_notification;
 mod keychain;
 mod poller;
 mod settings;
@@ -126,6 +128,16 @@ async fn test_connection(
         Ok(user) => Ok(ConnectionTestResult::success(user.name, user.user_id)),
         Err(err) => Ok(ConnectionTestResult::failure(err.to_string())),
     }
+}
+
+#[tauri::command]
+fn send_test_notification(app: AppHandle) -> Result<(), String> {
+    app.notification()
+        .builder()
+        .title("Backbell のテスト通知")
+        .body("新しいお知らせが届くと、このように表示されます")
+        .show()
+        .map_err(|err| err.to_string())
 }
 
 #[tauri::command]
@@ -471,6 +483,7 @@ pub fn run() {
             get_status,
             get_recent_notifications,
             test_connection,
+            send_test_notification,
             check_now,
             toggle_pause,
             open_notification,
@@ -479,7 +492,12 @@ pub fn run() {
         ])
         .setup(move |app| {
             #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            {
+                app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+                if !foreground_notification::enable() {
+                    log::warn!("前面にいる間は通知バナーが出ません");
+                }
+            }
 
             setup_tray(app.handle())?;
 
