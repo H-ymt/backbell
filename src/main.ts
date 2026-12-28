@@ -514,12 +514,9 @@ async function onAutostartChange(): Promise<void> {
   const desired = toggle.checked;
   toggle.disabled = true;
   result.className = "result";
-  result.textContent = "更新中…";
+  result.textContent = "";
   try {
-    const actual = await invoke<boolean>("set_autostart", { enabled: desired });
-    toggle.checked = actual;
-    result.className = "result ok-text";
-    result.textContent = actual ? "ログイン時に自動起動します" : "自動起動をオフにしました";
+    toggle.checked = await invoke<boolean>("set_autostart", { enabled: desired });
   } catch (err) {
     toggle.checked = !desired;
     result.className = "result error-text";

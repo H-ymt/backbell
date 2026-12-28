@@ -400,6 +400,9 @@ input[type="number"] {
 .setting-row p {
   margin: 0;
 }
+.setting-row * + .result:not(:empty) {
+  margin-top: 4px;
+}
 
 .setting-title {
   font-size: 0.8125rem;
