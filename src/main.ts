@@ -1,9 +1,11 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import "@fontsource-variable/inter";
+import { appearanceScene, type Scheme } from "./appearance-scene";
+import { icon } from "./icons";
 import "./styles.css";
 import type {
+  Appearance,
   AppStatus,
   ConnectionTestResult,
   NotificationItem,
@@ -11,8 +13,28 @@ import type {
 } from "./types";
 
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const RELATIVE_TIME_TICK_MS = 60 * 1000;
+const INTERVAL_PRESETS = [
+  { label: "30秒", secs: 30 },
+  { label: "1分", secs: 60 },
+  { label: "3分", secs: 180 },
+  { label: "5分", secs: 300 },
+] as const;
+
+const APPEARANCES: readonly { value: Appearance; label: string; schemes: readonly Scheme[] }[] = [
+  { value: "system", label: "システム", schemes: ["light", "dark"] },
+  { value: "light", label: "ライト", schemes: ["light"] },
+  { value: "dark", label: "ダーク", schemes: ["dark"] },
+];
 
 type TabId = "inbox" | "settings";
+
+let currentTab: TabId = "inbox";
+let settingsDirty = false;
+let settingsLoadedOnce = false;
+let currentNotifications: NotificationItem[] = [];
+let currentStatus: AppStatus | null = null;
+let saveFeedbackTimer: number | null = null;
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -27,6 +49,19 @@ function renderShell(): void {
   if (!root) {
     return;
   }
+  const presetButtons = INTERVAL_PRESETS.map(
+    (preset) =>
+      `<button type="button" class="preset-btn secondary" data-interval-secs="${preset.secs}">${preset.label}</button>`
+  ).join("");
+  const appearanceOptions = APPEARANCES.map(
+    ({ value, label, schemes }) => `
+      <label class="appearance-option">
+        <input type="radio" name="appearance" value="${value}" />
+        <span class="appearance-preview">${schemes.map(appearanceScene).join("")}</span>
+        <span>${label}</span>
+      </label>`
+  ).join("");
+
   root.innerHTML = `
     <div class="shell">
       <aside class="sidebar">
@@ -36,12 +71,13 @@ function renderShell(): void {
         </div>
         <nav class="nav" aria-label="表示切替">
           <button type="button" class="nav-item active" id="tab-inbox" aria-current="page">
-            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 8a5 5 0 0 1 10 0c0 4 2 5.5 2 5.5H3S5 12 5 8Z" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linejoin="round"/><path d="M8.3 16.8a2 2 0 0 0 3.4 0" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round"/></svg>
-            お知らせ
+            ${icon("bell", 16)}
+            <span class="nav-label">お知らせ</span>
+            <span class="nav-badge" id="unread-badge" hidden></span>
           </button>
           <button type="button" class="nav-item" id="tab-settings">
-            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 6h6M13 6h4M3 14h2M9 14h8" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round"/><circle cx="11" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.875"/><circle cx="7" cy="14" r="2" fill="none" stroke="currentColor" stroke-width="1.875"/></svg>
-            設定
+            ${icon("sliders-2-horizontal", 16)}
+            <span class="nav-label">設定</span>
           </button>
         </nav>
         <div class="monitor">
@@ -58,7 +94,15 @@ function renderShell(): void {
           <h2 id="page-title">お知らせ</h2>
           <div class="quick-actions" id="quick-actions">
             <button type="button" id="check-now">今すぐ確認</button>
-            <button type="button" class="secondary" id="toggle-pause">一時停止</button>
+            <div class="pause-group">
+              <button type="button" class="secondary" id="toggle-pause">一時停止</button>
+              <button type="button" class="secondary snooze-trigger" id="snooze-trigger" title="時間指定で一時停止" aria-label="時間指定で一時停止" aria-haspopup="menu" aria-expanded="false">${icon("chevron-down", 12)}</button>
+              <div class="snooze-menu" id="snooze-menu" role="menu" hidden>
+                <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="30">30分一時停止</button>
+                <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="60">1時間一時停止</button>
+                <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="0">無期限で一時停止</button>
+              </div>
+            </div>
           </div>
         </header>
 
@@ -67,7 +111,10 @@ function renderShell(): void {
           <button type="button" class="secondary" id="install-update">更新して再起動</button>
         </div>
 
-        <p class="status-line" id="status-message">読み込み中…</p>
+        <div class="status-bar">
+          <p class="status-line" id="status-message">読み込み中…</p>
+          <button type="button" class="secondary compact-btn" id="status-settings-action" hidden>設定を開く</button>
+        </div>
         <p class="error-text" id="error-message" role="alert"></p>
 
         <section class="panel" id="panel-inbox" aria-labelledby="page-title">
@@ -88,7 +135,10 @@ function renderShell(): void {
                 <input id="host" name="host" type="text" autocomplete="off" placeholder="example.backlog.jp" required />
               </div>
               <div class="setting-row">
-                <label for="api-key">Backlog API キー</label>
+                <div class="label-stack">
+                  <label for="api-key">Backlog API キー</label>
+                  <button type="button" class="link-btn" id="open-api-key-page">Backlog で API キーを発行${icon("arrow-up-right", 12)}</button>
+                </div>
                 <input id="api-key" name="apiKey" type="password" autocomplete="off" placeholder="未設定" />
               </div>
               <div class="setting-row">
@@ -100,19 +150,39 @@ function renderShell(): void {
             <h3>自動確認</h3>
             <div class="group-card">
               <div class="setting-row">
-                <label for="interval">確認間隔（秒）</label>
+                <div class="label-stack">
+                  <label for="interval">確認間隔（秒）</label>
+                  <div class="interval-presets" id="interval-presets">${presetButtons}</div>
+                </div>
                 <input id="interval" name="interval" type="number" min="15" step="1" value="60" />
               </div>
             </div>
 
-            <button type="submit" id="save-settings">設定を保存</button>
+            <div class="save-bar">
+              <button type="submit" id="save-settings">設定を保存</button>
+              <p class="result" id="save-result" role="status"></p>
+            </div>
           </form>
 
-          <h3>通知</h3>
+          <h3 id="appearance-title">外観</h3>
+          <div class="appearance-options" role="radiogroup" aria-labelledby="appearance-title">${appearanceOptions}</div>
+          <p class="result" id="appearance-result" role="status"></p>
+
+          <h3>通知と起動</h3>
           <div class="group-card">
             <div class="setting-row">
               <div>
-                <p>OS 通知のテスト</p>
+                <label for="autostart-toggle">OS ログイン時に自動起動</label>
+                <p class="result" id="autostart-result" role="status"></p>
+              </div>
+              <label class="toggle-control">
+                <input type="checkbox" id="autostart-toggle" />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <p class="setting-title">OS 通知のテスト</p>
                 <p class="result" id="test-notification-result" role="status"></p>
               </div>
               <button type="button" class="secondary" id="send-test-notification">テスト通知を送る</button>
@@ -135,7 +205,14 @@ function renderShell(): void {
   `;
 }
 
+function updateSettingsAction(): void {
+  el("status-settings-action").hidden =
+    currentTab !== "inbox" || currentStatus?.kind !== "auth_error";
+}
+
 function setTab(tab: TabId): void {
+  currentTab = tab;
+  closeSnoozeMenu();
   const inbox = tab === "inbox";
   el("tab-inbox").setAttribute("aria-current", inbox ? "page" : "false");
   el("tab-settings").setAttribute("aria-current", inbox ? "false" : "page");
@@ -145,6 +222,7 @@ function setTab(tab: TabId): void {
   el("panel-inbox").hidden = !inbox;
   el("panel-settings").hidden = inbox;
   el("page-title").textContent = inbox ? "お知らせ" : "設定";
+  updateSettingsAction();
   el("main").scrollTop = 0;
 }
 
@@ -159,6 +237,8 @@ function monitorLabel(status: AppStatus): string {
       return "確認中";
     case "idle":
       return "待機中";
+    case "missing_key":
+      return "未設定";
     default:
       return "エラー";
   }
@@ -171,14 +251,65 @@ function setError(message: string): void {
   }
 }
 
+function closeSnoozeMenu(): void {
+  const menu = el("snooze-menu");
+  if (!menu.hidden) {
+    menu.hidden = true;
+    el("snooze-trigger").setAttribute("aria-expanded", "false");
+  }
+}
+
+function toggleSnoozeMenu(): void {
+  const menu = el("snooze-menu");
+  const nextHidden = !menu.hidden;
+  menu.hidden = nextHidden;
+  el("snooze-trigger").setAttribute("aria-expanded", String(!nextHidden));
+}
+
+function updateSaveDirtyIndicator(): void {
+  const btn = el<HTMLButtonElement>("save-settings");
+  btn.classList.toggle("dirty", settingsDirty);
+}
+
+function syncIntervalPresetButtons(): void {
+  const current = Number(el<HTMLInputElement>("interval").value);
+  const buttons = document.querySelectorAll<HTMLButtonElement>(".preset-btn");
+  for (const btn of buttons) {
+    const secs = Number(btn.dataset.intervalSecs);
+    btn.classList.toggle("active", secs === current);
+  }
+}
+
 function applyStatus(status: AppStatus): void {
+  currentStatus = status;
   el("status-message").textContent = status.message;
-  el("status-meta").textContent = status.lastCheckedAt ? `最終確認: ${status.lastCheckedAt}` : "";
+  if (status.paused && status.pausedUntil) {
+    el("status-meta").textContent = `${status.pausedUntil} に再開`;
+  } else {
+    el("status-meta").textContent = status.lastCheckedAt ? `最終確認: ${status.lastCheckedAt}` : "";
+  }
+
   const badge = el("status-badge");
   badge.textContent = monitorLabel(status);
-  badge.className = `monitor-label ${status.kind}`;
+  badge.className = `monitor-label ${status.paused ? "paused" : status.kind}`;
   el("monitor-dot").className = `monitor-dot ${status.paused ? "paused" : status.kind}`;
+
+  const unreadBadge = el("unread-badge");
+  if (status.unreadCount > 0) {
+    unreadBadge.textContent = String(status.unreadCount);
+    unreadBadge.hidden = false;
+  } else {
+    unreadBadge.textContent = "";
+    unreadBadge.hidden = true;
+  }
+
   el("toggle-pause").textContent = status.paused ? "再開" : "一時停止";
+  el("snooze-trigger").hidden = status.paused;
+  if (status.paused) {
+    closeSnoozeMenu();
+  }
+
+  updateSettingsAction();
 }
 
 function applySettings(settings: PublicSettings): void {
@@ -188,9 +319,10 @@ function applySettings(settings: PublicSettings): void {
   const keyInput = el<HTMLInputElement>("api-key");
   keyInput.value = "";
   keyInput.placeholder = settings.apiKeySet ? "保存済み（変更する場合のみ入力）" : "未設定";
+  syncIntervalPresetButtons();
 }
 
-function formatLocalTime(value: string | null): string | null {
+function formatAbsoluteTime(value: string | null): string | null {
   if (!value) {
     return null;
   }
@@ -207,65 +339,133 @@ function formatLocalTime(value: string | null): string | null {
   }).format(date);
 }
 
-function bodySummary(item: NotificationItem): string | null {
-  if (item.body && item.body.trim()) {
-    return item.body.trim();
+function formatRelativeTime(value: string | null): string | null {
+  if (!value) {
+    return null;
   }
-  if (item.senderName) {
-    return `${item.senderName} からのお知らせ`;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
   }
-  return null;
+  const diffSecs = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (diffSecs < 0) {
+    return formatAbsoluteTime(value);
+  }
+  if (diffSecs < 60) {
+    return "たった今";
+  }
+  const diffMins = Math.floor(diffSecs / 60);
+  if (diffMins < 60) {
+    return `${diffMins}分前`;
+  }
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) {
+    return `${diffHours}時間前`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) {
+    return "昨日";
+  }
+  if (diffDays < 7) {
+    return `${diffDays}日前`;
+  }
+  return formatAbsoluteTime(value);
+}
+
+function refreshRelativeTimes(): void {
+  const nodes = document.querySelectorAll<HTMLTimeElement>("ul.notifications time.item-time");
+  for (const node of nodes) {
+    const raw = node.getAttribute("datetime");
+    const rel = formatRelativeTime(raw);
+    if (rel) {
+      node.textContent = rel;
+    }
+  }
 }
 
 function applyEmptyState(items: NotificationItem[], settings: PublicSettings, status: AppStatus): void {
   const empty = items.length === 0;
-  const checked = status.lastCheckedAt !== null && monitorLabel(status) !== "エラー";
+  const checked =
+    status.lastCheckedAt !== null &&
+    status.kind !== "missing_key" &&
+    monitorLabel(status) !== "エラー";
   el("check-now").classList.toggle("secondary", !settings.apiKeySet);
   el("connect-prompt").hidden = !empty || settings.apiKeySet;
   el("notifications-empty").hidden = !empty || !settings.apiKeySet || !checked;
 }
 
 function renderNotifications(items: NotificationItem[]): void {
+  currentNotifications = items;
   const list = el<HTMLUListElement>("notifications-list");
   list.innerHTML = "";
   for (const item of items) {
     const li = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "item";
+    button.className = item.opened ? "item opened" : "item";
     button.setAttribute("data-notification-id", String(item.id));
     button.title = "ブラウザで開く";
     button.innerHTML = `
       <div class="item-copy">
-        <div class="item-title"></div>
-        <div class="item-body"></div>
         <div class="item-meta">
           <span class="item-key"></span>
+          <span class="item-reason"></span>
+          <span class="item-opened-badge" hidden>開封済み</span>
           <time class="item-time"></time>
         </div>
+        <div class="item-title"></div>
+        <div class="item-body"></div>
       </div>
-      <span class="open-icon" aria-hidden="true">
-        <svg viewBox="0 0 20 20" width="16" height="16" focusable="false">
-          <path d="M11 3h6v6" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round"/>
-          <path d="M17 3 9 11" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round"/>
-          <path d="M15 11.5V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4.5" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round"/>
-        </svg>
-      </span>
+      <span class="open-icon">${icon("arrow-up-right", 16)}</span>
     `;
-    const keyEl = button.querySelector(".item-key");
-    const titleEl = button.querySelector(".item-title");
-    const bodyEl = button.querySelector(".item-body");
-    const timeEl = button.querySelector(".item-time");
-    if (keyEl) keyEl.textContent = item.issueKey;
-    if (titleEl) titleEl.textContent = item.summary;
-    const summary = bodySummary(item);
+    const keyEl = button.querySelector<HTMLElement>(".item-key");
+    const reasonEl = button.querySelector<HTMLElement>(".item-reason");
+    const openedEl = button.querySelector<HTMLElement>(".item-opened-badge");
+    const titleEl = button.querySelector<HTMLElement>(".item-title");
+    const bodyEl = button.querySelector<HTMLElement>(".item-body");
+    const timeEl = button.querySelector<HTMLTimeElement>(".item-time");
+
+    if (keyEl) {
+      keyEl.textContent = item.issueKey ?? "";
+      keyEl.hidden = !item.issueKey;
+    }
+    if (reasonEl) {
+      reasonEl.textContent = item.reasonLabel;
+    }
+    if (openedEl) {
+      openedEl.hidden = !item.opened;
+    }
+    if (titleEl) {
+      titleEl.textContent = item.summary;
+    }
     if (bodyEl) {
-      bodyEl.textContent = summary ?? "";
-      (bodyEl as HTMLElement).hidden = !summary;
+      const trimmedBody = item.body?.trim() ?? "";
+      const sender = item.senderName?.trim() ?? "";
+      if (sender && trimmedBody) {
+        const senderSpan = document.createElement("span");
+        senderSpan.className = "item-sender";
+        senderSpan.textContent = `${sender}: `;
+        bodyEl.appendChild(senderSpan);
+        bodyEl.appendChild(document.createTextNode(trimmedBody));
+        bodyEl.hidden = false;
+      } else if (trimmedBody) {
+        bodyEl.textContent = trimmedBody;
+        bodyEl.hidden = false;
+      } else if (sender) {
+        bodyEl.textContent = `${sender} からのお知らせ`;
+        bodyEl.hidden = false;
+      } else {
+        bodyEl.hidden = true;
+      }
     }
     if (timeEl) {
-      timeEl.textContent = formatLocalTime(item.created);
+      const rel = formatRelativeTime(item.created);
+      const abs = formatAbsoluteTime(item.created);
+      timeEl.textContent = rel ?? "";
       timeEl.setAttribute("datetime", item.created ?? "");
+      if (abs) {
+        timeEl.title = abs;
+      }
     }
     button.addEventListener("click", () => {
       void invoke("open_notification", { id: item.id }).catch((err: unknown) => {
@@ -284,14 +484,83 @@ async function refresh(): Promise<void> {
     invoke<NotificationItem[]>("get_recent_notifications"),
   ]);
   applyStatus(status);
-  applySettings(settings);
+  if (!settingsDirty || !settingsLoadedOnce) {
+    applySettings(settings);
+    settingsLoadedOnce = true;
+  }
   renderNotifications(notifications);
   applyEmptyState(notifications, settings, status);
+}
+
+async function loadAutostart(): Promise<void> {
+  const toggle = el<HTMLInputElement>("autostart-toggle");
+  const result = el("autostart-result");
+  try {
+    toggle.checked = await invoke<boolean>("get_autostart");
+    result.textContent = "";
+  } catch (err) {
+    toggle.disabled = true;
+    result.textContent = `取得できませんでした: ${String(err)}`;
+  }
+}
+
+async function onAutostartChange(): Promise<void> {
+  const toggle = el<HTMLInputElement>("autostart-toggle");
+  const result = el("autostart-result");
+  const desired = toggle.checked;
+  toggle.disabled = true;
+  result.className = "result";
+  result.textContent = "更新中…";
+  try {
+    const actual = await invoke<boolean>("set_autostart", { enabled: desired });
+    toggle.checked = actual;
+    result.className = "result ok-text";
+    result.textContent = actual ? "ログイン時に自動起動します" : "自動起動をオフにしました";
+  } catch (err) {
+    toggle.checked = !desired;
+    result.className = "result error-text";
+    result.textContent = String(err);
+  } finally {
+    toggle.disabled = false;
+  }
+}
+
+function appearanceInputs(): NodeListOf<HTMLInputElement> {
+  return document.querySelectorAll<HTMLInputElement>('input[name="appearance"]');
+}
+
+async function loadAppearance(): Promise<void> {
+  const current = await invoke<Appearance>("get_appearance");
+  for (const input of appearanceInputs()) {
+    input.checked = input.value === current;
+  }
+}
+
+async function changeAppearance(appearance: string): Promise<void> {
+  const result = el("appearance-result");
+  result.className = "result";
+  result.textContent = "";
+  try {
+    await invoke("set_appearance", { appearance });
+  } catch (err) {
+    result.className = "result error-text";
+    result.textContent = String(err);
+    await loadAppearance();
+  }
 }
 
 async function saveSettings(event: Event): Promise<void> {
   event.preventDefault();
   setError("");
+  const button = el<HTMLButtonElement>("save-settings");
+  const saveResult = el("save-result");
+  button.disabled = true;
+  saveResult.className = "result";
+  saveResult.textContent = "保存中…";
+  if (saveFeedbackTimer !== null) {
+    window.clearTimeout(saveFeedbackTimer);
+    saveFeedbackTimer = null;
+  }
   const host = el<HTMLInputElement>("host").value.trim();
   const apiKey = el<HTMLInputElement>("api-key").value;
   const pollIntervalSecs = Number(el<HTMLInputElement>("interval").value);
@@ -301,17 +570,30 @@ async function saveSettings(event: Event): Promise<void> {
       apiKey,
       pollIntervalSecs,
     });
+    settingsDirty = false;
+    updateSaveDirtyIndicator();
     applySettings(saved);
     await refresh();
+    saveResult.className = "result ok-text";
+    saveResult.textContent = "設定を保存しました";
+    saveFeedbackTimer = window.setTimeout(() => {
+      saveResult.textContent = "";
+      saveFeedbackTimer = null;
+    }, 4000);
     el("main").scrollTop = 0;
   } catch (err) {
+    saveResult.textContent = "";
     setError(String(err));
+  } finally {
+    button.disabled = false;
   }
 }
 
 async function testConnection(): Promise<void> {
   setError("");
+  const button = el<HTMLButtonElement>("test-connection");
   const resultEl = el("connection-result");
+  button.disabled = true;
   resultEl.textContent = "接続テスト中…";
   resultEl.className = "result";
   const host = el<HTMLInputElement>("host").value.trim();
@@ -328,6 +610,25 @@ async function testConnection(): Promise<void> {
   } catch (err) {
     resultEl.className = "result error-text";
     resultEl.textContent = String(err);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function openApiKeyPage(): Promise<void> {
+  setError("");
+  const host = el<HTMLInputElement>("host").value.trim();
+  if (!host) {
+    const resultEl = el("connection-result");
+    resultEl.className = "result error-text";
+    resultEl.textContent = "先に Backlog スペースホストを入力してください";
+    el<HTMLInputElement>("host").focus();
+    return;
+  }
+  try {
+    await invoke("open_api_key_page", { host });
+  } catch (err) {
+    setError(String(err));
   }
 }
 
@@ -351,21 +652,48 @@ async function sendTestNotification(): Promise<void> {
 
 async function checkNow(): Promise<void> {
   setError("");
+  const button = el<HTMLButtonElement>("check-now");
+  button.disabled = true;
   try {
     await invoke("check_now");
     await refresh();
   } catch (err) {
     setError(String(err));
+  } finally {
+    button.disabled = false;
   }
 }
 
 async function togglePause(): Promise<void> {
   setError("");
+  const button = el<HTMLButtonElement>("toggle-pause");
+  button.disabled = true;
   try {
-    await invoke("toggle_pause");
+    if (currentStatus?.paused) {
+      await invoke("resume_polling");
+    } else {
+      await invoke("pause_for", { minutes: null });
+    }
     await refresh();
   } catch (err) {
     setError(String(err));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function pauseFor(minutes: number | null): Promise<void> {
+  closeSnoozeMenu();
+  setError("");
+  const button = el<HTMLButtonElement>("toggle-pause");
+  button.disabled = true;
+  try {
+    await invoke("pause_for", { minutes });
+    await refresh();
+  } catch (err) {
+    setError(String(err));
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -417,36 +745,164 @@ async function installUpdate(): Promise<void> {
   }
 }
 
+function isEditableElement(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement
+  );
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  const mod = event.metaKey || event.ctrlKey;
+  if (mod && event.key.toLowerCase() === "r") {
+    event.preventDefault();
+    if (currentTab === "inbox") {
+      void checkNow();
+    }
+    return;
+  }
+  if (mod && event.key === ",") {
+    event.preventDefault();
+    setTab("settings");
+    return;
+  }
+  if (mod && event.key === "1") {
+    event.preventDefault();
+    setTab("inbox");
+    return;
+  }
+  if (mod && event.key === "2") {
+    event.preventDefault();
+    setTab("settings");
+    return;
+  }
+  if (event.key === "Escape") {
+    const snoozeMenu = el("snooze-menu");
+    if (!snoozeMenu.hidden) {
+      event.preventDefault();
+      closeSnoozeMenu();
+      return;
+    }
+    if (!isEditableElement(event.target)) {
+      event.preventDefault();
+      void invoke("hide_window");
+    }
+    return;
+  }
+  if (
+    currentTab === "inbox" &&
+    !isEditableElement(event.target) &&
+    (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+    currentNotifications.length > 0
+  ) {
+    const items = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("ul.notifications button.item")
+    );
+    if (items.length === 0) {
+      return;
+    }
+    event.preventDefault();
+    const activeIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+    const nextIndex =
+      event.key === "ArrowDown"
+        ? activeIndex < 0
+          ? 0
+          : Math.min(activeIndex + 1, items.length - 1)
+        : activeIndex <= 0
+          ? 0
+          : activeIndex - 1;
+    items[nextIndex]?.focus();
+  }
+}
+
 async function main(): Promise<void> {
   renderShell();
-  setTab("inbox");
+  setTab(location.hash === "#settings" ? "settings" : "inbox");
+
   el("tab-inbox").addEventListener("click", () => setTab("inbox"));
   el("tab-settings").addEventListener("click", () => setTab("settings"));
   el("open-settings").addEventListener("click", () => setTab("settings"));
+  el("status-settings-action").addEventListener("click", () => setTab("settings"));
+
   el("settings-form").addEventListener("submit", (event) => {
     void saveSettings(event);
   });
+  for (const inputId of ["host", "api-key", "interval"]) {
+    el(inputId).addEventListener("input", () => {
+      settingsDirty = true;
+      updateSaveDirtyIndicator();
+      el("save-result").textContent = "";
+      if (inputId === "interval") {
+        syncIntervalPresetButtons();
+      }
+    });
+  }
+  for (const btn of document.querySelectorAll<HTMLButtonElement>(".preset-btn")) {
+    btn.addEventListener("click", () => {
+      const secs = btn.dataset.intervalSecs;
+      if (!secs) return;
+      el<HTMLInputElement>("interval").value = secs;
+      settingsDirty = true;
+      updateSaveDirtyIndicator();
+      syncIntervalPresetButtons();
+    });
+  }
+
   el("test-connection").addEventListener("click", () => {
     void testConnection();
+  });
+  el("open-api-key-page").addEventListener("click", () => {
+    void openApiKeyPage();
   });
   el("send-test-notification").addEventListener("click", () => {
     void sendTestNotification();
   });
+  el("autostart-toggle").addEventListener("change", () => {
+    void onAutostartChange();
+  });
+  for (const input of appearanceInputs()) {
+    input.addEventListener("change", () => {
+      void changeAppearance(input.value);
+    });
+  }
   el("check-now").addEventListener("click", () => {
     void checkNow();
   });
   el("toggle-pause").addEventListener("click", () => {
     void togglePause();
   });
+  el("snooze-trigger").addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleSnoozeMenu();
+  });
+  for (const option of document.querySelectorAll<HTMLButtonElement>(".snooze-option")) {
+    option.addEventListener("click", () => {
+      const mins = Number(option.dataset.snoozeMinutes);
+      void pauseFor(mins > 0 ? mins : null);
+    });
+  }
+  document.addEventListener("click", (event) => {
+    const target = event.target as Node | null;
+    if (
+      target &&
+      !el("snooze-menu").contains(target) &&
+      !el("snooze-trigger").contains(target)
+    ) {
+      closeSnoozeMenu();
+    }
+  });
+
   el("check-update").addEventListener("click", () => {
     void checkUpdateManually();
   });
   el("install-update").addEventListener("click", () => {
     void installUpdate();
   });
+
+  document.addEventListener("keydown", handleKeydown);
   document.addEventListener("contextmenu", (event) => {
-    const target = event.target;
-    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+    if (isEditableElement(event.target)) {
       return;
     }
     event.preventDefault();
@@ -462,7 +918,7 @@ async function main(): Promise<void> {
   });
 
   try {
-    await refresh();
+    await Promise.all([refresh(), loadAutostart(), loadAppearance()]);
   } catch (err) {
     setError(`初期化に失敗しました: ${String(err)}`);
   }
@@ -470,6 +926,7 @@ async function main(): Promise<void> {
   el("current-version").textContent = `バージョン ${await getVersion()}`;
   void checkUpdateInBackground();
   setInterval(() => void checkUpdateInBackground(), UPDATE_CHECK_INTERVAL_MS);
+  setInterval(refreshRelativeTimes, RELATIVE_TIME_TICK_MS);
 }
 
 void main();

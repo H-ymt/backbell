@@ -22,24 +22,30 @@ export interface PublicSettings {
   minPollIntervalSecs: number;
 }
 
+export type Appearance = "system" | "light" | "dark";
+
 export interface AppStatus {
   kind: PollStatusKind;
   message: string;
   paused: boolean;
+  pausedUntil: string | null;
   lastCheckedAt: string | null;
   trayLabel: string;
+  unreadCount: number;
 }
 
 export interface NotificationItem {
   id: number;
   alreadyRead: boolean;
   reason: number;
+  reasonLabel: string;
   summary: string;
   issueKey: string | null;
   url: string;
   created: string | null;
   senderName: string | null;
   body: string | null;
+  opened: boolean;
 }
 
 export interface ConnectionTestResult {

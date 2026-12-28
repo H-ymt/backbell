@@ -12,6 +12,7 @@ pub struct Issue {
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 pub struct Comment {
+    pub id: Option<u64>,
     pub content: Option<String>,
 }
 
@@ -68,18 +69,36 @@ pub struct Myself {
     pub name: String,
 }
 
+pub fn reason_label(reason: i32) -> &'static str {
+    match reason {
+        1 => "担当者に設定",
+        2 => "コメント",
+        3 => "課題を追加",
+        4 => "課題を更新",
+        5 => "添付ファイルを追加",
+        6 => "プロジェクトに追加",
+        10 => "PRの担当者に設定",
+        11 => "PRにコメント",
+        12 => "PRを追加",
+        13 => "PRを更新",
+        _ => "お知らせ",
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NotificationItem {
     pub id: u64,
     pub already_read: bool,
     pub reason: i32,
+    pub reason_label: String,
     pub summary: String,
     pub issue_key: Option<String>,
     pub url: String,
     pub created: Option<String>,
     pub sender_name: Option<String>,
     pub body: Option<String>,
+    pub opened: bool,
 }
 
 pub fn parse_notifications(body: &str) -> Result<Vec<Notification>, ApiError> {
@@ -175,7 +194,7 @@ mod tests {
         "alreadyRead": false,
         "reason": 2,
         "issue": { "id": 4531, "issueKey": "TEST2-17", "summary": "ログインできない" },
-        "comment": { "content": "再現しました" },
+        "comment": { "id": 9876, "content": "再現しました" },
         "sender": { "name": "eguchi", "userId": "eguchi" },
         "created": "2013-10-31T06:58:59Z"
       },
@@ -195,6 +214,8 @@ mod tests {
         assert_eq!(items[0].id, 299);
         assert_eq!(items[0].issue_key(), Some("TEST2-17"));
         assert_eq!(items[0].summary_text(), "ログインできない");
+        assert_eq!(items[0].comment.as_ref().and_then(|c| c.id), Some(9876));
+        assert_eq!(reason_label(items[0].reason), "コメント");
         assert!(!items[0].already_read);
     }
 

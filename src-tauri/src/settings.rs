@@ -2,10 +2,31 @@ use crate::urls::normalize_host;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
+use tauri::Theme;
 
 /// PoC implementation guard. The production minimum interval is undecided.
 pub const MIN_POLL_INTERVAL_SECS: u64 = 15;
 pub const DEFAULT_POLL_INTERVAL_SECS: u64 = 60;
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Appearance {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+impl Appearance {
+    /// `None` は OS の設定に従う。
+    pub fn theme(self) -> Option<Theme> {
+        match self {
+            Self::System => None,
+            Self::Light => Some(Theme::Light),
+            Self::Dark => Some(Theme::Dark),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -15,6 +36,8 @@ pub struct Settings {
     #[serde(skip)]
     pub api_key: String,
     pub poll_interval_secs: u64,
+    #[serde(default)]
+    pub appearance: Appearance,
 }
 
 impl Default for Settings {
@@ -23,6 +46,7 @@ impl Default for Settings {
             host: String::new(),
             api_key: String::new(),
             poll_interval_secs: DEFAULT_POLL_INTERVAL_SECS,
+            appearance: Appearance::default(),
         }
     }
 }
@@ -129,6 +153,20 @@ mod tests {
         };
         let err = settings.validate_and_normalize().unwrap_err();
         assert!(err.contains("15"));
+    }
+
+    #[test]
+    fn settings_file_without_appearance_keeps_other_values() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            settings_path(dir.path()),
+            r#"{"host":"example.backlog.jp","pollIntervalSecs":180}"#,
+        )
+        .unwrap();
+        let settings = load_settings(dir.path());
+        assert_eq!(settings.host, "example.backlog.jp");
+        assert_eq!(settings.poll_interval_secs, 180);
+        assert_eq!(settings.appearance, Appearance::System);
     }
 
     #[test]

@@ -48,9 +48,20 @@ pub fn issue_url(host: &str, issue_key: &str) -> Result<String, ApiError> {
     Ok(format!("https://{host}/view/{key}"))
 }
 
+pub fn api_key_settings_url(host: &str) -> Result<String, ApiError> {
+    let host = normalize_host(host)?;
+    Ok(format!("https://{host}/EditApiSettings.action"))
+}
+
 pub fn notification_target_url(host: &str, notification: &Notification) -> Result<String, ApiError> {
     match notification.issue_key() {
-        Some(key) => issue_url(host, key),
+        Some(key) => {
+            let base = issue_url(host, key)?;
+            match notification.comment.as_ref().and_then(|c| c.id) {
+                Some(comment_id) => Ok(format!("{base}#comment-{comment_id}")),
+                None => Ok(base),
+            }
+        }
         None => space_root_url(host),
     }
 }
@@ -93,6 +104,25 @@ mod tests {
         let notification = notification_with_issue(Some("BLG-9"));
         let url = notification_target_url("https://Example.backlog.jp/", &notification).unwrap();
         assert_eq!(url, "https://example.backlog.jp/view/BLG-9");
+    }
+
+    #[test]
+    fn appends_comment_anchor_when_comment_id_exists() {
+        let mut notification = notification_with_issue(Some("BLG-9"));
+        notification.comment = Some(crate::backlog::Comment {
+            id: Some(12345),
+            content: Some("確認しました".into()),
+        });
+        let url = notification_target_url("example.backlog.jp", &notification).unwrap();
+        assert_eq!(url, "https://example.backlog.jp/view/BLG-9#comment-12345");
+    }
+
+    #[test]
+    fn builds_api_key_settings_url() {
+        assert_eq!(
+            api_key_settings_url("https://Example.backlog.jp/dashboard").unwrap(),
+            "https://example.backlog.jp/EditApiSettings.action"
+        );
     }
 
     #[test]
