@@ -238,9 +238,16 @@ ul.notifications button.item {
   padding: 12px;
 }
 
-ul.notifications button.item:hover {
+ul.notifications button.item:hover,
+ul.notifications button.item:focus-visible {
   border-color: #b7d4dc;
   background: #f1f8fa;
+}
+
+ul.notifications button.item:hover .open-icon,
+ul.notifications button.item:focus-visible .open-icon {
+  background: #d7eef3;
+  color: #0b5d72;
 }
 
 .item-main {
@@ -270,13 +277,23 @@ ul.notifications button.item:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.item-meta { margin-top: 4px; font-size: 0.78rem; }
-
-.open-hint {
-  flex: none;
-  color: var(--accent);
+.item-time {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
   font-size: 0.78rem;
-  font-weight: 700;
+}
+
+.open-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--accent);
+  background: #e7f3f6;
 }
 
 .empty { margin: 0; }
@@ -296,5 +313,5 @@ ul.notifications button.item:hover {
   .topbar { grid-template-columns: 1fr; }
   .topbar-status { align-items: flex-start; }
   ul.notifications button.item { align-items: flex-start; }
-  .open-hint { display: none; }
+  .item-body { white-space: normal; }
 }

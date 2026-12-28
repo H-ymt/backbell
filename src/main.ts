@@ -126,6 +126,33 @@ function applySettings(settings: PublicSettings): void {
   keyInput.placeholder = settings.apiKeySet ? "保存済み（変更する場合のみ入力）" : "未設定";
 }
 
+function formatLocalTime(value: string | null): string {
+  if (!value) {
+    return "日時不明";
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "日時不明";
+  }
+  return new Intl.DateTimeFormat("ja-JP", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function bodySummary(item: NotificationItem): string | null {
+  if (item.body && item.body.trim()) {
+    return item.body.trim();
+  }
+  if (item.senderName) {
+    return `${item.senderName} からのお知らせ`;
+  }
+  return null;
+}
+
 function renderNotifications(items: NotificationItem[]): void {
   const list = el<HTMLUListElement>("notifications-list");
   const empty = el("notifications-empty");
@@ -142,32 +169,38 @@ function renderNotifications(items: NotificationItem[]): void {
     button.className = "item";
     button.setAttribute("data-notification-id", String(item.id));
     const key = item.issueKey ?? "SPACE";
-    const title = item.issueKey ? `${item.issueKey} ${item.summary}` : item.summary;
-    button.setAttribute("aria-label", `${title} をブラウザで開く`);
+    button.title = "ブラウザで開く";
     button.innerHTML = `
       <div class="item-main">
         <span class="pill"></span>
         <div class="item-copy">
           <div class="item-title"></div>
           <div class="item-body"></div>
-          <div class="item-meta"></div>
+          <time class="item-time"></time>
         </div>
       </div>
-      <span class="open-hint" aria-hidden="true">開く</span>
+      <span class="open-icon" aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="16" height="16" focusable="false">
+          <path d="M11 3h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M17 3 9 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M15 11.5V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>
     `;
     const pill = button.querySelector(".pill");
     const titleEl = button.querySelector(".item-title");
     const bodyEl = button.querySelector(".item-body");
-    const metaEl = button.querySelector(".item-meta");
+    const timeEl = button.querySelector(".item-time");
     if (pill) pill.textContent = key;
     if (titleEl) titleEl.textContent = item.summary;
+    const summary = bodySummary(item);
     if (bodyEl) {
-      bodyEl.textContent = item.body ?? "";
-      (bodyEl as HTMLElement).hidden = !item.body;
+      bodyEl.textContent = summary ?? "";
+      (bodyEl as HTMLElement).hidden = !summary;
     }
-    if (metaEl) {
-      const sender = item.senderName ? ` / ${item.senderName}` : "";
-      metaEl.textContent = `${item.created ?? "日時不明"}${sender}`;
+    if (timeEl) {
+      timeEl.textContent = formatLocalTime(item.created);
+      timeEl.setAttribute("datetime", item.created ?? "");
     }
     button.addEventListener("click", () => {
       void invoke("open_notification", { id: item.id }).catch((err: unknown) => {
