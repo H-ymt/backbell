@@ -1,3 +1,4 @@
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import "@fontsource-variable/inter";
@@ -9,7 +10,7 @@ import type {
   PublicSettings,
 } from "./types";
 
-const DEFAULT_HOST = "globetails.backlog.jp";
+const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 type TabId = "inbox" | "settings";
 
@@ -30,19 +31,16 @@ function renderShell(): void {
     <div class="shell">
       <aside class="sidebar">
         <div class="sidebar-brand" data-tauri-drag-region>
-          <span class="brand-mark" aria-hidden="true"></span>
-          <div>
-            <p class="eyebrow">Backlog 非公式</p>
-            <h1>Bling</h1>
-          </div>
+          <h1>Backbell</h1>
+          <p>Backlog 非公式</p>
         </div>
         <nav class="nav" aria-label="表示切替">
           <button type="button" class="nav-item active" id="tab-inbox" aria-current="page">
-            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 6.5 10 3l7 3.5v7L10 17 3 13.5v-7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 6.5 10 10l7-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 8a5 5 0 0 1 10 0c0 4 2 5.5 2 5.5H3S5 12 5 8Z" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linejoin="round"/><path d="M8.3 16.8a2 2 0 0 0 3.4 0" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round"/></svg>
             お知らせ
           </button>
           <button type="button" class="nav-item" id="tab-settings">
-            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3.2v1.6M10 15.2v1.6M3.2 10h1.6M15.2 10h1.6M5.2 5.2l1.1 1.1M13.7 13.7l1.1 1.1M14.8 5.2l-1.1 1.1M6.3 13.7l-1.1 1.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 6h6M13 6h4M3 14h2M9 14h8" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round"/><circle cx="11" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.875"/><circle cx="7" cy="14" r="2" fill="none" stroke="currentColor" stroke-width="1.875"/></svg>
             設定
           </button>
         </nav>
@@ -50,107 +48,76 @@ function renderShell(): void {
           <span class="monitor-dot" id="monitor-dot"></span>
           <div>
             <p class="monitor-label" id="status-badge" role="status">待機中</p>
-            <small id="status-meta">最終確認: まだありません</small>
+            <small id="status-meta"></small>
           </div>
         </div>
       </aside>
 
       <div class="main" id="main">
         <header class="topbar" data-tauri-drag-region>
-          <div>
-            <p class="crumb" id="crumb">Bling / お知らせ</p>
-            <h2 id="page-title">お知らせ</h2>
-          </div>
-          <div class="quick-actions">
+          <h2 id="page-title">お知らせ</h2>
+          <div class="quick-actions" id="quick-actions">
             <button type="button" id="check-now">今すぐ確認</button>
             <button type="button" class="secondary" id="toggle-pause">一時停止</button>
           </div>
         </header>
 
+        <div class="update-banner" id="update-banner" hidden>
+          <p id="update-message" role="status"></p>
+          <button type="button" class="secondary" id="install-update">更新して再起動</button>
+        </div>
+
         <p class="status-line" id="status-message">読み込み中…</p>
+        <p class="error-text" id="error-message" role="alert"></p>
 
         <section class="panel" id="panel-inbox" aria-labelledby="page-title">
-          <div class="group-card">
-            <div class="panel-head">
-              <h3>最近の未読お知らせ</h3>
-              <span class="count" id="unread-count">0</span>
-            </div>
-            <p class="empty" id="notifications-empty">未読お知らせはありません。</p>
-            <ul class="notifications" id="notifications-list" aria-label="最近の未読お知らせ"></ul>
+          <p class="empty" id="notifications-empty" hidden>未読お知らせはありません。</p>
+          <div class="connect-prompt" id="connect-prompt" hidden>
+            <p>接続すると、自分宛ての未読お知らせがここに並びます。</p>
+            <button type="button" id="open-settings">接続を設定</button>
           </div>
+          <ul class="notifications" id="notifications-list" aria-label="未読お知らせ"></ul>
         </section>
 
         <section class="panel" id="panel-settings" aria-labelledby="page-title" hidden>
           <form id="settings-form">
-            <h3 class="section-title">接続</h3>
+            <h3>接続</h3>
             <div class="group-card">
               <div class="setting-row">
-                <div>
-                  <label for="host">Backlog スペースホスト</label>
-                  <p class="hint">接続先の Backlog スペースです。</p>
-                </div>
-                <input id="host" name="host" type="text" autocomplete="off" value="${DEFAULT_HOST}" />
+                <label for="host">Backlog スペースホスト</label>
+                <input id="host" name="host" type="text" autocomplete="off" placeholder="example.backlog.jp" required />
               </div>
               <div class="setting-row">
-                <div>
-                  <label for="api-key">Backlog API キー</label>
-                  <p class="hint" id="api-key-hint">保存済みキーがある場合、空のまま保存すると既存キーを維持します。</p>
-                </div>
+                <label for="api-key">Backlog API キー</label>
                 <input id="api-key" name="apiKey" type="password" autocomplete="off" placeholder="未設定" />
               </div>
               <div class="setting-row">
-                <div>
-                  <p class="row-title">接続テスト</p>
-                  <p class="hint">読み取り専用の自分情報 API で資格情報を確認します。</p>
-                </div>
+                <p class="result" id="connection-result" role="status"></p>
                 <button type="button" class="secondary" id="test-connection">接続テスト</button>
               </div>
             </div>
 
-            <h3 class="section-title">ポーリング</h3>
+            <h3>自動確認</h3>
             <div class="group-card">
               <div class="setting-row">
-                <div>
-                  <label for="interval">ポーリング間隔（秒）</label>
-                  <p class="hint" id="interval-hint">最小値は起動後に表示します。デフォルトは 60 秒です。</p>
-                </div>
+                <label for="interval">確認間隔（秒）</label>
                 <input id="interval" name="interval" type="number" min="15" step="1" value="60" />
-              </div>
-              <div class="setting-row">
-                <div>
-                  <p class="row-title">一時停止</p>
-                  <p class="hint">自動確認を止めます。今すぐ確認は一時停止中でも使えます。</p>
-                </div>
-                <label class="toggle">
-                  <input id="settings-pause" type="checkbox" role="switch" />
-                  <span id="settings-pause-label">監視を一時停止</span>
-                </label>
-              </div>
-              <div class="setting-row">
-                <div>
-                  <p class="row-title">初回ベースライン</p>
-                  <p class="hint">初回の成功した取得では、既存の未読を記録するだけで一斉通知しません。</p>
-                </div>
-                <span class="pill muted">記録のみ</span>
-              </div>
-              <div class="setting-row">
-                <div>
-                  <label class="row-title" for="first-run-test">初回起動時にテスト通知を出す</label>
-                  <p class="hint">初回起動の確認用です。未読の一斉通知とは別です。</p>
-                </div>
-                <label class="toggle">
-                  <input id="first-run-test" name="firstRunTest" type="checkbox" />
-                  <span>初回起動時にテスト通知を出す</span>
-                </label>
               </div>
             </div>
 
-            <div class="row">
-              <button type="submit" id="save-settings">設定を保存</button>
-            </div>
-            <p id="form-error" role="alert"></p>
-            <p id="connection-result" class="feedback"></p>
+            <button type="submit" id="save-settings">設定を保存</button>
           </form>
+
+          <h3>更新</h3>
+          <div class="group-card">
+            <div class="setting-row">
+              <div>
+                <p id="current-version"></p>
+                <p class="result" id="update-result" role="status"></p>
+              </div>
+              <button type="button" class="secondary" id="check-update">更新を確認</button>
+            </div>
+          </div>
         </section>
       </div>
     </div>
@@ -163,9 +130,9 @@ function setTab(tab: TabId): void {
   el("tab-settings").setAttribute("aria-current", inbox ? "false" : "page");
   el("tab-inbox").classList.toggle("active", inbox);
   el("tab-settings").classList.toggle("active", !inbox);
+  el("quick-actions").hidden = !inbox;
   el("panel-inbox").hidden = !inbox;
   el("panel-settings").hidden = inbox;
-  el("crumb").textContent = inbox ? "Bling / お知らせ" : "Bling / 設定";
   el("page-title").textContent = inbox ? "お知らせ" : "設定";
   el("main").scrollTop = 0;
 }
@@ -174,52 +141,51 @@ function monitorLabel(status: AppStatus): string {
   if (status.paused) {
     return "一時停止中";
   }
-  if (status.kind === "ok" || status.kind === "idle" || status.kind === "polling") {
-    return status.kind === "polling" ? "確認中" : "稼働中";
+  switch (status.kind) {
+    case "ok":
+      return "稼働中";
+    case "polling":
+      return "確認中";
+    case "idle":
+      return "待機中";
+    default:
+      return "エラー";
   }
-  return "エラー";
 }
 
-function setFormError(message: string): void {
-  el("form-error").textContent = message;
+function setError(message: string): void {
+  el("error-message").textContent = message;
+  if (message) {
+    el("main").scrollTop = 0;
+  }
 }
 
 function applyStatus(status: AppStatus): void {
   el("status-message").textContent = status.message;
-  const checked = status.lastCheckedAt ? `最終確認: ${status.lastCheckedAt}` : "最終確認: まだありません";
-  el("status-meta").textContent = `${checked} / 未読 ${status.unreadCount} 件`;
-  el("unread-count").textContent = String(status.unreadCount);
+  el("status-meta").textContent = status.lastCheckedAt ? `最終確認: ${status.lastCheckedAt}` : "";
   const badge = el("status-badge");
   badge.textContent = monitorLabel(status);
   badge.className = `monitor-label ${status.kind}`;
   el("monitor-dot").className = `monitor-dot ${status.paused ? "paused" : status.kind}`;
-  const pauseLabel = status.paused ? "再開" : "一時停止";
-  el<HTMLButtonElement>("toggle-pause").textContent = pauseLabel;
-  const settingsPause = el<HTMLInputElement>("settings-pause");
-  settingsPause.checked = status.paused;
-  settingsPause.setAttribute("aria-label", status.paused ? "監視を再開" : "監視を一時停止");
-  el("settings-pause-label").textContent = status.paused ? "監視を再開" : "監視を一時停止";
+  el("toggle-pause").textContent = status.paused ? "再開" : "一時停止";
 }
 
 function applySettings(settings: PublicSettings): void {
   el<HTMLInputElement>("host").value = settings.host;
   el<HTMLInputElement>("interval").value = String(settings.pollIntervalSecs);
   el<HTMLInputElement>("interval").min = String(settings.minPollIntervalSecs);
-  el("interval-hint").textContent =
-    `最小 ${settings.minPollIntervalSecs} 秒。デフォルトは 60 秒です。`;
-  el<HTMLInputElement>("first-run-test").checked = settings.firstRunTestNotification;
   const keyInput = el<HTMLInputElement>("api-key");
   keyInput.value = "";
   keyInput.placeholder = settings.apiKeySet ? "保存済み（変更する場合のみ入力）" : "未設定";
 }
 
-function formatLocalTime(value: string | null): string {
+function formatLocalTime(value: string | null): string | null {
   if (!value) {
-    return "日時不明";
+    return null;
   }
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    return "日時不明";
+    return null;
   }
   return new Intl.DateTimeFormat("ja-JP", {
     year: "numeric",
@@ -240,43 +206,46 @@ function bodySummary(item: NotificationItem): string | null {
   return null;
 }
 
+function applyEmptyState(items: NotificationItem[], settings: PublicSettings, status: AppStatus): void {
+  const empty = items.length === 0;
+  const checked = status.lastCheckedAt !== null && monitorLabel(status) !== "エラー";
+  el("check-now").classList.toggle("secondary", !settings.apiKeySet);
+  el("connect-prompt").hidden = !empty || settings.apiKeySet;
+  el("notifications-empty").hidden = !empty || !settings.apiKeySet || !checked;
+}
+
 function renderNotifications(items: NotificationItem[]): void {
   const list = el<HTMLUListElement>("notifications-list");
-  const empty = el("notifications-empty");
   list.innerHTML = "";
-  if (items.length === 0) {
-    empty.hidden = false;
-    return;
-  }
-  empty.hidden = true;
   for (const item of items) {
     const li = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
     button.className = "item";
     button.setAttribute("data-notification-id", String(item.id));
-    const key = item.issueKey ?? "SPACE";
     button.title = "ブラウザで開く";
     button.innerHTML = `
-      <span class="pill"></span>
       <div class="item-copy">
         <div class="item-title"></div>
         <div class="item-body"></div>
-        <time class="item-time"></time>
+        <div class="item-meta">
+          <span class="item-key"></span>
+          <time class="item-time"></time>
+        </div>
       </div>
       <span class="open-icon" aria-hidden="true">
         <svg viewBox="0 0 20 20" width="16" height="16" focusable="false">
-          <path d="M11 3h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M17 3 9 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M15 11.5V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M11 3h6v6" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round"/>
+          <path d="M17 3 9 11" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round"/>
+          <path d="M15 11.5V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4.5" fill="none" stroke="currentColor" stroke-width="1.875" stroke-linecap="round"/>
         </svg>
       </span>
     `;
-    const pill = button.querySelector(".pill");
+    const keyEl = button.querySelector(".item-key");
     const titleEl = button.querySelector(".item-title");
     const bodyEl = button.querySelector(".item-body");
     const timeEl = button.querySelector(".item-time");
-    if (pill) pill.textContent = key;
+    if (keyEl) keyEl.textContent = item.issueKey;
     if (titleEl) titleEl.textContent = item.summary;
     const summary = bodySummary(item);
     if (bodyEl) {
@@ -289,7 +258,7 @@ function renderNotifications(items: NotificationItem[]): void {
     }
     button.addEventListener("click", () => {
       void invoke("open_notification", { id: item.id }).catch((err: unknown) => {
-        setFormError(String(err));
+        setError(String(err));
       });
     });
     li.appendChild(button);
@@ -306,69 +275,116 @@ async function refresh(): Promise<void> {
   applyStatus(status);
   applySettings(settings);
   renderNotifications(notifications);
+  applyEmptyState(notifications, settings, status);
 }
 
 async function saveSettings(event: Event): Promise<void> {
   event.preventDefault();
-  setFormError("");
+  setError("");
   const host = el<HTMLInputElement>("host").value.trim();
   const apiKey = el<HTMLInputElement>("api-key").value;
   const pollIntervalSecs = Number(el<HTMLInputElement>("interval").value);
-  const firstRunTestNotification = el<HTMLInputElement>("first-run-test").checked;
   try {
     const saved = await invoke<PublicSettings>("save_settings", {
       host,
       apiKey,
       pollIntervalSecs,
-      firstRunTestNotification,
     });
     applySettings(saved);
     await refresh();
     el("main").scrollTop = 0;
   } catch (err) {
-    setFormError(String(err));
+    setError(String(err));
   }
 }
 
 async function testConnection(): Promise<void> {
-  setFormError("");
+  setError("");
   const resultEl = el("connection-result");
   resultEl.textContent = "接続テスト中…";
-  resultEl.className = "feedback";
+  resultEl.className = "result";
   const host = el<HTMLInputElement>("host").value.trim();
   const apiKey = el<HTMLInputElement>("api-key").value;
   try {
     const result = await invoke<ConnectionTestResult>("test_connection", { host, apiKey });
     if (result.ok) {
-      resultEl.className = "feedback ok-text";
+      resultEl.className = "result ok-text";
       resultEl.textContent = `接続できました: ${result.userName ?? ""} (${result.userId ?? ""})`;
     } else {
-      resultEl.className = "feedback error-text";
+      resultEl.className = "result error-text";
       resultEl.textContent = result.error ?? "接続に失敗しました";
     }
   } catch (err) {
-    resultEl.className = "feedback error-text";
+    resultEl.className = "result error-text";
     resultEl.textContent = String(err);
   }
 }
 
 async function checkNow(): Promise<void> {
-  setFormError("");
+  setError("");
   try {
     await invoke("check_now");
     await refresh();
   } catch (err) {
-    setFormError(String(err));
+    setError(String(err));
   }
 }
 
 async function togglePause(): Promise<void> {
-  setFormError("");
+  setError("");
   try {
     await invoke("toggle_pause");
     await refresh();
   } catch (err) {
-    setFormError(String(err));
+    setError(String(err));
+  }
+}
+
+async function checkUpdate(): Promise<string | null> {
+  const version = await invoke<string | null>("check_update");
+  el("update-banner").hidden = version === null;
+  if (version !== null) {
+    el("update-message").textContent = `Backbell v${version} が利用できます`;
+  }
+  return version;
+}
+
+async function checkUpdateManually(): Promise<void> {
+  const button = el<HTMLButtonElement>("check-update");
+  const result = el("update-result");
+  button.disabled = true;
+  result.textContent = "確認中…";
+  try {
+    const version = await checkUpdate();
+    result.textContent = version === null ? "最新版です" : "";
+    if (version !== null) {
+      el("main").scrollTop = 0;
+    }
+  } catch (err) {
+    result.textContent = String(err);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function checkUpdateInBackground(): Promise<void> {
+  try {
+    await checkUpdate();
+  } catch (err) {
+    console.warn(err);
+  }
+}
+
+async function installUpdate(): Promise<void> {
+  const button = el<HTMLButtonElement>("install-update");
+  button.disabled = true;
+  button.textContent = "更新中…";
+  try {
+    await invoke("install_update");
+  } catch (err) {
+    el("update-message").textContent = String(err);
+    button.disabled = false;
+    button.textContent = "更新して再起動";
   }
 }
 
@@ -377,6 +393,7 @@ async function main(): Promise<void> {
   setTab("inbox");
   el("tab-inbox").addEventListener("click", () => setTab("inbox"));
   el("tab-settings").addEventListener("click", () => setTab("settings"));
+  el("open-settings").addEventListener("click", () => setTab("settings"));
   el("settings-form").addEventListener("submit", (event) => {
     void saveSettings(event);
   });
@@ -389,8 +406,11 @@ async function main(): Promise<void> {
   el("toggle-pause").addEventListener("click", () => {
     void togglePause();
   });
-  el("settings-pause").addEventListener("change", () => {
-    void togglePause();
+  el("check-update").addEventListener("click", () => {
+    void checkUpdateManually();
+  });
+  el("install-update").addEventListener("click", () => {
+    void installUpdate();
   });
   document.addEventListener("contextmenu", (event) => {
     const target = event.target;
@@ -415,8 +435,12 @@ async function main(): Promise<void> {
   try {
     await refresh();
   } catch (err) {
-    setFormError(`初期化に失敗しました: ${String(err)}`);
+    setError(`初期化に失敗しました: ${String(err)}`);
   }
+
+  el("current-version").textContent = `バージョン ${await getVersion()}`;
+  void checkUpdateInBackground();
+  setInterval(() => void checkUpdateInBackground(), UPDATE_CHECK_INTERVAL_MS);
 }
 
 void main();

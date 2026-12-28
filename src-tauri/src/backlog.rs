@@ -106,7 +106,7 @@ pub struct BacklogClient {
 impl BacklogClient {
     pub fn new(api_base_override: Option<String>) -> Result<Self, ApiError> {
         let http = Client::builder()
-            .user_agent("bling/0.1")
+            .user_agent("backbell/0.1")
             .timeout(std::time::Duration::from_secs(20))
             .build()
             .map_err(ApiError::from)?;

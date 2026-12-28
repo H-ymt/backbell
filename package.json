@@ -1,8 +1,8 @@
 {
-  "name": "bling",
+  "name": "backbell",
   "private": true,
   "version": "0.1.0",
-  "description": "Bling, unofficial desktop notifier for Backlog",
+  "description": "Backbell, unofficial desktop notifier for Backlog",
   "type": "module",
   "engines": {
     "node": ">=26"

@@ -13,14 +13,12 @@ export interface Settings {
   host: string;
   apiKey: string;
   pollIntervalSecs: number;
-  firstRunTestNotification: boolean;
 }
 
 export interface PublicSettings {
   host: string;
   apiKeySet: boolean;
   pollIntervalSecs: number;
-  firstRunTestNotification: boolean;
   minPollIntervalSecs: number;
 }
 
@@ -29,7 +27,6 @@ export interface AppStatus {
   message: string;
   paused: boolean;
   lastCheckedAt: string | null;
-  unreadCount: number;
   trayLabel: string;
 }
 

@@ -1,8 +1,10 @@
 mod backlog;
 mod dedup;
 mod error;
+mod keychain;
 mod poller;
 mod settings;
+mod updater;
 mod urls;
 
 use crate::backlog::NotificationItem;
@@ -27,6 +29,8 @@ use tokio::sync::{Mutex, Notify};
 
 struct PollControl {
     wake: Notify,
+    /// 確認を一度に 1 つだけ進める。重なると同じお知らせを二度通知する。
+    running: Mutex<()>,
 }
 
 struct TrayMenuHandles {
@@ -51,22 +55,6 @@ fn templated_icon_item(
     Ok(item)
 }
 
-fn menu_status_label(kind: &str, paused: bool) -> String {
-    if paused {
-        return "一時停止中".into();
-    }
-    match kind {
-        "ok" => "稼働中".into(),
-        "polling" => "確認中".into(),
-        "missing_key" => "APIキー未設定".into(),
-        "auth_error" => "認証エラー".into(),
-        "network_error" => "ネットワークエラー".into(),
-        "rate_limited" => "レート制限".into(),
-        "error" => "エラー".into(),
-        _ => "待機中".into(),
-    }
-}
-
 #[tauri::command]
 async fn get_settings(state: tauri::State<'_, SharedState>) -> Result<PublicSettings, String> {
     let guard = state.lock().await;
@@ -80,28 +68,31 @@ async fn save_settings(
     host: String,
     api_key: String,
     poll_interval_secs: u64,
-    first_run_test_notification: bool,
 ) -> Result<PublicSettings, String> {
-    let mut guard = state.lock().await;
     let mut next = Settings {
         host,
-        api_key: resolve_api_key(&guard.settings.api_key, &api_key),
+        api_key: String::new(),
         poll_interval_secs,
-        first_run_test_notification,
     };
     next.validate_and_normalize()?;
-    persist_settings(&guard.data_dir, &next)?;
-    guard.settings = next.clone();
-    if guard.settings.api_key.trim().is_empty() {
-        guard.status.kind = "missing_key".into();
-        guard.status.message = "APIキーが設定されていません".into();
-        guard.status.tray_label = tray_label_for("missing_key", guard.persisted.paused);
+    if !api_key.trim().is_empty() {
+        let dir = state.lock().await.data_dir.clone();
+        let key = api_key.clone();
+        tauri::async_runtime::spawn_blocking(move || keychain::save_api_key(&dir, &key))
+            .await
+            .map_err(|err| err.to_string())?
+            .map_err(|err| err.to_string())?;
     }
+    let mut guard = state.lock().await;
+    next.api_key = resolve_api_key(&guard.settings.api_key, &api_key);
+    persist_settings(&guard.data_dir, &next)?;
+    guard.settings = next;
     drop(guard);
     emit_refresh(&app);
     update_tray(&app).await;
     run_poll_cycle(&app, &state, true).await;
-    Ok(next.public_view())
+    let guard = state.lock().await;
+    Ok(guard.settings.public_view())
 }
 
 #[tauri::command]
@@ -174,13 +165,6 @@ async fn open_notification(
     Ok(item.url)
 }
 
-#[tauri::command]
-async fn open_url(app: AppHandle, url: String) -> Result<(), String> {
-    app.opener()
-        .open_url(url, None::<&str>)
-        .map_err(|err| err.to_string())
-}
-
 fn emit_refresh(app: &AppHandle) {
     let _ = app.emit("status-changed", ());
     let _ = app.emit("notifications-updated", ());
@@ -190,16 +174,14 @@ async fn update_tray(app: &AppHandle) {
     let Some(state) = app.try_state::<SharedState>() else {
         return;
     };
-    let (paused, kind, tray_label) = {
+    let (paused, tray_label) = {
         let guard = state.lock().await;
         (
             guard.persisted.paused,
-            guard.status.kind.clone(),
             guard.status.tray_label.clone(),
         )
     };
-    let status_label = menu_status_label(&kind, paused);
-    let tooltip = format!("Bling: {tray_label}");
+    let tooltip = format!("Backbell: {tray_label}");
     if let Some(tray) = app.tray_by_id("main-tray") {
         let _ = tray.set_tooltip(Some(&tooltip));
     }
@@ -214,7 +196,7 @@ async fn update_tray(app: &AppHandle) {
         if let Ok(icon) = load_png_icon(icon_bytes) {
             let _ = handles.pause.set_icon_templated(Some(icon));
         }
-        let _ = handles.status.set_text(status_label);
+        let _ = handles.status.set_text(tray_label);
     }
 }
 
@@ -240,13 +222,13 @@ async fn toggle_pause_state(app: &AppHandle) {
         guard.persisted.paused = !guard.persisted.paused;
         if guard.persisted.paused {
             guard.status.kind = "paused".into();
-            guard.status.message = "ポーリングを一時停止しています".into();
+            guard.status.message = "自動確認を一時停止しています".into();
             guard.status.paused = true;
             guard.status.tray_label = tray_label_for("paused", true);
         } else {
             guard.status.paused = false;
             guard.status.kind = "idle".into();
-            guard.status.message = "ポーリングを再開しました".into();
+            guard.status.message = "自動確認を再開しました".into();
             guard.status.tray_label = tray_label_for("idle", false);
         }
         let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
@@ -255,8 +237,27 @@ async fn toggle_pause_state(app: &AppHandle) {
     update_tray(app).await;
 }
 
+/// メモリにキーがなければキーチェーンから読む。キーチェーンがロック中だった場合も次の確認で読み直す。
+async fn ensure_api_key(state: &SharedState, settings: &mut Settings) -> Result<(), ApiError> {
+    if !settings.api_key.is_empty() {
+        return Ok(());
+    }
+    let dir = state.lock().await.data_dir.clone();
+    let key = tauri::async_runtime::spawn_blocking(move || keychain::load_api_key(&dir))
+        .await
+        .map_err(|err| ApiError::Keychain(err.to_string()))??;
+    let mut guard = state.lock().await;
+    if guard.settings.api_key.is_empty() {
+        guard.settings.api_key = key;
+    }
+    settings.api_key = guard.settings.api_key.clone();
+    Ok(())
+}
+
 async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
-    let (client, settings, paused) = {
+    let control = app.state::<Arc<PollControl>>();
+    let _running = control.running.lock().await;
+    let (client, mut settings, paused) = {
         let mut guard = state.lock().await;
         if guard.persisted.paused && !manual {
             return;
@@ -281,7 +282,11 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
         guard.persisted.dedup.clone()
     };
 
-    match poll_once(&client, &settings, &mut dedup).await {
+    let result = match ensure_api_key(state, &mut settings).await {
+        Ok(()) => poll_once(&client, &settings, &mut dedup).await,
+        Err(err) => Err(err),
+    };
+    match result {
         Ok(outcome) => {
             let items = to_items(&settings.host, &outcome.unread);
             {
@@ -293,7 +298,7 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                     kind: if paused { "paused".into() } else { "ok".into() },
                     message: if outcome.baseline_recorded {
                         format!(
-                            "初回ベースラインを記録しました（未読 {} 件、一斉通知なし）",
+                            "次の新着から通知します（未読 {} 件）",
                             outcome.unread.len()
                         )
                     } else if outcome.new_notifications.is_empty() {
@@ -303,18 +308,8 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                     },
                     paused,
                     last_checked_at: Some(now_label()),
-                    unread_count: outcome.unread.len(),
                     tray_label: tray_label_for(if paused { "paused" } else { "ok" }, paused),
                 };
-            }
-
-            if outcome.emit_first_run_test {
-                let _ = app
-                    .notification()
-                    .builder()
-                    .title("Bling")
-                    .body("初回テスト通知です。以降は新着のみ通知します。")
-                    .show();
             }
 
             for item in &outcome.new_notifications {
@@ -375,7 +370,7 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     )?;
     let quit_i = MenuItem::with_id(app, "quit", "終了", true, Some("CmdOrCtrl+Q"))?;
 
-    let app_label = MenuItem::with_id(app, "app-label", "Bling", false, None::<&str>)?;
+    let app_label = MenuItem::with_id(app, "app-label", "Backbell", false, None::<&str>)?;
 
     let menu = MenuBuilder::new(app)
         .item(&app_label)
@@ -401,7 +396,7 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     TrayIconBuilder::with_id("main-tray")
         .icon_templated(tray_icon)
         .menu(&menu)
-        .tooltip("Bling")
+        .tooltip("Backbell")
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open-inbox" => show_main_window_tab(app, "inbox"),
@@ -433,6 +428,13 @@ fn spawn_poll_loop(app: AppHandle, state: SharedState, control: Arc<PollControl>
     tauri::async_runtime::spawn(async move {
         // Initial poll shortly after launch so missing-key state is visible.
         tokio::time::sleep(Duration::from_secs(1)).await;
+        // 一時停止中は確認が走らないので、保存済みキーの有無はここで画面に反映する。
+        let mut settings = state.lock().await.settings.clone();
+        if let Err(err) = ensure_api_key(&state, &mut settings).await {
+            let mut guard = state.lock().await;
+            guard.status = status_from_error(&err, guard.persisted.paused);
+        }
+        emit_refresh(&app);
         loop {
             run_poll_cycle(&app, &state, false).await;
             let interval = {
@@ -452,11 +454,15 @@ pub fn run() {
     let data_dir = data_dir();
     let runtime = RuntimeState::new(data_dir).expect("runtime state");
     let shared: SharedState = Arc::new(Mutex::new(runtime));
-    let control = Arc::new(PollControl { wake: Notify::new() });
+    let control = Arc::new(PollControl {
+        wake: Notify::new(),
+        running: Mutex::new(()),
+    });
 
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
         .manage(control.clone())
         .invoke_handler(tauri::generate_handler![
@@ -468,7 +474,8 @@ pub fn run() {
             check_now,
             toggle_pause,
             open_notification,
-            open_url
+            updater::check_update,
+            updater::install_update
         ])
         .setup(move |app| {
             #[cfg(target_os = "macos")]

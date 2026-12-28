@@ -35,7 +35,6 @@ pub struct AppStatus {
     pub message: String,
     pub paused: bool,
     pub last_checked_at: Option<String>,
-    pub unread_count: usize,
     pub tray_label: String,
 }
 
@@ -46,7 +45,6 @@ impl Default for AppStatus {
             message: "待機中".into(),
             paused: false,
             last_checked_at: None,
-            unread_count: 0,
             tray_label: "待機中".into(),
         }
     }
@@ -57,7 +55,6 @@ pub struct PollOutcome {
     pub unread: Vec<Notification>,
     pub new_notifications: Vec<Notification>,
     pub baseline_recorded: bool,
-    pub emit_first_run_test: bool,
 }
 
 pub fn load_persisted_state(dir: &Path) -> PersistedState {
@@ -79,7 +76,6 @@ pub fn status_from_error(error: &ApiError, paused: bool) -> AppStatus {
         message: error.to_string(),
         paused,
         last_checked_at: Some(now_label()),
-        unread_count: 0,
         tray_label: tray_label_for(error.kind(), paused),
     }
 }
@@ -89,7 +85,7 @@ pub fn tray_label_for(kind: &str, paused: bool) -> String {
         return "一時停止中".into();
     }
     match kind {
-        "ok" => "監視中".into(),
+        "ok" => "稼働中".into(),
         "polling" => "確認中".into(),
         "missing_key" => "APIキー未設定".into(),
         "auth_error" => "認証エラー".into(),
@@ -101,7 +97,7 @@ pub fn tray_label_for(kind: &str, paused: bool) -> String {
 }
 
 pub fn now_label() -> String {
-    Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+    Local::now().format("%m/%d %H:%M").to_string()
 }
 
 pub fn to_items(host: &str, notifications: &[Notification]) -> Vec<NotificationItem> {
@@ -138,7 +134,6 @@ pub async fn poll_once(
         .fetch_notifications(&settings.host, &settings.api_key)
         .await?;
     let unread = unread_only(fetched);
-    let first_baseline = !dedup.baseline_done;
     let DedupResult {
         baseline_recorded,
         new_notifications,
@@ -147,7 +142,6 @@ pub async fn poll_once(
         unread,
         new_notifications,
         baseline_recorded,
-        emit_first_run_test: first_baseline && settings.first_run_test_notification,
     })
 }
 
@@ -169,12 +163,8 @@ impl RuntimeState {
         status.paused = persisted.paused;
         if persisted.paused {
             status.kind = "paused".into();
-            status.message = "ポーリングを一時停止しています".into();
+            status.message = "自動確認を一時停止しています".into();
             status.tray_label = tray_label_for("paused", true);
-        } else if settings.api_key.trim().is_empty() {
-            status.kind = "missing_key".into();
-            status.message = "APIキーが設定されていません".into();
-            status.tray_label = tray_label_for("missing_key", false);
         }
         Ok(Self {
             settings,

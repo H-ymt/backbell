@@ -2,8 +2,6 @@ use crate::backlog::Notification;
 use crate::error::ApiError;
 use url::Url;
 
-pub const DEFAULT_HOST: &str = "globetails.backlog.jp";
-
 pub fn normalize_host(input: &str) -> Result<String, ApiError> {
     let trimmed = input.trim();
     if trimmed.is_empty() {
@@ -79,29 +77,29 @@ mod tests {
 
     #[test]
     fn builds_issue_view_url() {
-        let url = issue_url("globetails.backlog.jp", "PROJ-12").unwrap();
-        assert_eq!(url, "https://globetails.backlog.jp/view/PROJ-12");
+        let url = issue_url("example.backlog.jp", "PROJ-12").unwrap();
+        assert_eq!(url, "https://example.backlog.jp/view/PROJ-12");
     }
 
     #[test]
     fn falls_back_to_space_root_without_issue() {
         let notification = notification_with_issue(None);
-        let url = notification_target_url("globetails.backlog.jp", &notification).unwrap();
-        assert_eq!(url, "https://globetails.backlog.jp/");
+        let url = notification_target_url("example.backlog.jp", &notification).unwrap();
+        assert_eq!(url, "https://example.backlog.jp/");
     }
 
     #[test]
     fn uses_issue_url_when_issue_key_exists() {
         let notification = notification_with_issue(Some("BLG-9"));
-        let url = notification_target_url("https://Globetails.backlog.jp/", &notification).unwrap();
-        assert_eq!(url, "https://globetails.backlog.jp/view/BLG-9");
+        let url = notification_target_url("https://Example.backlog.jp/", &notification).unwrap();
+        assert_eq!(url, "https://example.backlog.jp/view/BLG-9");
     }
 
     #[test]
     fn normalizes_host_from_url() {
         assert_eq!(
-            normalize_host("https://globetails.backlog.jp/dashboard").unwrap(),
-            "globetails.backlog.jp"
+            normalize_host("https://example.backlog.jp/dashboard").unwrap(),
+            "example.backlog.jp"
         );
     }
 }
