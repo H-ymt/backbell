@@ -182,6 +182,7 @@ async fn get_settings(state: tauri::State<'_, SharedState>) -> Result<PublicSett
 async fn save_settings(
     app: AppHandle,
     state: tauri::State<'_, SharedState>,
+    control: tauri::State<'_, Arc<PollControl>>,
     host: String,
     api_key: String,
     poll_interval_secs: u64,
@@ -201,18 +202,18 @@ async fn save_settings(
             .map_err(|err| err.to_string())?
             .map_err(|err| err.to_string())?;
     }
-    let mut guard = state.lock().await;
-    next.api_key = resolve_api_key(&guard.settings.api_key, &api_key);
-    next.appearance = guard.settings.appearance;
-    persist_settings(&guard.data_dir, &next)?;
-    guard.settings = next;
-    drop(guard);
+    {
+        // 進行中の確認は、終わるときに前のスペースの通知済みの記録を書き戻す。
+        let _running = control.running.lock().await;
+        let mut guard = state.lock().await;
+        next.api_key = resolve_api_key(&guard.settings.api_key, &api_key);
+        next.appearance = guard.settings.appearance;
+        guard.replace_settings(next)?;
+    }
     emit_refresh(&app);
     update_tray(&app).await;
     run_poll_cycle(&app, &state, true).await;
-    if let Some(control) = app.try_state::<Arc<PollControl>>() {
-        control.wake.notify_one();
-    }
+    control.wake.notify_one();
     let guard = state.lock().await;
     Ok(guard.settings.public_view())
 }
@@ -260,14 +261,17 @@ async fn test_connection(
     host: String,
     api_key: String,
 ) -> Result<ConnectionTestResult, String> {
-    let guard = state.lock().await;
-    let key = resolve_api_key(&guard.settings.api_key, &api_key);
+    let (client, settings) = {
+        let guard = state.lock().await;
+        (guard.client.clone(), guard.settings.clone())
+    };
+    let key = resolve_api_key(&settings.api_key, &api_key);
     let host = if host.trim().is_empty() {
-        guard.settings.host.clone()
+        settings.host
     } else {
         host
     };
-    match guard.client.fetch_myself(&host, &key).await {
+    match client.fetch_myself(&host, &key).await {
         Ok(user) => Ok(ConnectionTestResult::success(user.name, user.user_id)),
         Err(err) => Ok(ConnectionTestResult::failure(err.to_string())),
     }
@@ -513,6 +517,7 @@ async fn toggle_pause_state(app: &AppHandle) {
 }
 
 /// メモリにキーがなければキーチェーンから読む。キーチェーンがロック中だった場合も次の確認で読み直す。
+/// どちらにもなければ `MissingApiKey` を返す。
 async fn ensure_api_key(state: &SharedState, settings: &mut Settings) -> Result<(), ApiError> {
     if !settings.api_key.is_empty() {
         return Ok(());
@@ -526,6 +531,9 @@ async fn ensure_api_key(state: &SharedState, settings: &mut Settings) -> Result<
         guard.settings.api_key = key;
     }
     settings.api_key = guard.settings.api_key.clone();
+    if settings.api_key.trim().is_empty() {
+        return Err(ApiError::MissingApiKey);
+    }
     Ok(())
 }
 

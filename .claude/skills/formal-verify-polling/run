@@ -60,6 +60,7 @@ covered() {
   item "$1" $lib "fn spawn_poll_loop"
   item "$1" $poller "fn poll_once"
   item "$1" $poller "fn new"
+  item "$1" $poller "fn replace_settings"
   item "$1" $poller "fn load_persisted_state"
   item "$1" $poller "fn save_persisted_state"
   item "$1" $dedup "struct DedupState"

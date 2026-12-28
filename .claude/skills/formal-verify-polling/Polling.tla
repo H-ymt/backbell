@@ -99,8 +99,10 @@ Show(c, id) ==
          ELSE Finish(c)
   /\ UNCHANGED <<persisted, baseline>>
 
-(* save_settings のロック区間。persisted.dedup には触れない。 *)
+(* save_settings が PollControl.running を持って設定を差し替える区間。進行中の確認とは重ならない。
+   スペースが同じなら persisted.dedup に触れない。スペースの切り替えは対象外とする。 *)
 SaveSettings ==
+  /\ \A c \in Cycles: pc[c] = "idle"
   /\ persisted' = IF Fault = "saveClearsKnownIds"
                     THEN [persisted EXCEPT !.known_ids = {}]
                     ELSE persisted

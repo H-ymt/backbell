@@ -1,7 +1,7 @@
 use crate::backlog::{reason_label, unread_only, BacklogClient, Notification, NotificationItem};
 use crate::dedup::{DedupResult, DedupState};
 use crate::error::ApiError;
-use crate::settings::{api_base_override, load_settings, state_path, Settings};
+use crate::settings::{api_base_override, load_settings, save_settings, state_path, Settings};
 use crate::urls::notification_target_url;
 use chrono::{Local, TimeZone, Utc};
 use serde::{Deserialize, Serialize};
@@ -235,6 +235,21 @@ impl RuntimeState {
             data_dir,
         })
     }
+
+    /// 設定を保存して差し替える。通知済みの記録はスペースごとのものなので、
+    /// スペースが変われば捨て、次の確認で既存の未読を記録し直す。
+    pub fn replace_settings(&mut self, next: Settings) -> Result<(), String> {
+        save_settings(&self.data_dir, &next)?;
+        if next.host != self.settings.host {
+            self.persisted.dedup = DedupState::default();
+            self.recent.clear();
+            self.opened_ids.clear();
+            self.status.unread_count = 0;
+            let _ = save_persisted_state(&self.data_dir, &self.persisted);
+        }
+        self.settings = next;
+        Ok(())
+    }
 }
 
 pub type SharedState = Arc<Mutex<RuntimeState>>;
@@ -339,6 +354,44 @@ mod tests {
         assert_eq!(built[0].0, "Backlog: 新着お知らせ 3 件");
         assert!(built[0].1.contains("PROJ-1 件名-1"));
         assert!(built[0].1.contains("ほか 2 件の新着があります"));
+    }
+
+    /// a.backlog.jp で id 1 を確認済みにし、`next_host` で保存して再起動したあと、
+    /// 未読 1, 2 のうち通知される id を返す。
+    fn notified_after_saving_host(next_host: &str) -> Vec<u64> {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = Settings {
+            host: "a.backlog.jp".into(),
+            ..Settings::default()
+        };
+        save_settings(dir.path(), &settings).unwrap();
+        let mut runtime = RuntimeState::new(dir.path().to_path_buf()).unwrap();
+        let first = sample_notification(1, "PROJ-1", None, None);
+        let second = sample_notification(2, "PROJ-2", None, None);
+        runtime.persisted.dedup.apply(&[first.clone()]);
+        save_persisted_state(dir.path(), &runtime.persisted).unwrap();
+
+        runtime
+            .replace_settings(Settings {
+                host: next_host.into(),
+                ..settings
+            })
+            .unwrap();
+
+        let mut restarted = RuntimeState::new(dir.path().to_path_buf()).unwrap();
+        assert_eq!(restarted.settings.host, next_host);
+        let result = restarted.persisted.dedup.apply(&[first, second]);
+        result.new_notifications.iter().map(|item| item.id).collect()
+    }
+
+    #[test]
+    fn switching_space_does_not_notify_its_existing_unread() {
+        assert!(notified_after_saving_host("b.backlog.jp").is_empty());
+    }
+
+    #[test]
+    fn saving_same_space_still_notifies_new_unread() {
+        assert_eq!(notified_after_saving_host("a.backlog.jp"), vec![2]);
     }
 
     #[test]
