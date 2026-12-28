@@ -192,9 +192,17 @@ def set_text(role: str, name: str, value: str) -> None:
 
 def click_button(name: str) -> None:
     Atspi = atspi()
-    node = find_node("push button", name)
-    if not Atspi.Action.do_action(node, 0):
-        raise SystemExit(f"failed to click {name}")
+    last_error = None
+    for role in ("push button", "page tab"):
+        try:
+            node = find_node(role, name)
+        except SystemExit as exc:
+            last_error = exc
+            continue
+        if Atspi.Action.do_action(node, 0):
+            return
+        last_error = SystemExit(f"failed to click {name}")
+    raise SystemExit(str(last_error) if last_error else f"failed to click {name}")
 
 
 def screenshot(path: Path) -> None:

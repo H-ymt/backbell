@@ -79,6 +79,7 @@ pub struct NotificationItem {
     pub url: String,
     pub created: Option<String>,
     pub sender_name: Option<String>,
+    pub body: Option<String>,
 }
 
 pub fn parse_notifications(body: &str) -> Result<Vec<Notification>, ApiError> {

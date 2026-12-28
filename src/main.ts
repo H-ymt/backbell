@@ -10,6 +10,8 @@ import type {
 
 const DEFAULT_HOST = "globetails.backlog.jp";
 
+type TabId = "inbox" | "settings";
+
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
   if (!node) {
@@ -24,58 +26,77 @@ function renderShell(): void {
     return;
   }
   root.innerHTML = `
-    <header>
-      <h1>Backlog OS通知</h1>
-      <p>ブラウザを閉じていても、自分宛ての未読お知らせを OS 通知で受け取る PoC です。</p>
-    </header>
-
-    <section aria-labelledby="status-heading">
-      <h2 id="status-heading">状態</h2>
-      <div class="status">
-        <div>
-          <strong id="status-message">読み込み中…</strong>
-          <small id="status-meta"></small>
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <p class="eyebrow">Tray resident</p>
+          <h1>Backlog OS通知</h1>
         </div>
-        <span class="badge" id="status-badge" role="status">idle</span>
-      </div>
-    </section>
-
-    <section aria-labelledby="settings-heading">
-      <h2 id="settings-heading">設定</h2>
-      <form id="settings-form">
-        <label for="host">Backlog スペースホスト</label>
-        <input id="host" name="host" type="text" autocomplete="off" value="${DEFAULT_HOST}" />
-
-        <label for="api-key">Backlog API キー</label>
-        <input id="api-key" name="apiKey" type="password" autocomplete="off" placeholder="未設定" />
-        <p class="hint" id="api-key-hint">保存済みキーがある場合、空のまま保存すると既存キーを維持します。</p>
-
-        <label for="interval">ポーリング間隔（秒）</label>
-        <input id="interval" name="interval" type="number" min="15" step="1" value="60" />
-        <p class="hint" id="interval-hint">最小値は起動後に表示します。デフォルトは 60 秒です。</p>
-
-        <label class="checkbox">
-          <input id="first-run-test" name="firstRunTest" type="checkbox" />
-          初回起動時にテスト通知を出す
-        </label>
-
-        <div class="row">
-          <button type="submit" id="save-settings">設定を保存</button>
-          <button type="button" class="secondary" id="test-connection">接続テスト</button>
-          <button type="button" class="secondary" id="check-now">今すぐ確認</button>
+        <div class="topbar-status">
+          <span class="badge" id="status-badge" role="status">待機中</span>
+          <small id="status-meta">最終確認: まだありません</small>
+        </div>
+        <div class="quick-actions">
+          <button type="button" id="check-now">今すぐ確認</button>
           <button type="button" class="secondary" id="toggle-pause">一時停止</button>
         </div>
-        <p id="form-error" role="alert"></p>
-        <p id="connection-result"></p>
-      </form>
-    </section>
+      </header>
 
-    <section aria-labelledby="list-heading">
-      <h2 id="list-heading">最近の未読お知らせ</h2>
-      <p class="empty" id="notifications-empty">未読お知らせはありません。</p>
-      <ul class="notifications" id="notifications-list" aria-label="最近の未読お知らせ"></ul>
-    </section>
+      <p class="status-line" id="status-message">読み込み中…</p>
+
+      <nav class="tabs" role="tablist" aria-label="表示切替">
+        <button type="button" class="tab" role="tab" id="tab-inbox" aria-controls="panel-inbox" aria-selected="true">お知らせ</button>
+        <button type="button" class="tab" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false">設定</button>
+      </nav>
+
+      <section class="panel" id="panel-inbox" role="tabpanel" aria-labelledby="tab-inbox">
+        <div class="panel-head">
+          <h2>最近の未読お知らせ</h2>
+          <span class="count" id="unread-count">0</span>
+        </div>
+        <p class="empty" id="notifications-empty">未読お知らせはありません。</p>
+        <ul class="notifications" id="notifications-list" aria-label="最近の未読お知らせ"></ul>
+      </section>
+
+      <section class="panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <div class="panel-head">
+          <h2>設定</h2>
+        </div>
+        <form id="settings-form">
+          <label for="host">Backlog スペースホスト</label>
+          <input id="host" name="host" type="text" autocomplete="off" value="${DEFAULT_HOST}" />
+
+          <label for="api-key">Backlog API キー</label>
+          <input id="api-key" name="apiKey" type="password" autocomplete="off" placeholder="未設定" />
+          <p class="hint" id="api-key-hint">保存済みキーがある場合、空のまま保存すると既存キーを維持します。</p>
+
+          <label for="interval">ポーリング間隔（秒）</label>
+          <input id="interval" name="interval" type="number" min="15" step="1" value="60" />
+          <p class="hint" id="interval-hint">最小値は起動後に表示します。デフォルトは 60 秒です。</p>
+
+          <label class="checkbox">
+            <input id="first-run-test" name="firstRunTest" type="checkbox" />
+            初回起動時にテスト通知を出す
+          </label>
+
+          <div class="row">
+            <button type="submit" id="save-settings">設定を保存</button>
+            <button type="button" class="secondary" id="test-connection">接続テスト</button>
+          </div>
+          <p id="form-error" role="alert"></p>
+          <p id="connection-result" class="feedback"></p>
+        </form>
+      </section>
+    </div>
   `;
+}
+
+function setTab(tab: TabId): void {
+  const inbox = tab === "inbox";
+  el("tab-inbox").setAttribute("aria-selected", inbox ? "true" : "false");
+  el("tab-settings").setAttribute("aria-selected", inbox ? "false" : "true");
+  el("panel-inbox").hidden = !inbox;
+  el("panel-settings").hidden = inbox;
 }
 
 function setFormError(message: string): void {
@@ -86,11 +107,11 @@ function applyStatus(status: AppStatus): void {
   el("status-message").textContent = status.message;
   const checked = status.lastCheckedAt ? `最終確認: ${status.lastCheckedAt}` : "最終確認: まだありません";
   el("status-meta").textContent = `${checked} / 未読 ${status.unreadCount} 件`;
+  el("unread-count").textContent = String(status.unreadCount);
   const badge = el("status-badge");
   badge.textContent = status.trayLabel;
   badge.className = `badge ${status.kind}`;
-  const pauseBtn = el<HTMLButtonElement>("toggle-pause");
-  pauseBtn.textContent = status.paused ? "再開" : "一時停止";
+  el<HTMLButtonElement>("toggle-pause").textContent = status.paused ? "再開" : "一時停止";
 }
 
 function applySettings(settings: PublicSettings): void {
@@ -120,14 +141,30 @@ function renderNotifications(items: NotificationItem[]): void {
     button.type = "button";
     button.className = "item";
     button.setAttribute("data-notification-id", String(item.id));
+    const key = item.issueKey ?? "SPACE";
     const title = item.issueKey ? `${item.issueKey} ${item.summary}` : item.summary;
+    button.setAttribute("aria-label", `${title} をブラウザで開く`);
     button.innerHTML = `
-      <div class="item-title"></div>
-      <div class="item-meta"></div>
+      <div class="item-main">
+        <span class="pill"></span>
+        <div class="item-copy">
+          <div class="item-title"></div>
+          <div class="item-body"></div>
+          <div class="item-meta"></div>
+        </div>
+      </div>
+      <span class="open-hint" aria-hidden="true">開く</span>
     `;
+    const pill = button.querySelector(".pill");
     const titleEl = button.querySelector(".item-title");
+    const bodyEl = button.querySelector(".item-body");
     const metaEl = button.querySelector(".item-meta");
-    if (titleEl) titleEl.textContent = title;
+    if (pill) pill.textContent = key;
+    if (titleEl) titleEl.textContent = item.summary;
+    if (bodyEl) {
+      bodyEl.textContent = item.body ?? "";
+      (bodyEl as HTMLElement).hidden = !item.body;
+    }
     if (metaEl) {
       const sender = item.senderName ? ` / ${item.senderName}` : "";
       metaEl.textContent = `${item.created ?? "日時不明"}${sender}`;
@@ -178,20 +215,20 @@ async function testConnection(): Promise<void> {
   setFormError("");
   const resultEl = el("connection-result");
   resultEl.textContent = "接続テスト中…";
-  resultEl.className = "";
+  resultEl.className = "feedback";
   const host = el<HTMLInputElement>("host").value.trim();
   const apiKey = el<HTMLInputElement>("api-key").value;
   try {
     const result = await invoke<ConnectionTestResult>("test_connection", { host, apiKey });
     if (result.ok) {
-      resultEl.className = "ok-text";
+      resultEl.className = "feedback ok-text";
       resultEl.textContent = `接続できました: ${result.userName ?? ""} (${result.userId ?? ""})`;
     } else {
-      resultEl.className = "error-text";
+      resultEl.className = "feedback error-text";
       resultEl.textContent = result.error ?? "接続に失敗しました";
     }
   } catch (err) {
-    resultEl.className = "error-text";
+    resultEl.className = "feedback error-text";
     resultEl.textContent = String(err);
   }
 }
@@ -218,6 +255,8 @@ async function togglePause(): Promise<void> {
 
 async function main(): Promise<void> {
   renderShell();
+  el("tab-inbox").addEventListener("click", () => setTab("inbox"));
+  el("tab-settings").addEventListener("click", () => setTab("settings"));
   el("settings-form").addEventListener("submit", (event) => {
     void saveSettings(event);
   });

@@ -42,6 +42,7 @@ export interface NotificationItem {
   url: string;
   created: string | null;
   senderName: string | null;
+  body: string | null;
 }
 
 export interface ConnectionTestResult {

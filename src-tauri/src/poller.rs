@@ -116,6 +116,12 @@ pub fn to_items(host: &str, notifications: &[Notification]) -> Vec<NotificationI
             url: notification_target_url(host, item).unwrap_or_else(|_| format!("https://{host}/")),
             created: item.created.clone(),
             sender_name: item.sender.as_ref().and_then(|sender| sender.name.clone()),
+            body: item
+                .comment
+                .as_ref()
+                .and_then(|comment| comment.content.clone())
+                .filter(|content| !content.is_empty())
+                .map(|content| content.chars().take(120).collect()),
         })
         .collect()
 }
