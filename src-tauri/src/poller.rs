@@ -10,22 +10,13 @@ use std::path::Path;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PersistedState {
     #[serde(default)]
     pub dedup: DedupState,
     #[serde(default)]
     pub paused: bool,
-}
-
-impl Default for PersistedState {
-    fn default() -> Self {
-        Self {
-            dedup: DedupState::default(),
-            paused: false,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -165,8 +156,10 @@ impl RuntimeState {
         let settings = load_settings(&data_dir);
         let persisted = load_persisted_state(&data_dir);
         let client = BacklogClient::new(api_base_override())?;
-        let mut status = AppStatus::default();
-        status.paused = persisted.paused;
+        let mut status = AppStatus {
+            paused: persisted.paused,
+            ..AppStatus::default()
+        };
         if persisted.paused {
             status.kind = "paused".into();
             status.message = "ポーリングを一時停止しています".into();
