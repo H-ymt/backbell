@@ -1,25 +1,27 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Bling",
+  "productName": "Backbell",
   "version": "0.1.0",
-  "identifier": "jp.globetails.bling",
+  "identifier": "io.github.h-ymt.backbell",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "pnpm build",
-    "frontendDist": "../dist"
+    "frontendDist": "../dist",
+    "removeUnusedCommands": true
   },
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "Bling",
+        "create": false,
+        "title": "Backbell",
         "width": 920,
         "height": 720,
         "minWidth": 320,
         "minHeight": 480,
         "resizable": true,
-        "visible": true,
+        "visible": false,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "trafficLightPosition": { "x": 16, "y": 18 },
@@ -27,7 +29,8 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'",
+      "devCsp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420"
     }
   },
   "bundle": {
@@ -36,9 +39,15 @@
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
-      "icons/henry.w@example.net",
+      "icons/128x128@2x.png",
       "icons/icon.png",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY0NUQyMUU5MzA1Njg1NTEKUldSUmhWWXc2U0ZkOUFwaWhHRUV3S3REWnhZdDlxU01aL3dyWDJUNC9LRGc2SSsxR3VXTHFwZlQK",
+      "endpoints": ["https://github.com/H-ymt/backbell/releases/latest/download/latest.json"]
+    }
   }
 }

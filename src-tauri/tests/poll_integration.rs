@@ -1,4 +1,4 @@
-use bling_lib::testing::{
+use backbell_lib::testing::{
     issue_url, notification_target_url, parse_notifications, poll_once, unread_only, BacklogClient,
     DedupState, Settings,
 };
@@ -11,7 +11,7 @@ fn settings_for(host: &str) -> Settings {
         host: host.to_string(),
         api_key: "test-api-key-not-real".into(),
         poll_interval_secs: 60,
-        first_run_test_notification: false,
+        ..Settings::default()
     }
 }
 
@@ -31,7 +31,7 @@ fn notification(id: u64, already_read: bool, issue_key: Option<&str>) -> serde_j
 #[tokio::test]
 async fn polling_detects_only_new_notifications_and_builds_urls() {
     let server = MockServer::start().await;
-    let host = "globetails.backlog.jp";
+    let host = "example.backlog.jp";
 
     Mock::given(method("GET"))
         .and(path("/api/v2/notifications"))
@@ -81,7 +81,7 @@ async fn polling_detects_only_new_notifications_and_builds_urls() {
     assert_eq!(second.new_notifications.len(), 1);
     assert_eq!(second.new_notifications[0].id, 12);
     let url = notification_target_url(host, &second.new_notifications[0]).unwrap();
-    assert_eq!(url, "https://globetails.backlog.jp/view/PROJ-3");
+    assert_eq!(url, "https://example.backlog.jp/view/PROJ-3");
 
     let third = poll_once(&client, &settings, &mut dedup).await.unwrap();
     assert!(third.new_notifications.is_empty());
@@ -104,7 +104,7 @@ async fn auth_and_rate_limit_errors_are_classified() {
         .await;
 
     let client = BacklogClient::new(Some(server.uri())).unwrap();
-    let settings = settings_for("globetails.backlog.jp");
+    let settings = settings_for("example.backlog.jp");
     let mut dedup = DedupState::default();
 
     let auth = poll_once(&client, &settings, &mut dedup).await.unwrap_err();
@@ -117,7 +117,7 @@ async fn auth_and_rate_limit_errors_are_classified() {
 #[tokio::test]
 async fn missing_api_key_does_not_call_network() {
     let client = BacklogClient::new(Some("http://127.0.0.1:9".into())).unwrap();
-    let mut settings = settings_for("globetails.backlog.jp");
+    let mut settings = settings_for("example.backlog.jp");
     settings.api_key.clear();
     let mut dedup = DedupState::default();
     let err = poll_once(&client, &settings, &mut dedup).await.unwrap_err();

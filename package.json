@@ -1,28 +1,32 @@
 {
-  "name": "bling",
-  "private": true,
+  "name": "backbell",
   "version": "0.1.0",
-  "description": "Bling, unofficial desktop notifier for Backlog",
+  "private": true,
+  "description": "Backbell, unofficial desktop notifier for Backlog",
   "type": "module",
-  "engines": {
-    "node": ">=26"
-  },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
     "tauri": "tauri"
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.1",
-    "@tauri-apps/api": "^2.13.0",
-    "@tauri-apps/plugin-notification": "^2.8.1",
-    "@tauri-apps/plugin-opener": "^2.7.3"
+    "@tauri-apps/api": "^2.13.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
+    "tsrs": "7.1.0",
     "typescript": "~7.1.2",
     "vite": "^8.4.6"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }

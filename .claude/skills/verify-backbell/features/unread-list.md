@@ -1,0 +1,48 @@
+# 未読一覧
+
+自分宛ての未読お知らせを一覧で見て、選んだ課題を既定のブラウザで開く。
+
+## Sub-features
+
+- `list-empty`: 確認が成功して未読がなければ「未読お知らせはありません。」と出る。API キーが未設定なら「接続を設定」ボタンが出る。
+- `list-baseline`: 最初の取得では既存の未読を記録するだけで、通知しない。
+- `list-new`: 次の取得で増えた未読が一覧に出て、OS 通知が出る。新着が 3 件以上なら 1 件にまとめる。
+- `list-count`: 未読数がサイドバーの「お知らせ」の横に出る。
+- `list-open`: 行を選ぶと `https://<host>/view/<issueKey>` を開き、行に「開封済み」と出る。コメントのお知らせは `#comment-<id>` まで開く。
+
+## How to get to it (user POV)
+
+- 起動直後の画面、またはサイドバーの「お知らせ」
+- メニューバーの「お知らせを開く」
+- 取得は「今すぐ確認」（画面上部とメニューバー）、設定の保存、監視の再開、または設定した間隔ごと
+- ウィンドウで ⌘R は「今すぐ確認」、⌘1 は「お知らせ」、↑↓ は行の移動（ハーネスにキー入力はないので未検証と報告する）
+
+## Driving it with control-backbell
+
+前提: [設定と接続テスト](settings-connection.md) の手順で保存まで終えている。
+
+```bash
+control-backbell click "お知らせ"
+control-backbell wait-text "PROJ-1"
+control-backbell capture unread-list/baseline
+control-backbell click "今すぐ確認"
+control-backbell wait-text "新着 1 件を検知しました"
+control-backbell wait-text "PROJ-3"
+control-backbell capture unread-list/new
+control-backbell click "今すぐ確認"
+control-backbell wait-text "新着なし（未読 2 件）"
+```
+
+合格の条件:
+
+- 行に課題キー、理由（「担当者に設定」など）、件名、送信者と本文、時刻が出る。
+- 時刻は 7 日未満なら「3時間前」のような相対表記、それより前は現地の日時になる。`2026-01-01T00:00:00Z` のような生の時刻が出ない。
+- 既読の `PROJ-2` が出ない。
+
+## Gotchas
+
+- モックは 2 回目の取得から `PROJ-3` を返す。間隔どおりの自動取得が先に走ると、「今すぐ確認」の結果は「新着なし」になる。
+- 行を選ぶと、利用者のブラウザが `example.backlog.jp` を実際に開く。`list-open` は利用者の了解を得てから `control-backbell click "PROJ-3"` で試す。
+- 未読があると、サイドバーのボタン名は「お知らせ 2」のように件数が付く。`click "お知らせ"` は部分一致で通る。
+- モックで作れないのは、キーを設定した状態の空の一覧、相対表記の時刻、まとめ通知、`#comment-<id>` 付きの URL。未検証と報告する。
+- OS 通知の表示は、このハーネスでは確かめられない。通知センターを目で見ていなければ未検証と報告する。

@@ -1,14 +1,18 @@
-use crate::backlog::{unread_only, BacklogClient, Notification, NotificationItem};
+use crate::backlog::{reason_label, unread_only, BacklogClient, Notification, NotificationItem};
 use crate::dedup::{DedupResult, DedupState};
 use crate::error::ApiError;
-use crate::settings::{api_base_override, load_settings, state_path, Settings};
+use crate::settings::{api_base_override, load_settings, save_settings, state_path, Settings};
 use crate::urls::notification_target_url;
-use chrono::Local;
+use chrono::{Local, TimeZone, Utc};
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 use tokio::sync::Mutex;
+
+/// 一度の確認で個別に OS 通知を出す最大件数。これを超えたらまとめ通知にする。
+pub const MAX_INDIVIDUAL_NOTIFICATIONS: usize = 2;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,6 +21,8 @@ pub struct PersistedState {
     pub dedup: DedupState,
     #[serde(default)]
     pub paused: bool,
+    #[serde(default)]
+    pub paused_until: Option<i64>,
 }
 
 impl Default for PersistedState {
@@ -24,6 +30,7 @@ impl Default for PersistedState {
         Self {
             dedup: DedupState::default(),
             paused: false,
+            paused_until: None,
         }
     }
 }
@@ -34,9 +41,10 @@ pub struct AppStatus {
     pub kind: String,
     pub message: String,
     pub paused: bool,
+    pub paused_until: Option<String>,
     pub last_checked_at: Option<String>,
-    pub unread_count: usize,
     pub tray_label: String,
+    pub unread_count: usize,
 }
 
 impl Default for AppStatus {
@@ -45,9 +53,10 @@ impl Default for AppStatus {
             kind: "idle".into(),
             message: "待機中".into(),
             paused: false,
+            paused_until: None,
             last_checked_at: None,
-            unread_count: 0,
             tray_label: "待機中".into(),
+            unread_count: 0,
         }
     }
 }
@@ -57,7 +66,6 @@ pub struct PollOutcome {
     pub unread: Vec<Notification>,
     pub new_notifications: Vec<Notification>,
     pub baseline_recorded: bool,
-    pub emit_first_run_test: bool,
 }
 
 pub fn load_persisted_state(dir: &Path) -> PersistedState {
@@ -73,14 +81,48 @@ pub fn save_persisted_state(dir: &Path, state: &PersistedState) -> Result<(), St
     fs::write(state_path(dir), raw).map_err(|err| err.to_string())
 }
 
-pub fn status_from_error(error: &ApiError, paused: bool) -> AppStatus {
+pub fn is_snooze_expired(paused_until: Option<i64>, now_ts: i64) -> bool {
+    matches!(paused_until, Some(until) if now_ts >= until)
+}
+
+pub fn format_paused_until(ts: i64) -> Option<String> {
+    let dt = Utc.timestamp_opt(ts, 0).single()?;
+    let local = dt.with_timezone(&Local);
+    let now = Local::now();
+    if local.date_naive() == now.date_naive() {
+        Some(local.format("%H:%M").to_string())
+    } else {
+        Some(local.format("%m/%d %H:%M").to_string())
+    }
+}
+
+pub fn paused_message(paused_until: Option<i64>) -> String {
+    match paused_until.and_then(format_paused_until) {
+        Some(label) => format!("自動確認を一時停止しています（{label} に再開）"),
+        None => "自動確認を一時停止しています".into(),
+    }
+}
+
+pub fn paused_tray_label(paused_until: Option<i64>) -> String {
+    match paused_until.and_then(format_paused_until) {
+        Some(label) => format!("一時停止中（{label} まで）"),
+        None => "一時停止中".into(),
+    }
+}
+
+pub fn status_from_error(error: &ApiError, paused: bool, paused_until: Option<i64>, unread_count: usize) -> AppStatus {
     AppStatus {
         kind: error.kind().into(),
         message: error.to_string(),
         paused,
+        paused_until: paused_until.and_then(format_paused_until),
         last_checked_at: Some(now_label()),
-        unread_count: 0,
-        tray_label: tray_label_for(error.kind(), paused),
+        tray_label: if paused {
+            paused_tray_label(paused_until)
+        } else {
+            tray_label_for(error.kind(), false)
+        },
+        unread_count,
     }
 }
 
@@ -89,7 +131,7 @@ pub fn tray_label_for(kind: &str, paused: bool) -> String {
         return "一時停止中".into();
     }
     match kind {
-        "ok" => "監視中".into(),
+        "ok" => "稼働中".into(),
         "polling" => "確認中".into(),
         "missing_key" => "APIキー未設定".into(),
         "auth_error" => "認証エラー".into(),
@@ -101,16 +143,21 @@ pub fn tray_label_for(kind: &str, paused: bool) -> String {
 }
 
 pub fn now_label() -> String {
-    Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+    Local::now().format("%m/%d %H:%M").to_string()
 }
 
-pub fn to_items(host: &str, notifications: &[Notification]) -> Vec<NotificationItem> {
+pub fn to_items(
+    host: &str,
+    notifications: &[Notification],
+    opened_ids: &HashSet<u64>,
+) -> Vec<NotificationItem> {
     notifications
         .iter()
         .map(|item| NotificationItem {
             id: item.id,
             already_read: item.already_read,
             reason: item.reason,
+            reason_label: reason_label(item.reason).to_string(),
             summary: item.summary_text(),
             issue_key: item.issue_key().map(ToOwned::to_owned),
             url: notification_target_url(host, item).unwrap_or_else(|_| format!("https://{host}/")),
@@ -122,6 +169,7 @@ pub fn to_items(host: &str, notifications: &[Notification]) -> Vec<NotificationI
                 .and_then(|comment| comment.content.clone())
                 .filter(|content| !content.is_empty())
                 .map(|content| content.chars().take(120).collect()),
+            opened: opened_ids.contains(&item.id),
         })
         .collect()
 }
@@ -138,7 +186,6 @@ pub async fn poll_once(
         .fetch_notifications(&settings.host, &settings.api_key)
         .await?;
     let unread = unread_only(fetched);
-    let first_baseline = !dedup.baseline_done;
     let DedupResult {
         baseline_recorded,
         new_notifications,
@@ -147,7 +194,6 @@ pub async fn poll_once(
         unread,
         new_notifications,
         baseline_recorded,
-        emit_first_run_test: first_baseline && settings.first_run_test_notification,
     })
 }
 
@@ -156,6 +202,7 @@ pub struct RuntimeState {
     pub persisted: PersistedState,
     pub status: AppStatus,
     pub recent: Vec<NotificationItem>,
+    pub opened_ids: HashSet<u64>,
     pub client: BacklogClient,
     pub data_dir: std::path::PathBuf,
 }
@@ -163,39 +210,195 @@ pub struct RuntimeState {
 impl RuntimeState {
     pub fn new(data_dir: std::path::PathBuf) -> Result<Self, ApiError> {
         let settings = load_settings(&data_dir);
-        let persisted = load_persisted_state(&data_dir);
+        let mut persisted = load_persisted_state(&data_dir);
+        if persisted.paused && is_snooze_expired(persisted.paused_until, Utc::now().timestamp()) {
+            persisted.paused = false;
+            persisted.paused_until = None;
+            let _ = save_persisted_state(&data_dir, &persisted);
+        }
         let client = BacklogClient::new(api_base_override())?;
         let mut status = AppStatus::default();
         status.paused = persisted.paused;
+        status.paused_until = persisted.paused_until.and_then(format_paused_until);
         if persisted.paused {
             status.kind = "paused".into();
-            status.message = "ポーリングを一時停止しています".into();
-            status.tray_label = tray_label_for("paused", true);
-        } else if settings.api_key.trim().is_empty() {
-            status.kind = "missing_key".into();
-            status.message = "APIキーが設定されていません".into();
-            status.tray_label = tray_label_for("missing_key", false);
+            status.message = paused_message(persisted.paused_until);
+            status.tray_label = paused_tray_label(persisted.paused_until);
         }
         Ok(Self {
             settings,
             persisted,
             status,
             recent: Vec::new(),
+            opened_ids: HashSet::new(),
             client,
             data_dir,
         })
+    }
+
+    /// 設定を保存して差し替える。通知済みの記録はスペースごとのものなので、
+    /// スペースが変われば捨て、次の確認で既存の未読を記録し直す。
+    pub fn replace_settings(&mut self, next: Settings) -> Result<(), String> {
+        save_settings(&self.data_dir, &next)?;
+        if next.host != self.settings.host {
+            self.persisted.dedup = DedupState::default();
+            self.recent.clear();
+            self.opened_ids.clear();
+            self.status.unread_count = 0;
+            let _ = save_persisted_state(&self.data_dir, &self.persisted);
+        }
+        self.settings = next;
+        Ok(())
     }
 }
 
 pub type SharedState = Arc<Mutex<RuntimeState>>;
 
 pub fn notification_title(item: &Notification) -> String {
+    let reason = reason_label(item.reason);
     match item.issue_key() {
-        Some(key) => format!("Backlog: {key}"),
-        None => "Backlog お知らせ".into(),
+        Some(key) => format!("Backlog: {key}（{reason}）"),
+        None => format!("Backlog {reason}"),
     }
 }
 
 pub fn notification_body(item: &Notification) -> String {
-    item.summary_text()
+    let summary = item.summary_text();
+    let sender = item
+        .sender
+        .as_ref()
+        .and_then(|s| s.name.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let comment = item
+        .comment
+        .as_ref()
+        .and_then(|c| c.content.as_deref())
+        .map(|s| s.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|s| !s.is_empty())
+        .map(|s| s.chars().take(80).collect::<String>());
+
+    match (sender, comment) {
+        (Some(name), Some(text)) => format!("{summary}\n{name}: {text}"),
+        (Some(name), None) => format!("{summary}\n{name}"),
+        (None, Some(text)) => format!("{summary}\n{text}"),
+        (None, None) => summary,
+    }
+}
+
+/// 新着件数に応じて OS 通知の (title, body) 一覧を組み立てる。
+/// 3 件以上同時に届いた場合は、通知の連打を防ぐため 1 通のまとめ通知にする。
+pub fn build_os_notifications(new_notifications: &[Notification]) -> Vec<(String, String)> {
+    if new_notifications.is_empty() {
+        return Vec::new();
+    }
+    if new_notifications.len() <= MAX_INDIVIDUAL_NOTIFICATIONS {
+        return new_notifications
+            .iter()
+            .map(|item| (notification_title(item), notification_body(item)))
+            .collect();
+    }
+    let first = &new_notifications[0];
+    let rest = new_notifications.len() - 1;
+    let title = format!("Backlog: 新着お知らせ {} 件", new_notifications.len());
+    let first_line = match first.issue_key() {
+        Some(key) => format!("{key} {}", first.summary_text()),
+        None => first.summary_text(),
+    };
+    let body = format!("{first_line}\nほか {rest} 件の新着があります");
+    vec![(title, body)]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::backlog::{Comment, Issue, Sender};
+
+    fn sample_notification(id: u64, key: &str, sender: Option<&str>, comment: Option<&str>) -> Notification {
+        Notification {
+            id,
+            already_read: false,
+            reason: 2,
+            issue: Some(Issue {
+                issue_key: key.to_string(),
+                summary: Some(format!("件名-{id}")),
+            }),
+            comment: comment.map(|c| Comment {
+                id: Some(id * 10),
+                content: Some(c.to_string()),
+            }),
+            sender: sender.map(|name| Sender {
+                name: Some(name.to_string()),
+                user_id: None,
+            }),
+            created: None,
+        }
+    }
+
+    #[test]
+    fn formats_individual_notification_with_sender_and_comment() {
+        let item = sample_notification(1, "PROJ-1", Some("田中"), Some("確認しました"));
+        assert_eq!(notification_title(&item), "Backlog: PROJ-1（コメント）");
+        assert_eq!(notification_body(&item), "件名-1\n田中: 確認しました");
+    }
+
+    #[test]
+    fn batches_three_or_more_notifications_into_one_summary() {
+        let items = vec![
+            sample_notification(1, "PROJ-1", Some("田中"), Some("コメント1")),
+            sample_notification(2, "PROJ-2", Some("佐藤"), None),
+            sample_notification(3, "PROJ-3", None, None),
+        ];
+        let built = build_os_notifications(&items);
+        assert_eq!(built.len(), 1);
+        assert_eq!(built[0].0, "Backlog: 新着お知らせ 3 件");
+        assert!(built[0].1.contains("PROJ-1 件名-1"));
+        assert!(built[0].1.contains("ほか 2 件の新着があります"));
+    }
+
+    /// a.backlog.jp で id 1 を確認済みにし、`next_host` で保存して再起動したあと、
+    /// 未読 1, 2 のうち通知される id を返す。
+    fn notified_after_saving_host(next_host: &str) -> Vec<u64> {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = Settings {
+            host: "a.backlog.jp".into(),
+            ..Settings::default()
+        };
+        save_settings(dir.path(), &settings).unwrap();
+        let mut runtime = RuntimeState::new(dir.path().to_path_buf()).unwrap();
+        let first = sample_notification(1, "PROJ-1", None, None);
+        let second = sample_notification(2, "PROJ-2", None, None);
+        runtime.persisted.dedup.apply(&[first.clone()]);
+        save_persisted_state(dir.path(), &runtime.persisted).unwrap();
+
+        runtime
+            .replace_settings(Settings {
+                host: next_host.into(),
+                ..settings
+            })
+            .unwrap();
+
+        let mut restarted = RuntimeState::new(dir.path().to_path_buf()).unwrap();
+        assert_eq!(restarted.settings.host, next_host);
+        let result = restarted.persisted.dedup.apply(&[first, second]);
+        result.new_notifications.iter().map(|item| item.id).collect()
+    }
+
+    #[test]
+    fn switching_space_does_not_notify_its_existing_unread() {
+        assert!(notified_after_saving_host("b.backlog.jp").is_empty());
+    }
+
+    #[test]
+    fn saving_same_space_still_notifies_new_unread() {
+        assert_eq!(notified_after_saving_host("a.backlog.jp"), vec![2]);
+    }
+
+    #[test]
+    fn snooze_expiration_checks_timestamp() {
+        assert!(!is_snooze_expired(None, 1000));
+        assert!(!is_snooze_expired(Some(1001), 1000));
+        assert!(is_snooze_expired(Some(1000), 1000));
+        assert!(is_snooze_expired(Some(999), 1000));
+    }
 }

@@ -29,4 +29,5 @@ settings.json
 state.json
 
 # Verification scratch (evidence lives outside the repo)
-/tmp/bling-verify-*
+/tmp/backbell-verify-*
+*.tsuzuri/
