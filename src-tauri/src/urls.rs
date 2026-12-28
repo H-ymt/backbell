@@ -2,6 +2,14 @@ use crate::backlog::Notification;
 use crate::error::ApiError;
 use url::Url;
 
+/// API キーを送る先をここに限る。打ち間違えたホストや Backlog 以外へキーを渡さない。
+const BACKLOG_DOMAINS: [&str; 3] = ["backlog.jp", "backlog.com", "backlogtool.com"];
+
+fn is_backlog_space(host: &str) -> bool {
+    host.split_once('.')
+        .is_some_and(|(space, domain)| !space.is_empty() && BACKLOG_DOMAINS.contains(&domain))
+}
+
 pub fn normalize_host(input: &str) -> Result<String, ApiError> {
     let trimmed = input.trim();
     if trimmed.is_empty() {
@@ -15,11 +23,11 @@ pub fn normalize_host(input: &str) -> Result<String, ApiError> {
     };
 
     let parsed = Url::parse(&candidate).map_err(|_| ApiError::InvalidHost)?;
-    let host = parsed.host_str().ok_or(ApiError::InvalidHost)?;
-    if host.is_empty() || host.contains(' ') {
+    let host = parsed.host_str().ok_or(ApiError::InvalidHost)?.to_ascii_lowercase();
+    if !is_backlog_space(&host) {
         return Err(ApiError::InvalidHost);
     }
-    Ok(host.to_ascii_lowercase())
+    Ok(host)
 }
 
 pub fn api_origin(host: &str, override_base: Option<&str>) -> Result<String, ApiError> {
@@ -123,6 +131,23 @@ mod tests {
             api_key_settings_url("https://Example.backlog.jp/dashboard").unwrap(),
             "https://example.backlog.jp/EditApiSettings.action"
         );
+    }
+
+    #[test]
+    fn accepts_only_backlog_spaces() {
+        for host in ["a.backlog.jp", "a.backlog.com", "a.backlogtool.com"] {
+            assert_eq!(normalize_host(host).unwrap(), host);
+        }
+        for host in [
+            "",
+            "backlog.jp",
+            "a.backlog.co",
+            "a.notbacklog.jp",
+            "a.backlog.jp.example.com",
+            "a.backlog.jp@example.com",
+        ] {
+            assert!(normalize_host(host).is_err(), "{host}");
+        }
     }
 
     #[test]

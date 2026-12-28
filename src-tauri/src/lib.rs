@@ -19,10 +19,10 @@ use crate::poller::{
     tray_label_for, AppStatus, RuntimeState, SharedState,
 };
 use crate::settings::{
-    data_dir, resolve_api_key, save_settings as persist_settings, Appearance, PublicSettings,
-    Settings,
+    data_dir, resolve_api_key, save_settings as persist_settings, validate_poll_interval,
+    Appearance, PublicSettings, Settings,
 };
-use crate::urls::{api_key_settings_url, notification_target_url};
+use crate::urls::{api_key_settings_url, normalize_host, notification_target_url};
 use chrono::Utc;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -179,42 +179,63 @@ async fn get_settings(state: tauri::State<'_, SharedState>) -> Result<PublicSett
 }
 
 #[tauri::command]
-async fn save_settings(
+async fn set_host(
     app: AppHandle,
     state: tauri::State<'_, SharedState>,
     control: tauri::State<'_, Arc<PollControl>>,
     host: String,
-    api_key: String,
-    poll_interval_secs: u64,
 ) -> Result<PublicSettings, String> {
-    let mut next = Settings {
-        host,
-        api_key: String::new(),
-        poll_interval_secs,
-        ..Settings::default()
-    };
-    next.validate_and_normalize()?;
-    if !api_key.trim().is_empty() {
-        let dir = state.lock().await.data_dir.clone();
-        let key = api_key.clone();
-        tauri::async_runtime::spawn_blocking(move || keychain::save_api_key(&dir, &key))
-            .await
-            .map_err(|err| err.to_string())?
-            .map_err(|err| err.to_string())?;
-    }
-    {
+    let host = normalize_host(&host).map_err(|err| err.to_string())?;
+    let saved = {
         // 進行中の確認は、終わるときに前のスペースの通知済みの記録を書き戻す。
         let _running = control.running.lock().await;
         let mut guard = state.lock().await;
-        next.api_key = resolve_api_key(&guard.settings.api_key, &api_key);
-        next.appearance = guard.settings.appearance;
+        let next = Settings {
+            host,
+            ..guard.settings.clone()
+        };
         guard.replace_settings(next)?;
-    }
-    emit_refresh(&app);
-    update_tray(&app).await;
-    run_poll_cycle(&app, &state, true).await;
+        guard.settings.public_view()
+    };
+    spawn_manual_check(&app);
+    Ok(saved)
+}
+
+#[tauri::command]
+async fn set_api_key(
+    app: AppHandle,
+    state: tauri::State<'_, SharedState>,
+    api_key: String,
+) -> Result<PublicSettings, String> {
+    let dir = state.lock().await.data_dir.clone();
+    let key = api_key.clone();
+    tauri::async_runtime::spawn_blocking(move || keychain::save_api_key(&dir, &key))
+        .await
+        .map_err(|err| err.to_string())?
+        .map_err(|err| err.to_string())?;
+    let saved = {
+        let mut guard = state.lock().await;
+        guard.settings.api_key = api_key;
+        guard.settings.public_view()
+    };
+    spawn_manual_check(&app);
+    Ok(saved)
+}
+
+#[tauri::command]
+async fn set_poll_interval(
+    state: tauri::State<'_, SharedState>,
+    control: tauri::State<'_, Arc<PollControl>>,
+    secs: u64,
+) -> Result<PublicSettings, String> {
+    validate_poll_interval(secs)?;
+    let mut guard = state.lock().await;
+    let next = Settings {
+        poll_interval_secs: secs,
+        ..guard.settings.clone()
+    };
+    guard.replace_settings(next)?;
     control.wake.notify_one();
-    let guard = state.lock().await;
     Ok(guard.settings.public_view())
 }
 
@@ -464,6 +485,7 @@ fn create_main_window(app: &AppHandle, tab: &str) -> tauri::Result<()> {
     window.on_window_event(move |event| {
         if let WindowEvent::CloseRequested { api, .. } = event {
             api.prevent_close();
+            let _ = window_for_event.emit("window-closing", ());
             let _ = window_for_event.hide();
         }
     });
@@ -636,6 +658,13 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
     update_tray(app).await;
 }
 
+fn spawn_manual_check(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        run_poll_cycle(&app, &app.state::<SharedState>(), true).await;
+    });
+}
+
 fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = build_tray_menu(app, false, "待機中", &[])?;
     let tray_icon = load_png_icon(include_bytes!("../icons/menu/tray.png"))?;
@@ -659,14 +688,7 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             match id {
                 "open-inbox" => show_main_window(app, "inbox"),
                 "settings" => show_main_window(app, "settings"),
-                "check" => {
-                    let handle = app.clone();
-                    tauri::async_runtime::spawn(async move {
-                        if let Some(state) = handle.try_state::<SharedState>() {
-                            run_poll_cycle(&handle, &state, true).await;
-                        }
-                    });
-                }
+                "check" => spawn_manual_check(app),
                 "pause" => {
                     let handle = app.clone();
                     tauri::async_runtime::spawn(async move {
@@ -788,7 +810,9 @@ pub fn run() {
         .manage(control.clone())
         .invoke_handler(tauri::generate_handler![
             get_settings,
-            save_settings,
+            set_host,
+            set_api_key,
+            set_poll_interval,
             get_appearance,
             set_appearance,
             get_status,

@@ -1,4 +1,3 @@
-use crate::urls::normalize_host;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -69,16 +68,15 @@ impl Settings {
             min_poll_interval_secs: MIN_POLL_INTERVAL_SECS,
         }
     }
+}
 
-    pub fn validate_and_normalize(&mut self) -> Result<(), String> {
-        self.host = normalize_host(&self.host).map_err(|err| err.to_string())?;
-        if self.poll_interval_secs < MIN_POLL_INTERVAL_SECS {
-            return Err(format!(
-                "確認間隔は {MIN_POLL_INTERVAL_SECS} 秒以上にしてください"
-            ));
-        }
-        Ok(())
+pub fn validate_poll_interval(secs: u64) -> Result<(), String> {
+    if secs < MIN_POLL_INTERVAL_SECS {
+        return Err(format!(
+            "確認間隔は {MIN_POLL_INTERVAL_SECS} 秒以上にしてください"
+        ));
     }
+    Ok(())
 }
 
 pub fn data_dir() -> PathBuf {
@@ -146,13 +144,8 @@ mod tests {
 
     #[test]
     fn rejects_interval_below_guard() {
-        let mut settings = Settings {
-            host: "example.backlog.jp".into(),
-            poll_interval_secs: 5,
-            ..Settings::default()
-        };
-        let err = settings.validate_and_normalize().unwrap_err();
-        assert!(err.contains("15"));
+        assert!(validate_poll_interval(14).unwrap_err().contains("15"));
+        assert!(validate_poll_interval(15).is_ok());
     }
 
     #[test]

@@ -29,12 +29,16 @@ const APPEARANCES: readonly { value: Appearance; label: string; schemes: readonl
 
 type TabId = "inbox" | "settings";
 
+const SETTING_FIELDS = ["host", "api-key", "interval"] as const;
+type SettingField = (typeof SETTING_FIELDS)[number];
+
 let currentTab: TabId = "inbox";
-let settingsDirty = false;
-let settingsLoadedOnce = false;
+/** 各欄に最後に表示した保存済みの値。欄の値がこれと違えば未保存の入力なので、画面の更新で上書きしない。 */
+const shownValues: Record<SettingField, string> = { host: "", "api-key": "", interval: "60" };
+/** 保存中の値。1 回の確定で Enter と blur などが重なっても、二重に保存しない。 */
+const savingValues = new Map<SettingField, string>();
 let currentNotifications: NotificationItem[] = [];
 let currentStatus: AppStatus | null = null;
-let saveFeedbackTimer: number | null = null;
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -127,42 +131,44 @@ function renderShell(): void {
         </section>
 
         <section class="panel" id="panel-settings" aria-labelledby="page-title" hidden>
-          <form id="settings-form">
-            <h3>接続</h3>
-            <div class="group-card">
-              <div class="setting-row">
+          <h3>接続</h3>
+          <div class="group-card">
+            <div class="setting-row">
+              <div>
                 <label for="host">Backlog スペースホスト</label>
-                <input id="host" name="host" type="text" autocomplete="off" placeholder="example.backlog.jp" required />
+                <p class="result error-text" id="host-result" role="status"></p>
               </div>
-              <div class="setting-row">
+              <input id="host" name="host" type="text" autocomplete="off" placeholder="example.backlog.jp" required />
+            </div>
+            <div class="setting-row">
+              <div>
                 <div class="label-stack">
                   <label for="api-key">Backlog API キー</label>
                   <button type="button" class="link-btn" id="open-api-key-page">Backlog で API キーを発行${icon("arrow-up-right", 12)}</button>
                 </div>
-                <input id="api-key" name="apiKey" type="password" autocomplete="off" placeholder="未設定" />
+                <p class="result error-text" id="api-key-result" role="status"></p>
               </div>
-              <div class="setting-row">
-                <p class="result" id="connection-result" role="status"></p>
-                <button type="button" class="secondary" id="test-connection">接続テスト</button>
-              </div>
+              <input id="api-key" name="apiKey" type="password" autocomplete="off" placeholder="未設定" />
             </div>
+            <div class="setting-row">
+              <p class="result" id="connection-result" role="status"></p>
+              <button type="button" class="secondary" id="test-connection">接続テスト</button>
+            </div>
+          </div>
 
-            <h3>自動確認</h3>
-            <div class="group-card">
-              <div class="setting-row">
+          <h3>自動確認</h3>
+          <div class="group-card">
+            <div class="setting-row">
+              <div>
                 <div class="label-stack">
                   <label for="interval">確認間隔（秒）</label>
                   <div class="interval-presets" id="interval-presets">${presetButtons}</div>
                 </div>
-                <input id="interval" name="interval" type="number" min="15" step="1" value="60" />
+                <p class="result error-text" id="interval-result" role="status"></p>
               </div>
+              <input id="interval" name="interval" type="number" min="15" step="1" value="60" />
             </div>
-
-            <div class="save-bar">
-              <button type="submit" id="save-settings">設定を保存</button>
-              <p class="result" id="save-result" role="status"></p>
-            </div>
-          </form>
+          </div>
 
           <h3 id="appearance-title">外観</h3>
           <div class="appearance-options" role="radiogroup" aria-labelledby="appearance-title">${appearanceOptions}</div>
@@ -211,6 +217,7 @@ function updateSettingsAction(): void {
 }
 
 function setTab(tab: TabId): void {
+  commitFocusedField();
   currentTab = tab;
   closeSnoozeMenu();
   const inbox = tab === "inbox";
@@ -266,11 +273,6 @@ function toggleSnoozeMenu(): void {
   el("snooze-trigger").setAttribute("aria-expanded", String(!nextHidden));
 }
 
-function updateSaveDirtyIndicator(): void {
-  const btn = el<HTMLButtonElement>("save-settings");
-  btn.classList.toggle("dirty", settingsDirty);
-}
-
 function syncIntervalPresetButtons(): void {
   const current = Number(el<HTMLInputElement>("interval").value);
   const buttons = document.querySelectorAll<HTMLButtonElement>(".preset-btn");
@@ -312,13 +314,22 @@ function applyStatus(status: AppStatus): void {
   updateSettingsAction();
 }
 
+function showSavedValue(id: SettingField, value: string): void {
+  const input = el<HTMLInputElement>(id);
+  if (input.value === shownValues[id]) {
+    input.value = value;
+    shownValues[id] = value;
+  }
+}
+
 function applySettings(settings: PublicSettings): void {
-  el<HTMLInputElement>("host").value = settings.host;
-  el<HTMLInputElement>("interval").value = String(settings.pollIntervalSecs);
   el<HTMLInputElement>("interval").min = String(settings.minPollIntervalSecs);
-  const keyInput = el<HTMLInputElement>("api-key");
-  keyInput.value = "";
-  keyInput.placeholder = settings.apiKeySet ? "保存済み（変更する場合のみ入力）" : "未設定";
+  el<HTMLInputElement>("api-key").placeholder = settings.apiKeySet
+    ? "保存済み（変更する場合のみ入力）"
+    : "未設定";
+  showSavedValue("host", settings.host);
+  showSavedValue("api-key", "");
+  showSavedValue("interval", String(settings.pollIntervalSecs));
   syncIntervalPresetButtons();
 }
 
@@ -488,10 +499,7 @@ async function refresh(): Promise<void> {
     invoke<NotificationItem[]>("get_recent_notifications"),
   ]);
   applyStatus(status);
-  if (!settingsDirty || !settingsLoadedOnce) {
-    applySettings(settings);
-    settingsLoadedOnce = true;
-  }
+  applySettings(settings);
   renderNotifications(notifications);
   applyEmptyState(notifications, settings, status);
 }
@@ -550,43 +558,75 @@ async function changeAppearance(appearance: string): Promise<void> {
   }
 }
 
-async function saveSettings(event: Event): Promise<void> {
-  event.preventDefault();
-  setError("");
-  const button = el<HTMLButtonElement>("save-settings");
-  const saveResult = el("save-result");
-  button.disabled = true;
-  saveResult.className = "result";
-  saveResult.textContent = "保存中…";
-  if (saveFeedbackTimer !== null) {
-    window.clearTimeout(saveFeedbackTimer);
-    saveFeedbackTimer = null;
+async function saveField(
+  id: SettingField,
+  command: string,
+  args: Record<string, unknown>,
+): Promise<void> {
+  const input = el<HTMLInputElement>(id);
+  const result = el(`${id}-result`);
+  const sent = input.value;
+  if (savingValues.get(id) === sent) {
+    return;
   }
-  const host = el<HTMLInputElement>("host").value.trim();
-  const apiKey = el<HTMLInputElement>("api-key").value;
-  const pollIntervalSecs = Number(el<HTMLInputElement>("interval").value);
+  savingValues.set(id, sent);
   try {
-    const saved = await invoke<PublicSettings>("save_settings", {
-      host,
-      apiKey,
-      pollIntervalSecs,
-    });
-    settingsDirty = false;
-    updateSaveDirtyIndicator();
+    const saved = await invoke<PublicSettings>(command, args);
+    // 保存を待つ間に書き換えられた値は残り、次に確定したときに保存する。
+    shownValues[id] = sent;
+    result.textContent = "";
     applySettings(saved);
-    await refresh();
-    saveResult.className = "result ok-text";
-    saveResult.textContent = "設定を保存しました";
-    saveFeedbackTimer = window.setTimeout(() => {
-      saveResult.textContent = "";
-      saveFeedbackTimer = null;
-    }, 4000);
-    el("main").scrollTop = 0;
   } catch (err) {
-    saveResult.textContent = "";
-    setError(String(err));
+    result.textContent = String(err);
   } finally {
-    button.disabled = false;
+    if (savingValues.get(id) === sent) {
+      savingValues.delete(id);
+    }
+  }
+}
+
+async function saveHost(): Promise<void> {
+  await saveField("host", "set_host", { host: el<HTMLInputElement>("host").value });
+}
+
+async function saveApiKey(): Promise<void> {
+  const apiKey = el<HTMLInputElement>("api-key").value;
+  // 空欄は「保存済みのキーを変えない」を表す。
+  if (!apiKey.trim()) {
+    el("api-key-result").textContent = "";
+    return;
+  }
+  await saveField("api-key", "set_api_key", { apiKey });
+}
+
+async function saveInterval(): Promise<void> {
+  const input = el<HTMLInputElement>("interval");
+  syncIntervalPresetButtons();
+  if (!input.checkValidity()) {
+    el("interval-result").textContent = `${input.min} 秒以上の整数を入力してください`;
+    return;
+  }
+  await saveField("interval", "set_poll_interval", { secs: input.valueAsNumber });
+}
+
+const SAVE_FIELD: Record<SettingField, () => Promise<void>> = {
+  host: saveHost,
+  "api-key": saveApiKey,
+  interval: saveInterval,
+};
+
+function commitField(id: SettingField): void {
+  if (el<HTMLInputElement>(id).value === shownValues[id]) {
+    el(`${id}-result`).textContent = "";
+    return;
+  }
+  void SAVE_FIELD[id]();
+}
+
+function commitFocusedField(): void {
+  const id = SETTING_FIELDS.find((field) => field === document.activeElement?.id);
+  if (id) {
+    commitField(id);
   }
 }
 
@@ -826,27 +866,25 @@ async function main(): Promise<void> {
   el("open-settings").addEventListener("click", () => setTab("settings"));
   el("status-settings-action").addEventListener("click", () => setTab("settings"));
 
-  el("settings-form").addEventListener("submit", (event) => {
-    void saveSettings(event);
-  });
-  for (const inputId of ["host", "api-key", "interval"]) {
-    el(inputId).addEventListener("input", () => {
-      settingsDirty = true;
-      updateSaveDirtyIndicator();
-      el("save-result").textContent = "";
-      if (inputId === "interval") {
-        syncIntervalPresetButtons();
+  for (const id of SETTING_FIELDS) {
+    // change は別アプリへ切り替えただけでも起き、書きかけの値を保存してしまうので使わない。
+    // そのときの blur ではフォーカスが欄に残っているので、欄を離れた場合と見分けられる。
+    el(id).addEventListener("blur", () => {
+      if (document.activeElement?.id !== id) {
+        commitField(id);
+      }
+    });
+    el(id).addEventListener("keydown", (event) => {
+      // WebKit では、変換を確定する Enter は isComposing が false で keyCode が 229 になる。
+      if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
+        commitField(id);
       }
     });
   }
   for (const btn of document.querySelectorAll<HTMLButtonElement>(".preset-btn")) {
     btn.addEventListener("click", () => {
-      const secs = btn.dataset.intervalSecs;
-      if (!secs) return;
-      el<HTMLInputElement>("interval").value = secs;
-      settingsDirty = true;
-      updateSaveDirtyIndicator();
-      syncIntervalPresetButtons();
+      el<HTMLInputElement>("interval").value = btn.dataset.intervalSecs ?? "";
+      void saveInterval();
     });
   }
 
@@ -908,6 +946,7 @@ async function main(): Promise<void> {
   await listen("status-changed", () => {
     void refresh();
   });
+  await listen("window-closing", commitFocusedField);
   await listen<string>("show-tab", (event) => {
     if (event.payload === "settings" || event.payload === "inbox") {
       setTab(event.payload);

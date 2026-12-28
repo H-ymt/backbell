@@ -55,7 +55,9 @@ item() { # item <sync|now> <path> <fn または struct の宣言>
 covered() {
   local lib=src-tauri/src/lib.rs poller=src-tauri/src/poller.rs dedup=src-tauri/src/dedup.rs
   item "$1" $lib "fn run_poll_cycle"
-  item "$1" $lib "fn save_settings"
+  item "$1" $lib "fn set_host"
+  item "$1" $lib "fn set_poll_interval"
+  item "$1" $lib "fn spawn_manual_check"
   item "$1" $lib "fn check_now"
   item "$1" $lib "fn spawn_poll_loop"
   item "$1" $poller "fn poll_once"

@@ -37,7 +37,7 @@ Finish(c) ==
   /\ pending' = [pending EXCEPT ![c] = {}]
 
 (* run_poll_cycle の最初のロック区間。spawn_poll_loop、check_now、
-   トレイの「今すぐ確認」、save_settings のどれからも始まる。
+   spawn_manual_check（トレイの「今すぐ確認」、set_host、set_api_key）のどれからも始まる。
    PollControl.running のロックを最後まで持つので、進行中の呼び出しは 1 つだけ。 *)
 Start(c) ==
   /\ pc[c] = "idle"
@@ -99,7 +99,8 @@ Show(c, id) ==
          ELSE Finish(c)
   /\ UNCHANGED <<persisted, baseline>>
 
-(* save_settings が PollControl.running を持って設定を差し替える区間。進行中の確認とは重ならない。
+(* set_host が PollControl.running を持って設定を差し替える区間。進行中の確認とは重ならない。
+   set_poll_interval は running を持たないが、スペースを変えないので persisted に触れない。
    スペースが同じなら persisted.dedup に触れない。スペースの切り替えは対象外とする。 *)
 SaveSettings ==
   /\ \A c \in Cycles: pc[c] = "idle"
