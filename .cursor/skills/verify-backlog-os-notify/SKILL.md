@@ -76,6 +76,7 @@ Stable handles:
 - push button `接続テスト`
 - push button `今すぐ確認`
 - push button `一時停止` / `再開`
+- toggle button `監視を一時停止` / `監視を再開`
 - list `最近の未読お知らせ`
 
 The settings form is on the `設定` view. Click that nav button before filling host, key, or interval. Header actions `今すぐ確認` and `一時停止` stay visible on both views.

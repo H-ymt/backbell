@@ -35,4 +35,5 @@ Preconditions:
 - A real Backlog API key must never be used. The mock accepts the dummy value only.
 - 接続テスト uses the typed key if the password field is non-empty; an empty field reuses the saved key.
 - Saving with an empty password field keeps the previously stored key.
+- Settings pause is a toggle named `監視を一時停止` / `監視を再開`. Header `一時停止` / `再開` stays a separate button.
 - The mock is read-only. A POST in the mock log is a failure.

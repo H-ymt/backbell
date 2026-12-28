@@ -120,7 +120,10 @@ function renderShell(): void {
                   <p class="row-title">一時停止</p>
                   <p class="hint">自動確認を止めます。今すぐ確認は一時停止中でも使えます。</p>
                 </div>
-                <button type="button" class="secondary" id="settings-pause">監視を一時停止</button>
+                <label class="toggle">
+                  <input id="settings-pause" type="checkbox" role="switch" />
+                  <span id="settings-pause-label">監視を一時停止</span>
+                </label>
               </div>
               <div class="setting-row">
                 <div>
@@ -191,7 +194,10 @@ function applyStatus(status: AppStatus): void {
   el("monitor-dot").className = `monitor-dot ${status.paused ? "paused" : status.kind}`;
   const pauseLabel = status.paused ? "再開" : "一時停止";
   el<HTMLButtonElement>("toggle-pause").textContent = pauseLabel;
-  el<HTMLButtonElement>("settings-pause").textContent = status.paused ? "監視を再開" : "監視を一時停止";
+  const settingsPause = el<HTMLInputElement>("settings-pause");
+  settingsPause.checked = status.paused;
+  settingsPause.setAttribute("aria-label", status.paused ? "監視を再開" : "監視を一時停止");
+  el("settings-pause-label").textContent = status.paused ? "監視を再開" : "監視を一時停止";
 }
 
 function applySettings(settings: PublicSettings): void {
@@ -251,13 +257,11 @@ function renderNotifications(items: NotificationItem[]): void {
     const key = item.issueKey ?? "SPACE";
     button.title = "ブラウザで開く";
     button.innerHTML = `
-      <div class="item-main">
-        <span class="pill"></span>
-        <div class="item-copy">
-          <div class="item-title"></div>
-          <div class="item-body"></div>
-          <time class="item-time"></time>
-        </div>
+      <span class="pill"></span>
+      <div class="item-copy">
+        <div class="item-title"></div>
+        <div class="item-body"></div>
+        <time class="item-time"></time>
       </div>
       <span class="open-icon" aria-hidden="true">
         <svg viewBox="0 0 20 20" width="16" height="16" focusable="false">
@@ -384,7 +388,7 @@ async function main(): Promise<void> {
   el("toggle-pause").addEventListener("click", () => {
     void togglePause();
   });
-  el("settings-pause").addEventListener("click", () => {
+  el("settings-pause").addEventListener("change", () => {
     void togglePause();
   });
   document.addEventListener("contextmenu", (event) => {
