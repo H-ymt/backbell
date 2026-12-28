@@ -12,7 +12,7 @@
   --warn: #fbbf24;
   --ok: #4ade80;
   --paused: #c4b5fd;
-  font-family: "SF Pro Text", "Hiragino Sans", "Segoe UI", "Yu Gothic UI", sans-serif;
+  font-family: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", "Yu Gothic UI", sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -149,6 +149,7 @@ h3, .section-title { font-size: 0.92rem; }
 .monitor small {
   display: block;
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 
 .main {
@@ -199,6 +200,12 @@ h3, .section-title { font-size: 0.92rem; }
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
+}
+
+.count,
+.pill,
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
 }
 
 .count, .pill {
@@ -401,6 +408,7 @@ ul.notifications button.item:focus-visible {
   display: block;
   margin-top: 4px;
   font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .open-icon {
