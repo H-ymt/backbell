@@ -1,0 +1,408 @@
+mod backlog;
+mod dedup;
+mod error;
+mod poller;
+mod settings;
+mod urls;
+
+use crate::backlog::NotificationItem;
+use crate::error::{ApiError, ConnectionTestResult};
+use crate::poller::{
+    notification_body, notification_title, now_label, poll_once, save_persisted_state,
+    status_from_error, to_items, tray_label_for, AppStatus, RuntimeState, SharedState,
+};
+use crate::settings::{
+    data_dir, resolve_api_key, save_settings as persist_settings, PublicSettings, Settings,
+};
+use crate::urls::notification_target_url;
+use std::sync::Arc;
+use std::time::Duration;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::TrayIconBuilder;
+use tauri::{AppHandle, Emitter, Manager, WindowEvent};
+use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_opener::OpenerExt;
+use tokio::sync::{Mutex, Notify};
+
+struct PollControl {
+    wake: Notify,
+}
+
+#[tauri::command]
+async fn get_settings(state: tauri::State<'_, SharedState>) -> Result<PublicSettings, String> {
+    let guard = state.lock().await;
+    Ok(guard.settings.public_view())
+}
+
+#[tauri::command]
+async fn save_settings(
+    app: AppHandle,
+    state: tauri::State<'_, SharedState>,
+    host: String,
+    api_key: String,
+    poll_interval_secs: u64,
+    first_run_test_notification: bool,
+) -> Result<PublicSettings, String> {
+    let mut guard = state.lock().await;
+    let mut next = Settings {
+        host,
+        api_key: resolve_api_key(&guard.settings.api_key, &api_key),
+        poll_interval_secs,
+        first_run_test_notification,
+    };
+    next.validate_and_normalize()?;
+    persist_settings(&guard.data_dir, &next)?;
+    guard.settings = next.clone();
+    if guard.settings.api_key.trim().is_empty() {
+        guard.status.kind = "missing_key".into();
+        guard.status.message = "APIキーが設定されていません".into();
+        guard.status.tray_label = tray_label_for("missing_key", guard.persisted.paused);
+    }
+    drop(guard);
+    emit_refresh(&app);
+    update_tray(&app).await;
+    run_poll_cycle(&app, &state, true).await;
+    Ok(next.public_view())
+}
+
+#[tauri::command]
+async fn get_status(state: tauri::State<'_, SharedState>) -> Result<AppStatus, String> {
+    let guard = state.lock().await;
+    Ok(guard.status.clone())
+}
+
+#[tauri::command]
+async fn get_recent_notifications(
+    state: tauri::State<'_, SharedState>,
+) -> Result<Vec<NotificationItem>, String> {
+    let guard = state.lock().await;
+    Ok(guard.recent.clone())
+}
+
+#[tauri::command]
+async fn test_connection(
+    state: tauri::State<'_, SharedState>,
+    host: String,
+    api_key: String,
+) -> Result<ConnectionTestResult, String> {
+    let guard = state.lock().await;
+    let key = resolve_api_key(&guard.settings.api_key, &api_key);
+    let host = if host.trim().is_empty() {
+        guard.settings.host.clone()
+    } else {
+        host
+    };
+    match guard.client.fetch_myself(&host, &key).await {
+        Ok(user) => Ok(ConnectionTestResult::success(user.name, user.user_id)),
+        Err(err) => Ok(ConnectionTestResult::failure(err.to_string())),
+    }
+}
+
+#[tauri::command]
+async fn check_now(app: AppHandle, state: tauri::State<'_, SharedState>) -> Result<AppStatus, String> {
+    run_poll_cycle(&app, &state, true).await;
+    let guard = state.lock().await;
+    Ok(guard.status.clone())
+}
+
+#[tauri::command]
+async fn toggle_pause(
+    app: AppHandle,
+    state: tauri::State<'_, SharedState>,
+) -> Result<AppStatus, String> {
+    {
+        let mut guard = state.lock().await;
+        guard.persisted.paused = !guard.persisted.paused;
+        if guard.persisted.paused {
+            guard.status.kind = "paused".into();
+            guard.status.message = "ポーリングを一時停止しています".into();
+            guard.status.paused = true;
+            guard.status.tray_label = tray_label_for("paused", true);
+        } else {
+            guard.status.paused = false;
+            guard.status.kind = "idle".into();
+            guard.status.message = "ポーリングを再開しました".into();
+            guard.status.tray_label = tray_label_for("idle", false);
+        }
+        let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
+    }
+    emit_refresh(&app);
+    update_tray(&app).await;
+    let guard = state.lock().await;
+    Ok(guard.status.clone())
+}
+
+#[tauri::command]
+async fn open_notification(
+    app: AppHandle,
+    state: tauri::State<'_, SharedState>,
+    id: u64,
+) -> Result<String, String> {
+    let guard = state.lock().await;
+    let item = guard
+        .recent
+        .iter()
+        .find(|item| item.id == id)
+        .cloned()
+        .ok_or_else(|| "お知らせが見つかりません".to_string())?;
+    drop(guard);
+    app.opener()
+        .open_url(&item.url, None::<&str>)
+        .map_err(|err| err.to_string())?;
+    Ok(item.url)
+}
+
+#[tauri::command]
+async fn open_url(app: AppHandle, url: String) -> Result<(), String> {
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|err| err.to_string())
+}
+
+fn emit_refresh(app: &AppHandle) {
+    let _ = app.emit("status-changed", ());
+    let _ = app.emit("notifications-updated", ());
+}
+
+async fn update_tray(app: &AppHandle) {
+    let Some(state) = app.try_state::<SharedState>() else {
+        return;
+    };
+    let guard = state.lock().await;
+    let tooltip = format!("Backlog OS通知: {}", guard.status.tray_label);
+    drop(guard);
+    if let Some(tray) = app.tray_by_id("main-tray") {
+        let _ = tray.set_tooltip(Some(&tooltip));
+    }
+}
+
+fn show_main_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
+    let (client, settings, paused) = {
+        let mut guard = state.lock().await;
+        if guard.persisted.paused && !manual {
+            return;
+        }
+        if guard.persisted.paused && manual {
+            // Manual check is allowed while paused, matching "今すぐ確認".
+        }
+        guard.status.kind = "polling".into();
+        guard.status.message = "お知らせを確認しています".into();
+        guard.status.tray_label = tray_label_for("polling", guard.persisted.paused);
+        (
+            guard.client.clone(),
+            guard.settings.clone(),
+            guard.persisted.paused,
+        )
+    };
+    emit_refresh(app);
+    update_tray(app).await;
+
+    let mut dedup = {
+        let guard = state.lock().await;
+        guard.persisted.dedup.clone()
+    };
+
+    match poll_once(&client, &settings, &mut dedup).await {
+        Ok(outcome) => {
+            let items = to_items(&settings.host, &outcome.unread);
+            {
+                let mut guard = state.lock().await;
+                guard.persisted.dedup = dedup;
+                let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
+                guard.recent = items;
+                guard.status = AppStatus {
+                    kind: if paused { "paused".into() } else { "ok".into() },
+                    message: if outcome.baseline_recorded {
+                        format!(
+                            "初回ベースラインを記録しました（未読 {} 件、一斉通知なし）",
+                            outcome.unread.len()
+                        )
+                    } else if outcome.new_notifications.is_empty() {
+                        format!("新着なし（未読 {} 件）", outcome.unread.len())
+                    } else {
+                        format!("新着 {} 件を検知しました", outcome.new_notifications.len())
+                    },
+                    paused,
+                    last_checked_at: Some(now_label()),
+                    unread_count: outcome.unread.len(),
+                    tray_label: tray_label_for(if paused { "paused" } else { "ok" }, paused),
+                };
+            }
+
+            if outcome.emit_first_run_test {
+                let _ = app
+                    .notification()
+                    .builder()
+                    .title("Backlog OS通知")
+                    .body("初回テスト通知です。以降は新着のみ通知します。")
+                    .show();
+            }
+
+            for item in &outcome.new_notifications {
+                let _ = app
+                    .notification()
+                    .builder()
+                    .title(notification_title(item))
+                    .body(notification_body(item))
+                    .show();
+                if let Ok(url) = notification_target_url(&settings.host, item) {
+                    log::info!("new notification {} -> {}", item.id, url);
+                }
+            }
+        }
+        Err(err) => {
+            let mut guard = state.lock().await;
+            let paused = guard.persisted.paused;
+            guard.status = status_from_error(&err, paused);
+            if matches!(err, ApiError::MissingApiKey) {
+                guard.recent.clear();
+            }
+        }
+    }
+
+    emit_refresh(app);
+    update_tray(app).await;
+}
+
+fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
+    let open_i = MenuItem::with_id(app, "open", "設定・通知一覧を開く", true, None::<&str>)?;
+    let check_i = MenuItem::with_id(app, "check", "今すぐ確認", true, None::<&str>)?;
+    let pause_i = MenuItem::with_id(app, "pause", "一時停止／再開", true, None::<&str>)?;
+    let quit_i = MenuItem::with_id(app, "quit", "終了", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open_i, &check_i, &pause_i, &quit_i])?;
+
+    let icon = app
+        .default_window_icon()
+        .cloned()
+        .expect("default window icon");
+
+    TrayIconBuilder::with_id("main-tray")
+        .icon(icon)
+        .menu(&menu)
+        .tooltip("Backlog OS通知")
+        .show_menu_on_left_click(true)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "open" => show_main_window(app),
+            "check" => {
+                let handle = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Some(state) = handle.try_state::<SharedState>() {
+                        run_poll_cycle(&handle, &state, true).await;
+                    }
+                });
+            }
+            "pause" => {
+                let handle = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Some(state) = handle.try_state::<SharedState>() {
+                        {
+                            let mut guard = state.lock().await;
+                            guard.persisted.paused = !guard.persisted.paused;
+                            if guard.persisted.paused {
+                                guard.status.kind = "paused".into();
+                                guard.status.message = "ポーリングを一時停止しています".into();
+                                guard.status.paused = true;
+                                guard.status.tray_label = tray_label_for("paused", true);
+                            } else {
+                                guard.status.paused = false;
+                                guard.status.kind = "idle".into();
+                                guard.status.message = "ポーリングを再開しました".into();
+                                guard.status.tray_label = tray_label_for("idle", false);
+                            }
+                            let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
+                        }
+                        emit_refresh(&handle);
+                        update_tray(&handle).await;
+                    }
+                });
+            }
+            "quit" => {
+                app.exit(0);
+            }
+            _ => {}
+        })
+        .build(app)?;
+    Ok(())
+}
+
+fn spawn_poll_loop(app: AppHandle, state: SharedState, control: Arc<PollControl>) {
+    tauri::async_runtime::spawn(async move {
+        // Initial poll shortly after launch so missing-key state is visible.
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        loop {
+            run_poll_cycle(&app, &state, false).await;
+            let interval = {
+                let guard = state.lock().await;
+                guard.settings.poll_interval_secs.max(crate::settings::MIN_POLL_INTERVAL_SECS)
+            };
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(interval)) => {}
+                _ = control.wake.notified() => {}
+            }
+        }
+    });
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let data_dir = data_dir();
+    let runtime = RuntimeState::new(data_dir).expect("runtime state");
+    let shared: SharedState = Arc::new(Mutex::new(runtime));
+    let control = Arc::new(PollControl { wake: Notify::new() });
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(shared.clone())
+        .manage(control.clone())
+        .invoke_handler(tauri::generate_handler![
+            get_settings,
+            save_settings,
+            get_status,
+            get_recent_notifications,
+            test_connection,
+            check_now,
+            toggle_pause,
+            open_notification,
+            open_url
+        ])
+        .setup(move |app| {
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
+            setup_tray(app.handle())?;
+
+            if let Some(window) = app.get_webview_window("main") {
+                let window_for_event = window.clone();
+                window.on_window_event(move |event| {
+                    if let WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = window_for_event.hide();
+                    }
+                });
+            }
+
+            let handle = app.handle().clone();
+            spawn_poll_loop(handle, shared.clone(), control.clone());
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
+
+/// Re-exports used by integration tests. Not part of the product UI.
+pub mod testing {
+    pub use crate::backlog::{parse_notifications, unread_only, BacklogClient, Notification};
+    pub use crate::dedup::DedupState;
+    pub use crate::poller::poll_once;
+    pub use crate::settings::Settings;
+    pub use crate::urls::{issue_url, notification_target_url};
+}

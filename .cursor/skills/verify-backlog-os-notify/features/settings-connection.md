@@ -1,0 +1,36 @@
+# Settings and connection test
+
+Settings and connection test lets a user enter a space host, a masked API key, and a polling interval, then confirm the credentials against Backlog without writing any Backlog data.
+
+## Sub-features
+
+- `settings-defaults` shows host `globetails.backlog.jp` and interval `60`.
+- `settings-mask-key` keeps the API key in a password field.
+- `settings-connect` runs 接続テスト and shows the Backlog user name or an error.
+- `settings-save` persists host, key presence, and interval.
+
+## How to get to it (user POV)
+
+- Launch the app; the settings window opens.
+- Choose `設定・通知一覧を開く` from the tray/menu-bar menu if the window is hidden.
+
+## Driving it with control-backlog-notify
+
+Preconditions:
+
+- `control-backlog-notify doctor` reports `"ok": true`.
+- The dummy key `verify-dummy-key-not-real` is not a real Backlog credential.
+- Evidence directory `$VERIFY_EVIDENCE_DIR` exists.
+
+- **See defaults.** Snapshot the window. Run `control-backlog-notify snapshot --path "$VERIFY_EVIDENCE_DIR/settings-connection/before.tree.txt"` and `control-backlog-notify screenshot --path "$VERIFY_EVIDENCE_DIR/settings-connection/before.png"`. The tree contains `Backlog スペースホスト` and `Backlog API キー`.
+- **Enter dummy key.** Fill the password field. Run `control-backlog-notify fill --name "Backlog API キー" --value "verify-dummy-key-not-real" --password`.
+- **Test connection.** Choose `接続テスト`. Run `control-backlog-notify click --name "接続テスト"`. Then run `control-backlog-notify wait-text --text "検証ユーザー"`. The connection result names `検証ユーザー`.
+- **Save settings.** Choose `設定を保存`. Run `control-backlog-notify click --name "設定を保存"`. The password placeholder later reads as saved; `settings.json` in the disposable data dir exists and must not be printed if it contains the dummy key in logs copied to chat.
+- **Proof.** Capture the success state. Run `control-backlog-notify snapshot --path "$VERIFY_EVIDENCE_DIR/settings-connection/after.tree.txt"` and `control-backlog-notify screenshot --path "$VERIFY_EVIDENCE_DIR/settings-connection/after.png"`. Both artifacts identify `Backlog OS通知` and `検証ユーザー`.
+
+## Gotchas
+
+- A real Backlog API key must never be used. The mock accepts the dummy value only.
+- 接続テスト uses the typed key if the password field is non-empty; an empty field reuses the saved key.
+- Saving with an empty password field keeps the previously stored key.
+- The mock is read-only. A POST in the mock log is a failure.
