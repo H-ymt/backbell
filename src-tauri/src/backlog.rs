@@ -1,0 +1,220 @@
+use crate::error::ApiError;
+use crate::urls::api_origin;
+use reqwest::Client;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Issue {
+    #[serde(rename = "issueKey")]
+    pub issue_key: String,
+    pub summary: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Comment {
+    pub content: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Sender {
+    pub name: Option<String>,
+    #[serde(rename = "userId")]
+    pub user_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Notification {
+    pub id: u64,
+    #[serde(rename = "alreadyRead")]
+    pub already_read: bool,
+    pub reason: i32,
+    pub issue: Option<Issue>,
+    pub comment: Option<Comment>,
+    pub sender: Option<Sender>,
+    pub created: Option<String>,
+}
+
+impl Notification {
+    pub fn issue_key(&self) -> Option<&str> {
+        self.issue
+            .as_ref()
+            .map(|issue| issue.issue_key.as_str())
+            .filter(|key| !key.is_empty())
+    }
+
+    pub fn summary_text(&self) -> String {
+        if let Some(issue) = &self.issue {
+            if let Some(summary) = issue.summary.as_ref().filter(|s| !s.is_empty()) {
+                return summary.clone();
+            }
+            if !issue.issue_key.is_empty() {
+                return issue.issue_key.clone();
+            }
+        }
+        if let Some(comment) = &self.comment {
+            if let Some(content) = comment.content.as_ref().filter(|s| !s.is_empty()) {
+                return content.chars().take(80).collect();
+            }
+        }
+        format!("お知らせ #{}", self.id)
+    }
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Myself {
+    pub id: u64,
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationItem {
+    pub id: u64,
+    pub already_read: bool,
+    pub reason: i32,
+    pub summary: String,
+    pub issue_key: Option<String>,
+    pub url: String,
+    pub created: Option<String>,
+    pub sender_name: Option<String>,
+    pub body: Option<String>,
+}
+
+pub fn parse_notifications(body: &str) -> Result<Vec<Notification>, ApiError> {
+    serde_json::from_str(body).map_err(|err| ApiError::Parse(err.to_string()))
+}
+
+pub fn parse_myself(body: &str) -> Result<Myself, ApiError> {
+    serde_json::from_str(body).map_err(|err| ApiError::Parse(err.to_string()))
+}
+
+pub fn unread_only(notifications: Vec<Notification>) -> Vec<Notification> {
+    notifications
+        .into_iter()
+        .filter(|item| !item.already_read)
+        .collect()
+}
+
+#[derive(Clone)]
+pub struct BacklogClient {
+    http: Client,
+    api_base_override: Option<String>,
+}
+
+impl BacklogClient {
+    pub fn new(api_base_override: Option<String>) -> Result<Self, ApiError> {
+        let http = Client::builder()
+            .user_agent("bling/0.1")
+            .timeout(std::time::Duration::from_secs(20))
+            .build()
+            .map_err(ApiError::from)?;
+        Ok(Self {
+            http,
+            api_base_override,
+        })
+    }
+
+    fn endpoint(&self, host: &str, path: &str) -> Result<String, ApiError> {
+        let origin = api_origin(host, self.api_base_override.as_deref())?;
+        Ok(format!("{origin}{path}"))
+    }
+
+    pub async fn fetch_myself(&self, host: &str, api_key: &str) -> Result<Myself, ApiError> {
+        if api_key.trim().is_empty() {
+            return Err(ApiError::MissingApiKey);
+        }
+        let url = self.endpoint(host, "/api/v2/users/myself")?;
+        let response = self
+            .http
+            .get(url)
+            .query(&[("apiKey", api_key)])
+            .send()
+            .await?;
+        let status = response.status();
+        let body = response.text().await.unwrap_or_default();
+        if !status.is_success() {
+            return Err(ApiError::from_status(status.as_u16()));
+        }
+        parse_myself(&body)
+    }
+
+    pub async fn fetch_notifications(
+        &self,
+        host: &str,
+        api_key: &str,
+    ) -> Result<Vec<Notification>, ApiError> {
+        if api_key.trim().is_empty() {
+            return Err(ApiError::MissingApiKey);
+        }
+        let url = self.endpoint(host, "/api/v2/notifications")?;
+        let response = self
+            .http
+            .get(url)
+            .query(&[("apiKey", api_key), ("count", "20")])
+            .send()
+            .await?;
+        let status = response.status();
+        let body = response.text().await.unwrap_or_default();
+        if !status.is_success() {
+            return Err(ApiError::from_status(status.as_u16()));
+        }
+        parse_notifications(&body)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAMPLE: &str = r#"
+    [
+      {
+        "id": 299,
+        "alreadyRead": false,
+        "reason": 2,
+        "issue": { "id": 4531, "issueKey": "TEST2-17", "summary": "ログインできない" },
+        "comment": { "content": "再現しました" },
+        "sender": { "name": "eguchi", "userId": "eguchi" },
+        "created": "2013-10-31T06:58:59Z"
+      },
+      {
+        "id": 300,
+        "alreadyRead": true,
+        "reason": 1,
+        "issue": { "issueKey": "TEST2-18", "summary": "既読" }
+      }
+    ]
+    "#;
+
+    #[test]
+    fn parses_notification_payload() {
+        let items = parse_notifications(SAMPLE).unwrap();
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].id, 299);
+        assert_eq!(items[0].issue_key(), Some("TEST2-17"));
+        assert_eq!(items[0].summary_text(), "ログインできない");
+        assert!(!items[0].already_read);
+    }
+
+    #[test]
+    fn filters_unread_notifications() {
+        let items = unread_only(parse_notifications(SAMPLE).unwrap());
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].id, 299);
+    }
+
+    #[test]
+    fn rejects_invalid_json() {
+        let err = parse_notifications("{not-json").unwrap_err();
+        assert!(matches!(err, ApiError::Parse(_)));
+    }
+
+    #[test]
+    fn parses_myself() {
+        let user = parse_myself(r#"{"id":1,"userId":"admin","name":"管理者"}"#).unwrap();
+        assert_eq!(user.name, "管理者");
+        assert_eq!(user.user_id, "admin");
+    }
+}

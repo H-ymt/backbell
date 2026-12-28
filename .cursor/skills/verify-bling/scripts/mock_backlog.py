@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Read-only mock of Backlog GET endpoints used by the PoC."""
+from __future__ import annotations
+
+import argparse
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+
+MYSELF = {"id": 1, "userId": "verify-user", "name": "検証ユーザー"}
+
+BASELINE = [
+    {
+        "id": 10,
+        "alreadyRead": False,
+        "reason": 1,
+        "issue": {"issueKey": "PROJ-1", "summary": "既存の未読"},
+        "comment": {"content": "担当が割り当てられました"},
+        "sender": {"name": "sender-a"},
+        "created": "2026-01-01T00:00:00Z",
+    },
+    {
+        "id": 11,
+        "alreadyRead": True,
+        "reason": 2,
+        "issue": {"issueKey": "PROJ-2", "summary": "既読は無視"},
+        "created": "2026-01-01T00:01:00Z",
+    },
+]
+
+WITH_NEW = [
+    {
+        "id": 12,
+        "alreadyRead": False,
+        "reason": 2,
+        "issue": {"issueKey": "PROJ-3", "summary": "新着コメント"},
+        "comment": {"content": "再現手順を追記しました"},
+        "sender": {"name": "sender-b"},
+        "created": "2026-01-01T00:02:00Z",
+    },
+    *BASELINE,
+]
+
+
+class Handler(BaseHTTPRequestHandler):
+    poll_count = 0
+    log_path: Path | None = None
+
+    def log_message(self, fmt: str, *args) -> None:
+        if self.log_path is None:
+            return
+        line = fmt % args
+        # Never persist query strings; they may contain apiKey.
+        if "?" in line:
+            line = line.split("?", 1)[0] + "?[redacted]"
+        with self.log_path.open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+
+    def _send(self, status: int, payload) -> None:
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        query = parse_qs(parsed.query)
+        api_key = (query.get("apiKey") or [""])[0]
+        if parsed.path == "/health":
+            self._send(200, {"ok": True, "pollCount": Handler.poll_count})
+            return
+        if not api_key:
+            self._send(401, {"errors": [{"message": "Authentication failure."}]})
+            return
+        if parsed.path == "/api/v2/users/myself":
+            self._send(200, MYSELF)
+            return
+        if parsed.path == "/api/v2/notifications":
+            Handler.poll_count += 1
+            payload = BASELINE if Handler.poll_count == 1 else WITH_NEW
+            self._send(200, payload)
+            return
+        self._send(404, {"errors": [{"message": "not found"}]})
+
+    def do_POST(self) -> None:  # noqa: N802
+        self._send(405, {"errors": [{"message": "read-only mock"}]})
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--log", type=Path, required=True)
+    args = parser.parse_args()
+    Handler.log_path = args.log
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
