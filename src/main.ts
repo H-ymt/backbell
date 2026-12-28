@@ -455,9 +455,6 @@ async function main(): Promise<void> {
   await listen("status-changed", () => {
     void refresh();
   });
-  await listen("notifications-updated", () => {
-    void refresh();
-  });
   await listen<string>("show-tab", (event) => {
     if (event.payload === "settings" || event.payload === "inbox") {
       setTab(event.payload);

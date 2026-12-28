@@ -179,7 +179,6 @@ async fn open_notification(
 
 fn emit_refresh(app: &AppHandle) {
     let _ = app.emit("status-changed", ());
-    let _ = app.emit("notifications-updated", ());
 }
 
 async fn update_tray(app: &AppHandle) {
