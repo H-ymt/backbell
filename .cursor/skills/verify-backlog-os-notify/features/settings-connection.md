@@ -13,7 +13,7 @@ Settings and connection test lets a user enter a space host, a masked API key, a
 
 - Launch the app; the window opens on the `お知らせ` tab.
 - Choose the `設定` tab.
-- Choose `設定・通知一覧を開く` from the tray/menu-bar menu if the window is hidden.
+- Choose `設定...` from the tray/menu-bar menu if the window is hidden.
 
 ## Driving it with control-backlog-notify
 

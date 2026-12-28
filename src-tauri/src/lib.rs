@@ -17,7 +17,8 @@ use crate::settings::{
 use crate::urls::notification_target_url;
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::menu::{Menu, MenuItem};
+use tauri::image::Image;
+use tauri::menu::{IconMenuItem, MenuBuilder, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_notification::NotificationExt;
@@ -26,6 +27,44 @@ use tokio::sync::{Mutex, Notify};
 
 struct PollControl {
     wake: Notify,
+}
+
+struct TrayMenuHandles {
+    pause: IconMenuItem<tauri::Wry>,
+    status: MenuItem<tauri::Wry>,
+}
+
+fn load_png_icon(bytes: &[u8]) -> tauri::Result<Image<'static>> {
+    Image::from_bytes(bytes)
+}
+
+fn templated_icon_item(
+    app: &AppHandle,
+    id: &str,
+    text: &str,
+    icon_bytes: &[u8],
+    accelerator: Option<&str>,
+) -> tauri::Result<IconMenuItem<tauri::Wry>> {
+    let icon = load_png_icon(icon_bytes)?;
+    let item = IconMenuItem::with_id(app, id, text, true, Some(icon.clone()), accelerator)?;
+    item.set_icon_templated(Some(icon))?;
+    Ok(item)
+}
+
+fn menu_status_label(kind: &str, paused: bool) -> String {
+    if paused {
+        return "一時停止中".into();
+    }
+    match kind {
+        "ok" => "稼働中".into(),
+        "polling" => "確認中".into(),
+        "missing_key" => "APIキー未設定".into(),
+        "auth_error" => "認証エラー".into(),
+        "network_error" => "ネットワークエラー".into(),
+        "rate_limited" => "レート制限".into(),
+        "error" => "エラー".into(),
+        _ => "待機中".into(),
+    }
 }
 
 #[tauri::command]
@@ -110,24 +149,7 @@ async fn toggle_pause(
     app: AppHandle,
     state: tauri::State<'_, SharedState>,
 ) -> Result<AppStatus, String> {
-    {
-        let mut guard = state.lock().await;
-        guard.persisted.paused = !guard.persisted.paused;
-        if guard.persisted.paused {
-            guard.status.kind = "paused".into();
-            guard.status.message = "ポーリングを一時停止しています".into();
-            guard.status.paused = true;
-            guard.status.tray_label = tray_label_for("paused", true);
-        } else {
-            guard.status.paused = false;
-            guard.status.kind = "idle".into();
-            guard.status.message = "ポーリングを再開しました".into();
-            guard.status.tray_label = tray_label_for("idle", false);
-        }
-        let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
-    }
-    emit_refresh(&app);
-    update_tray(&app).await;
+    toggle_pause_state(&app).await;
     let guard = state.lock().await;
     Ok(guard.status.clone())
 }
@@ -168,11 +190,31 @@ async fn update_tray(app: &AppHandle) {
     let Some(state) = app.try_state::<SharedState>() else {
         return;
     };
-    let guard = state.lock().await;
-    let tooltip = format!("Backlog OS通知: {}", guard.status.tray_label);
-    drop(guard);
+    let (paused, kind, tray_label) = {
+        let guard = state.lock().await;
+        (
+            guard.persisted.paused,
+            guard.status.kind.clone(),
+            guard.status.tray_label.clone(),
+        )
+    };
+    let status_label = menu_status_label(&kind, paused);
+    let tooltip = format!("Backlog OS通知: {tray_label}");
     if let Some(tray) = app.tray_by_id("main-tray") {
         let _ = tray.set_tooltip(Some(&tooltip));
+    }
+    if let Some(handles) = app.try_state::<TrayMenuHandles>() {
+        let pause_label = if paused { "再開" } else { "一時停止" };
+        let _ = handles.pause.set_text(pause_label);
+        let icon_bytes: &[u8] = if paused {
+            include_bytes!("../icons/menu/play.png")
+        } else {
+            include_bytes!("../icons/menu/pause.png")
+        };
+        if let Ok(icon) = load_png_icon(icon_bytes) {
+            let _ = handles.pause.set_icon_templated(Some(icon));
+        }
+        let _ = handles.status.set_text(status_label);
     }
 }
 
@@ -182,6 +224,35 @@ fn show_main_window(app: &AppHandle) {
         let _ = window.show();
         let _ = window.set_focus();
     }
+}
+
+fn show_main_window_tab(app: &AppHandle, tab: &str) {
+    show_main_window(app);
+    let _ = app.emit("show-tab", tab);
+}
+
+async fn toggle_pause_state(app: &AppHandle) {
+    let Some(state) = app.try_state::<SharedState>() else {
+        return;
+    };
+    {
+        let mut guard = state.lock().await;
+        guard.persisted.paused = !guard.persisted.paused;
+        if guard.persisted.paused {
+            guard.status.kind = "paused".into();
+            guard.status.message = "ポーリングを一時停止しています".into();
+            guard.status.paused = true;
+            guard.status.tray_label = tray_label_for("paused", true);
+        } else {
+            guard.status.paused = false;
+            guard.status.kind = "idle".into();
+            guard.status.message = "ポーリングを再開しました".into();
+            guard.status.tray_label = tray_label_for("idle", false);
+        }
+        let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
+    }
+    emit_refresh(app);
+    update_tray(app).await;
 }
 
 async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
@@ -273,24 +344,64 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
 }
 
 fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open_i = MenuItem::with_id(app, "open", "設定・通知一覧を開く", true, None::<&str>)?;
-    let check_i = MenuItem::with_id(app, "check", "今すぐ確認", true, None::<&str>)?;
-    let pause_i = MenuItem::with_id(app, "pause", "一時停止／再開", true, None::<&str>)?;
-    let quit_i = MenuItem::with_id(app, "quit", "終了", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open_i, &check_i, &pause_i, &quit_i])?;
+    let open_i = templated_icon_item(
+        app,
+        "open-inbox",
+        "お知らせを開く",
+        include_bytes!("../icons/menu/inbox.png"),
+        Some("CmdOrCtrl+O"),
+    )?;
+    let check_i = templated_icon_item(
+        app,
+        "check",
+        "今すぐ確認",
+        include_bytes!("../icons/menu/refresh.png"),
+        Some("CmdOrCtrl+R"),
+    )?;
+    let pause_i = templated_icon_item(
+        app,
+        "pause",
+        "一時停止",
+        include_bytes!("../icons/menu/pause.png"),
+        None,
+    )?;
+    let status_i = MenuItem::with_id(app, "status", "待機中", false, None::<&str>)?;
+    let settings_i = templated_icon_item(
+        app,
+        "settings",
+        "設定...",
+        include_bytes!("../icons/menu/settings.png"),
+        Some("CmdOrCtrl+,"),
+    )?;
+    let quit_i = MenuItem::with_id(app, "quit", "終了", true, Some("CmdOrCtrl+Q"))?;
 
-    let icon = app
-        .default_window_icon()
-        .cloned()
-        .expect("default window icon");
+    let menu = MenuBuilder::new(app)
+        .item(&open_i)
+        .item(&check_i)
+        .item(&pause_i)
+        .separator()
+        .item(&status_i)
+        .separator()
+        .item(&settings_i)
+        .separator()
+        .item(&quit_i)
+        .build()?;
+
+    app.manage(TrayMenuHandles {
+        pause: pause_i,
+        status: status_i,
+    });
+
+    let tray_icon = load_png_icon(include_bytes!("../icons/menu/tray.png"))?;
 
     TrayIconBuilder::with_id("main-tray")
-        .icon(icon)
+        .icon_templated(tray_icon)
         .menu(&menu)
         .tooltip("Backlog OS通知")
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id.as_ref() {
-            "open" => show_main_window(app),
+            "open-inbox" => show_main_window_tab(app, "inbox"),
+            "settings" => show_main_window_tab(app, "settings"),
             "check" => {
                 let handle = app.clone();
                 tauri::async_runtime::spawn(async move {
@@ -302,26 +413,7 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             "pause" => {
                 let handle = app.clone();
                 tauri::async_runtime::spawn(async move {
-                    if let Some(state) = handle.try_state::<SharedState>() {
-                        {
-                            let mut guard = state.lock().await;
-                            guard.persisted.paused = !guard.persisted.paused;
-                            if guard.persisted.paused {
-                                guard.status.kind = "paused".into();
-                                guard.status.message = "ポーリングを一時停止しています".into();
-                                guard.status.paused = true;
-                                guard.status.tray_label = tray_label_for("paused", true);
-                            } else {
-                                guard.status.paused = false;
-                                guard.status.kind = "idle".into();
-                                guard.status.message = "ポーリングを再開しました".into();
-                                guard.status.tray_label = tray_label_for("idle", false);
-                            }
-                            let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
-                        }
-                        emit_refresh(&handle);
-                        update_tray(&handle).await;
-                    }
+                    toggle_pause_state(&handle).await;
                 });
             }
             "quit" => {

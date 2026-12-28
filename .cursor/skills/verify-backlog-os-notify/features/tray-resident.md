@@ -5,14 +5,14 @@ Tray resident window lets a user close the settings window without quitting, the
 ## Sub-features
 
 - `tray-close-hides` hides the window on close and keeps the process alive.
-- `tray-reopen` shows the window again from `設定・通知一覧を開く`.
+- `tray-reopen` shows the window again from `お知らせを開く`.
 - `tray-quit` exits from `終了`.
 
 ## How to get to it (user POV)
 
 - Click the window close button.
 - Open the tray/menu-bar icon menu.
-- Choose `設定・通知一覧を開く` or `終了`.
+- Choose `お知らせを開く`, `設定...`, or `終了`.
 
 ## Driving it with control-backlog-notify
 
@@ -22,7 +22,7 @@ Preconditions:
 - The window `Backlog OS通知` is visible.
 
 - **Close window.** Use the window close control. On Linux, `xdotool search --name "Backlog OS通知" windowclose` is acceptable only as the user close action. Confirm the recorded app PID is still alive with `control-backlog-notify doctor`.
-- **Reopen.** Choose `設定・通知一覧を開く` from the tray menu. Linux tray click events are unsupported by Tauri; if the menu cannot be opened programmatically, report this entry point as unverified on Linux and keep the process-alive proof from the close step.
+- **Reopen.** Choose `お知らせを開く` from the tray menu. Linux tray click events are unsupported by Tauri; if the menu cannot be opened programmatically, report this entry point as unverified on Linux and keep the process-alive proof from the close step.
 - **Proof.** After close, doctor still reports the app PID alive. After a successful reopen, AT-SPI again sees `Backlog OS通知`.
 
 ## Gotchas
