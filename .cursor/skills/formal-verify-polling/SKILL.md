@@ -23,7 +23,7 @@ TLC (TLA+ Toolbox jar v1.7.4). Chosen because the risk is event order: pause vs 
 
 ## Coverage
 
-Last confirmed against commit `994cdba` plus the follow-up UI/formal-verification commit on `cursor/backlog-os-notify-poc-2efa`. Move this sync commit forward only after you confirm the model still matches the code.
+Last confirmed against commit `9578a4d` on `cursor/backlog-os-notify-poc-2efa`. Move this sync commit forward only after you confirm the model still matches the code.
 
 Covered code:
 
