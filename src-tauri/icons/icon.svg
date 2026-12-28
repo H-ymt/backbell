@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <clipPath id="tile"><rect width="100" height="100" rx="22.5"/></clipPath>
+  <g transform="translate(100 100) scale(8.24)" clip-path="url(#tile)">
+    <rect width="100" height="100" fill="#4FD1A1"/>
+    <g transform="translate(1 27) rotate(14 48 52) scale(1.1)">
+      <path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C85 72 81 78 73 78H23C15 78 11 72 16 65C19 61 21.5 57 22 50C23 36 32 24 48 24Z" fill="#fff"/>
+      <ellipse cx="49" cy="43" rx="3.5" ry="4.7" fill="#24473B"/>
+      <ellipse cx="64" cy="43" rx="3.5" ry="4.7" fill="#24473B"/>
+    </g>
+    <circle cx="80" cy="21" r="11" fill="#FFD84D"/>
+  </g>
+</svg>
