@@ -51,7 +51,7 @@ function renderShell(): void {
   }
   const presetButtons = INTERVAL_PRESETS.map(
     (preset) =>
-      `<button type="button" class="preset-btn secondary" data-interval-secs="${preset.secs}">${preset.label}</button>`
+      `<button type="button" class="preset-btn secondary" data-interval-secs="${preset.secs}">${preset.label}</button>`,
   ).join("");
   const appearanceOptions = APPEARANCES.map(
     ({ value, label, schemes }) => `
@@ -59,7 +59,7 @@ function renderShell(): void {
         <input type="radio" name="appearance" value="${value}" />
         <span class="appearance-preview">${schemes.map(appearanceScene).join("")}</span>
         <span>${label}</span>
-      </label>`
+      </label>`,
   ).join("");
 
   root.innerHTML = `
@@ -383,7 +383,11 @@ function refreshRelativeTimes(): void {
   }
 }
 
-function applyEmptyState(items: NotificationItem[], settings: PublicSettings, status: AppStatus): void {
+function applyEmptyState(
+  items: NotificationItem[],
+  settings: PublicSettings,
+  status: AppStatus,
+): void {
   const empty = items.length === 0;
   const checked =
     status.lastCheckedAt !== null &&
@@ -797,7 +801,7 @@ function handleKeydown(event: KeyboardEvent): void {
     currentNotifications.length > 0
   ) {
     const items = Array.from(
-      document.querySelectorAll<HTMLButtonElement>("ul.notifications button.item")
+      document.querySelectorAll<HTMLButtonElement>("ul.notifications button.item"),
     );
     if (items.length === 0) {
       return;
@@ -884,11 +888,7 @@ async function main(): Promise<void> {
   }
   document.addEventListener("click", (event) => {
     const target = event.target as Node | null;
-    if (
-      target &&
-      !el("snooze-menu").contains(target) &&
-      !el("snooze-trigger").contains(target)
-    ) {
+    if (target && !el("snooze-menu").contains(target) && !el("snooze-trigger").contains(target)) {
       closeSnoozeMenu();
     }
   });
