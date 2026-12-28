@@ -20,7 +20,8 @@ SCRIPTS = Path(__file__).resolve().parent
 TARGET_DIR = ROOT / "src-tauri/target/verify"
 BINARY = TARGET_DIR / "debug/backbell"
 SOURCES = ["src", "index.html", "src-tauri/src", "src-tauri/Cargo.toml", "src-tauri/tauri.conf.json"]
-READY_TEXT = "今すぐ確認"
+# どのタブでも出ている文字。
+READY_TEXT = "Backlog 非公式"
 KEYCHAIN_SERVICE = "io.github.h-ymt.backbell"
 
 RUN_ID = os.environ.get("VERIFY_RUN_ID", "default")
@@ -153,7 +154,7 @@ def cmd_launch(_: argparse.Namespace) -> None:
         20,
         "画面の中身が表示されない",
     )
-    # 起動直後の確認が終わると入力欄が保存値で上書きされる。それより前に操作させない。
+    # 起動直後の確認が終わる前は状態の表示が変わるので、操作させない。
     wait_until(
         lambda: "APIキーが設定されていません" in ax("tree", str(app.pid), check=False).stdout,
         10,

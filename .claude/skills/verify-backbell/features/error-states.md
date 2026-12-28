@@ -5,10 +5,10 @@
 ## Sub-features
 
 - `error-missing-key`: API キーが未設定。
-- `error-auth`: 401 または 403。
+- `error-auth`: 401 または 403。お知らせの画面に「設定を開く」が出る。
 - `error-rate-limit`: 429。
 - `error-network`: 接続が切れた。
-- `error-recover`: 原因がなくなると、次の確認で「稼働中」に戻る。
+- `error-recover`: 原因がなくなると、次の確認で「稼働中」に戻る。一時停止中は「一時停止中」のまま。
 
 ## How to get to it (user POV)
 
@@ -39,10 +39,22 @@ control-backbell wait-text "ネットワークエラー"
 control-backbell capture error-states/network
 control-backbell mock ok && control-backbell click "今すぐ確認"
 control-backbell wait-text "稼働中"
+control-backbell capture error-states/recover
 ```
 
-合格の条件: 各段階で `doctor` が通り、`control-backbell tray` の状態の行が画面と一致し、どの証拠にも `verify-dummy-key-not-real` が出ない。
+合格の条件: 各段階で `doctor` が通り、`control-backbell tray` の状態の行が次の表のとおりで、どの証拠にも `verify-dummy-key-not-real` が出ない。
+
+| 原因 | サイドバー | メニューバーの状態の行 |
+|---|---|---|
+| キー未設定 | 未設定 | APIキー未設定 |
+| 401 / 403 | エラー | 認証エラー |
+| 429 | エラー | レート制限 |
+| 接続が切れた | エラー | ネットワークエラー |
+| 復旧 | 稼働中 | 稼働中 |
+
+一覧に未読が残っていると、状態の行の後ろに「（未読 2 件）」が付く。
 
 ## Gotchas
 
-- サイドバーの表示はどのエラーでも「エラー」になる。原因は画面上部のメッセージで見分ける。
+- サイドバーの表示は、キー未設定のほかはどのエラーでも「エラー」になる。原因は画面上部のメッセージで見分ける。
+- `mock` で 403 は作れない。未検証と報告する。

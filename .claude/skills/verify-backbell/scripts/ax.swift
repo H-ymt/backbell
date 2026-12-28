@@ -178,7 +178,7 @@ switch (args[1], args.count) {
 case ("tree", 3):
     for window in windows(app) { dump(window) }
 case ("press", 4):
-    press(find(app, [kAXButtonRole, kAXCheckBoxRole], args[3]))
+    press(find(app, [kAXButtonRole, kAXCheckBoxRole, kAXRadioButtonRole,kAXPopUpButtonRole, kAXMenuItemRole], args[3]))
 case ("fill", 5):
     let field = find(app, [kAXTextFieldRole, kAXIncrementorRole], args[3])
     AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
