@@ -30,3 +30,4 @@ state.json
 
 # Verification scratch (evidence lives outside the repo)
 /tmp/backbell-verify-*
+*.tsuzuri/
