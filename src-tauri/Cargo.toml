@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Backlog OS notification tray PoC"
 authors = ["yamato-handai-dev"]
 edition = "2021"
+rust-version = "1.97"
 
 [lib]
 name = "backlog_os_notify_lib"
