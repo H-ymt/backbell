@@ -20,7 +20,8 @@ VARIABLES
 
 vars == <<persisted, pc, dedup, pending, shown, baseline>>
 
-EmptyDedup == [known_ids |-> {}, baseline_done |-> FALSE]
+(* DedupState の seen_ids: Option<BTreeSet<u64>>。recorded が FALSE なら None を表す。 *)
+EmptyDedup == [seen_ids |-> {}, recorded |-> FALSE]
 
 Init ==
   /\ persisted = EmptyDedup
@@ -56,12 +57,12 @@ CopyDedup(c) ==
    未読一覧は Ids の任意の部分集合とする。 *)
 FetchOk(c, unread) ==
   /\ pc[c] = "fetch"
-  /\ LET known == dedup[c].known_ids
-         new == IF ~dedup[c].baseline_done
+  /\ LET seen == dedup[c].seen_ids
+         new == IF ~dedup[c].recorded
                   THEN IF Fault = "baselineCheckRemoved" THEN unread ELSE {}
-                  ELSE IF Fault = "knownCheckRemoved" THEN unread ELSE unread \ known
+                  ELSE IF Fault = "knownCheckRemoved" THEN unread ELSE unread \ seen
      IN /\ dedup' = [dedup EXCEPT ![c] =
-                       [known_ids |-> known \cup unread, baseline_done |-> TRUE]]
+                       [seen_ids |-> seen \cup unread, recorded |-> TRUE]]
         /\ pending' = [pending EXCEPT ![c] = new]
         /\ pc' = [pc EXCEPT ![c] =
                     IF Fault = "showBeforeStore" /\ new /= {} THEN "show" ELSE "store"]
@@ -77,7 +78,7 @@ FetchErr(c) ==
 Store(c) ==
   /\ pc[c] = "store"
   /\ persisted' = dedup[c]
-  /\ baseline' = IF persisted.baseline_done THEN baseline ELSE dedup[c].known_ids
+  /\ baseline' = IF persisted.recorded THEN baseline ELSE dedup[c].seen_ids
   /\ IF pending[c] = {}
        THEN Finish(c)
        ELSE /\ pc' = [pc EXCEPT ![c] = "show"]
@@ -104,8 +105,8 @@ Show(c, id) ==
    スペースが同じなら persisted.dedup に触れない。スペースの切り替えは対象外とする。 *)
 SaveSettings ==
   /\ \A c \in Cycles: pc[c] = "idle"
-  /\ persisted' = IF Fault = "saveClearsKnownIds"
-                    THEN [persisted EXCEPT !.known_ids = {}]
+  /\ persisted' = IF Fault = "saveClearsSeenIds"
+                    THEN [persisted EXCEPT !.seen_ids = {}]
                     ELSE persisted
   /\ UNCHANGED <<pc, dedup, pending, shown, baseline>>
 

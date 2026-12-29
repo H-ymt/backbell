@@ -44,6 +44,23 @@ WITH_NEW = [
 ]
 
 
+def many(newest_id: int) -> list[dict]:
+    """newest_id から 1000 までを新しい順に返す。未読は 1000、1001、1080、1081、1100 以降。"""
+    return [
+        {
+            "id": id_,
+            "alreadyRead": id_ not in (1000, 1001, 1080, 1081) and id_ < 1100,
+            "reason": 2,
+            "issue": {"issueKey": f"MANY-{id_}", "summary": f"お知らせ {id_}"},
+            "created": "2026-01-01T00:00:00Z",
+        }
+        for id_ in range(newest_id, 999, -1)
+    ]
+
+
+MANY = {"many": many(1100), "many-new": many(1101)}
+
+
 class Handler(BaseHTTPRequestHandler):
     poll_count = 0
     mode = "ok"
@@ -82,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
             self.log_message("%s", f"dropped GET {self.path}")
             self.close_connection = True
             return
-        if Handler.mode != "ok":
+        if Handler.mode != "ok" and Handler.mode not in MANY:
             self._send(int(Handler.mode), {"errors": [{"message": f"mock {Handler.mode}"}]})
             return
         if not api_key:
@@ -93,8 +110,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/v2/notifications":
             Handler.poll_count += 1
-            payload = BASELINE if Handler.poll_count == 1 else WITH_NEW
-            self._send(200, payload)
+            payload = MANY.get(Handler.mode) or (BASELINE if Handler.poll_count == 1 else WITH_NEW)
+            count = int((query.get("count") or ["20"])[0])
+            self._send(200, payload[:count])
             return
         self._send(404, {"errors": [{"message": "not found"}]})
 

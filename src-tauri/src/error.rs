@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn sanitizes_query_strings_in_network_errors() {
-        let raw = "error sending request for url (https://example.backlog.jp/api/v2/notifications?apiKey=secret-value&count=20)";
+        let raw = "error sending request for url (https://example.backlog.jp/api/v2/notifications?apiKey=secret-value&count=100)";
         let sanitized = sanitize_network_message(raw);
         assert!(!sanitized.contains("secret-value"));
         assert!(sanitized.contains("[redacted]"));

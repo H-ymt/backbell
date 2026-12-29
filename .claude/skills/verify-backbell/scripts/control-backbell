@@ -96,6 +96,29 @@ def cmd_build(_: argparse.Namespace) -> None:
     )
 
 
+def start_app(state: dict) -> None:
+    with (SCRATCH / "app.log").open("a") as log:
+        app = subprocess.Popen(
+            [str(BINARY)],
+            env={
+                **os.environ,
+                "BACKLOG_NOTIFY_DATA_DIR": str(DATA_DIR),
+                "BACKLOG_NOTIFY_API_BASE": f"http://127.0.0.1:{state['mockPort']}",
+            },
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    state["appPid"] = app.pid
+    STATE_FILE.write_text(json.dumps(state))
+
+
+def stop(state: dict, key: str) -> None:
+    if owned(state, key):
+        os.kill(state[key], signal.SIGTERM)
+        wait_until(lambda: not owned(state, key), 5, f"{key} が終了しない")
+
+
 def cmd_launch(_: argparse.Namespace) -> None:
     if SCRATCH.exists():
         raise SystemExit(f"{SCRATCH} が残っている。cleanup するか、別の VERIFY_RUN_ID を使う")
@@ -134,34 +157,33 @@ def cmd_launch(_: argparse.Namespace) -> None:
 
     wait_until(mock_ready, 10, "モックが起動しない")
 
-    with (SCRATCH / "app.log").open("w") as log:
-        app = subprocess.Popen(
-            [str(BINARY)],
-            env={
-                **os.environ,
-                "BACKLOG_NOTIFY_DATA_DIR": str(DATA_DIR),
-                "BACKLOG_NOTIFY_API_BASE": f"http://127.0.0.1:{state['mockPort']}",
-            },
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-        )
-    state["appPid"] = app.pid
-    STATE_FILE.write_text(json.dumps(state))
+    start_app(state)
 
     wait_until(
-        lambda: READY_TEXT in ax("tree", str(app.pid), check=False).stdout,
+        lambda: READY_TEXT in ax("tree", str(state["appPid"]), check=False).stdout,
         20,
         "画面の中身が表示されない",
     )
     # 起動直後の確認が終わる前は状態の表示が変わるので、操作させない。
     wait_until(
-        lambda: "APIキーが設定されていません" in ax("tree", str(app.pid), check=False).stdout,
+        lambda: "APIキーが設定されていません" in ax("tree", str(state["appPid"]), check=False).stdout,
         10,
         "起動直後の確認が終わらない",
     )
     time.sleep(0.5)
     print(json.dumps({"ready": True, "evidence": str(evidence)}, ensure_ascii=False))
+
+
+def cmd_restart(_: argparse.Namespace) -> None:
+    """データとモックを残してアプリだけ起動し直す。設定済みならウィンドウは出ないので、トレイを待つ。"""
+    state = load_state()
+    stop(state, "appPid")
+    start_app(state)
+    wait_until(
+        lambda: "お知らせを開く" in ax("tray-tree", str(state["appPid"]), check=False).stdout,
+        20,
+        "メニューバーの項目が表示されない",
+    )
 
 
 def cmd_doctor(_: argparse.Namespace) -> None:
@@ -232,9 +254,7 @@ def cmd_cleanup(_: argparse.Namespace) -> None:
         return
     state = load_state() if STATE_FILE.exists() else {}
     for key in ("appPid", "mockPid"):
-        if owned(state, key):
-            os.kill(state[key], signal.SIGTERM)
-            wait_until(lambda: not owned(state, key), 5, f"{key} が終了しない")
+        stop(state, key)
     # アプリはデータディレクトリごとにキーチェーンの項目を作る。この検証の項目だけ消す。
     keychain = subprocess.run(
         ["security", "delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", str(DATA_DIR)],
@@ -256,13 +276,14 @@ def main() -> None:
 
     command("build", cmd_build)
     command("launch", cmd_launch)
+    command("restart", cmd_restart)
     command("doctor", cmd_doctor)
     command("click", cmd_click, ("name", {}))
     command("fill", cmd_fill, ("name", {}), ("value", {}))
     command("close", cmd_close)
     command("tray", cmd_tray, ("item", {"nargs": "?"}))
     command("wait-text", cmd_wait_text, ("text", {}), ("--timeout", {"type": float, "default": 8}))
-    command("mock", cmd_mock, ("mode", {"choices": ["ok", "401", "429", "drop"]}))
+    command("mock", cmd_mock, ("mode", {"choices": ["ok", "many", "many-new", "401", "429", "drop"]}))
     command("capture", cmd_capture, ("name", {}))
     command("cleanup", cmd_cleanup)
     args = parser.parse_args()

@@ -171,7 +171,7 @@ impl BacklogClient {
         let response = self
             .http
             .get(url)
-            .query(&[("apiKey", api_key), ("count", "20")])
+            .query(&[("apiKey", api_key), ("count", "100")])
             .send()
             .await?;
         let status = response.status();

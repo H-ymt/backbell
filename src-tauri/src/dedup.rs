@@ -4,8 +4,10 @@ use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DedupState {
-    pub known_ids: BTreeSet<u64>,
-    pub baseline_done: bool,
+    /// これまでに未読として受け取った id。`None` なら次の確認では記録だけして通知しない。
+    /// 旧版の `known_ids` は最新 20 件の未読しか含まず、21 件目以降の古い未読を
+    /// 新着と区別できないので、引き継がずに `None` として読む。
+    pub seen_ids: Option<BTreeSet<u64>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,20 +18,17 @@ pub struct DedupResult {
 
 impl DedupState {
     pub fn apply(&mut self, unread: &[Notification]) -> DedupResult {
-        if !self.baseline_done {
-            for item in unread {
-                self.known_ids.insert(item.id);
-            }
-            self.baseline_done = true;
+        let Some(seen_ids) = &mut self.seen_ids else {
+            self.seen_ids = Some(unread.iter().map(|item| item.id).collect());
             return DedupResult {
                 baseline_recorded: true,
                 new_notifications: Vec::new(),
             };
-        }
+        };
 
         let mut new_notifications = Vec::new();
         for item in unread {
-            if self.known_ids.insert(item.id) {
+            if seen_ids.insert(item.id) {
                 new_notifications.push(item.clone());
             }
         }
@@ -63,9 +62,6 @@ mod tests {
         let result = state.apply(&[note(1), note(2)]);
         assert!(result.baseline_recorded);
         assert!(result.new_notifications.is_empty());
-        assert!(state.known_ids.contains(&1));
-        assert!(state.known_ids.contains(&2));
-        assert!(state.baseline_done);
     }
 
     #[test]
@@ -84,10 +80,8 @@ mod tests {
 
     #[test]
     fn duplicate_ids_in_one_payload_are_emitted_once() {
-        let mut state = DedupState {
-            baseline_done: true,
-            known_ids: BTreeSet::new(),
-        };
+        let mut state = DedupState::default();
+        state.apply(&[]);
         let result = state.apply(&[note(9), note(9)]);
         assert_eq!(result.new_notifications.len(), 1);
     }

@@ -33,6 +33,24 @@ control-backbell click "今すぐ確認"
 control-backbell wait-text "新着なし（未読 2 件）"
 ```
 
+100 件までの未読と再起動後の記録を確かめるときは、続けて次を行う。
+
+```bash
+control-backbell mock many
+control-backbell click "今すぐ確認"
+control-backbell wait-text "新着 4 件を検知しました"
+control-backbell capture unread-list/many
+control-backbell restart
+control-backbell tray "お知らせを開く"
+control-backbell wait-text "新着なし（未読 4 件）"
+control-backbell mock many-new
+control-backbell click "今すぐ確認"
+control-backbell wait-text "新着 1 件を検知しました"
+control-backbell capture unread-list/many-new
+```
+
+`many` は 101 件を持ち、最新 100 件にある未読は `MANY-1100`、`1081`、`1080`、`1001` の 4 件。101 件目の `MANY-1000` は出ない。`many-new` は `MANY-1101` が増え、`MANY-1001` が 101 件目に下がって消える。
+
 合格の条件:
 
 - 行に課題キー、理由（「担当者に設定」など）、件名、送信者と本文、時刻が出る。
@@ -44,5 +62,5 @@ control-backbell wait-text "新着なし（未読 2 件）"
 - モックは 2 回目の取得から `PROJ-3` を返す。間隔どおりの自動取得が先に走ると、「今すぐ確認」の結果は「新着なし」になる。
 - 行を選ぶと、利用者のブラウザが `example.backlog.jp` を実際に開く。`list-open` は利用者の了解を得てから `control-backbell click "PROJ-3"` で試す。
 - 未読があると、サイドバーのボタン名は「お知らせ 2」のように件数が付く。`click "お知らせ"` は部分一致で通る。
-- モックで作れないのは、キーを設定した状態の空の一覧、相対表記の時刻、まとめ通知、`#comment-<id>` 付きの URL。未検証と報告する。
+- モックで作れないのは、キーを設定した状態の空の一覧、相対表記の時刻、`#comment-<id>` 付きの URL。未検証と報告する。
 - OS 通知の表示は、このハーネスでは確かめられない。通知センターを目で見ていなければ未検証と報告する。

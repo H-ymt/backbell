@@ -1,10 +1,10 @@
 use backbell_lib::testing::{
-    issue_url, notification_target_url, parse_notifications, poll_once, unread_only, BacklogClient,
-    DedupState, Settings,
+    issue_url, load_persisted_state, notification_target_url, parse_notifications, poll_once,
+    unread_only, BacklogClient, DedupState, Settings,
 };
 use serde_json::json;
-use wiremock::matchers::{method, path, query_param};
-use wiremock::{Mock, MockServer, ResponseTemplate};
+use wiremock::matchers::{method, path};
+use wiremock::{Mock, MockServer, Request, ResponseTemplate};
 
 fn settings_for(host: &str) -> Settings {
     Settings {
@@ -35,7 +35,6 @@ async fn polling_detects_only_new_notifications_and_builds_urls() {
 
     Mock::given(method("GET"))
         .and(path("/api/v2/notifications"))
-        .and(query_param("count", "20"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!([
             notification(10, false, Some("PROJ-1")),
             notification(11, true, Some("PROJ-2"))
@@ -46,7 +45,6 @@ async fn polling_detects_only_new_notifications_and_builds_urls() {
 
     Mock::given(method("GET"))
         .and(path("/api/v2/notifications"))
-        .and(query_param("count", "20"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!([
             notification(12, false, Some("PROJ-3")),
             notification(10, false, Some("PROJ-1")),
@@ -58,7 +56,6 @@ async fn polling_detects_only_new_notifications_and_builds_urls() {
 
     Mock::given(method("GET"))
         .and(path("/api/v2/notifications"))
-        .and(query_param("count", "20"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!([
             notification(12, false, Some("PROJ-3")),
             notification(10, false, Some("PROJ-1"))
@@ -86,6 +83,77 @@ async fn polling_detects_only_new_notifications_and_builds_urls() {
     let third = poll_once(&client, &settings, &mut dedup).await.unwrap();
     assert!(third.new_notifications.is_empty());
     assert_eq!(issue_url(host, "PROJ-3").unwrap(), url);
+}
+
+/// 新しい順に並べたお知らせを、Backlog と同じように `count` 件（省略時 20、上限 100）まで返す。
+async fn serve_notifications(newest_first: Vec<serde_json::Value>) -> MockServer {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v2/notifications"))
+        .respond_with(move |request: &Request| {
+            let count = request
+                .url
+                .query_pairs()
+                .find(|(name, _)| name == "count")
+                .map_or(20, |(_, value)| value.parse::<usize>().unwrap());
+            assert!(count <= 100);
+            let page: Vec<_> = newest_first.iter().take(count).collect();
+            ResponseTemplate::new(200).set_body_json(page)
+        })
+        .mount(&server)
+        .await;
+    server
+}
+
+/// `newest` から 1 までのお知らせのうち、`unread` だけを未読にする。
+fn notifications_down_from(newest: u64, unread: &[u64]) -> Vec<serde_json::Value> {
+    (1..=newest)
+        .rev()
+        .map(|id| notification(id, !unread.contains(&id), Some("PROJ-1")))
+        .collect()
+}
+
+fn ids(notifications: &[backbell_lib::testing::Notification]) -> Vec<u64> {
+    notifications.iter().map(|item| item.id).collect()
+}
+
+#[tokio::test]
+async fn unread_within_latest_100_are_all_listed() {
+    let server = serve_notifications(notifications_down_from(100, &[100, 80, 1])).await;
+    let client = BacklogClient::new(Some(server.uri())).unwrap();
+
+    let outcome = poll_once(
+        &client,
+        &settings_for("example.backlog.jp"),
+        &mut DedupState::default(),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(ids(&outcome.unread), vec![100, 80, 1]);
+}
+
+#[tokio::test]
+async fn old_unread_are_not_notified_after_upgrading_from_20_item_version() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("state.json"),
+        r#"{"dedup":{"known_ids":[100],"baseline_done":true},"paused":true,"pausedUntil":null}"#,
+    )
+    .unwrap();
+    let mut state = load_persisted_state(dir.path());
+    assert!(state.paused);
+    let settings = settings_for("example.backlog.jp");
+
+    let server = serve_notifications(notifications_down_from(100, &[100, 80, 1])).await;
+    let client = BacklogClient::new(Some(server.uri())).unwrap();
+    let upgraded = poll_once(&client, &settings, &mut state.dedup).await.unwrap();
+    assert_eq!(ids(&upgraded.new_notifications), Vec::<u64>::new());
+
+    let server = serve_notifications(notifications_down_from(101, &[101, 100, 80])).await;
+    let client = BacklogClient::new(Some(server.uri())).unwrap();
+    let next = poll_once(&client, &settings, &mut state.dedup).await.unwrap();
+    assert_eq!(ids(&next.new_notifications), vec![101]);
 }
 
 #[tokio::test]
