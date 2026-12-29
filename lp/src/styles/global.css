@@ -1,7 +1,6 @@
 /* 色はアプリ本体（src/styles.css）と動画（scene.html）に合わせる */
 :root {
   color-scheme: light;
-  --mint: #4fd1a1;
   --mint-pale: #93e6c8;
   --mint-wash: #e8f7f1;
   --green: #0b7551;
@@ -11,20 +10,23 @@
   --yellow: #ffd84d;
   --grey-sky: #dfe5ed;
   --section: clamp(88px, 11vw, 160px);
+  --below-heading: clamp(24px, 2.8vw, 36px);
   --panel: clamp(26px, 2.6vw, 36px);
+  --floating: 0 0 0 .5px rgb(8 60 42 / .14), 0 2px 6px rgb(8 60 42 / .08), 0 12px 28px rgb(8 60 42 / .16);
   /* 読み込む太さは 400 と 700 だけ */
   font-family: "Gen Interface JP", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: #fff; color: var(--ink); font-size: 16px; line-height: 1.8; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: #fff; color: var(--ink); font-size: 16px; line-height: 1.6; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, ul, ol { margin: 0; }
 p, li, dt, dd, summary { word-break: auto-phrase; text-wrap: pretty; }
 ul, ol { padding: 0; list-style: none; }
 img, video { display: block; max-width: 100%; height: auto; }
 a { color: var(--green); text-underline-offset: .2em; }
 code { font: inherit; font-weight: 700; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+/* 角丸は、もともと丸みのある部品では部品側の値を使う */
+:where(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
 
 .wrap { width: min(100% - 40px, 1080px); margin-inline: auto; }
 
@@ -37,9 +39,16 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .actions { display: flex; justify-content: center; }
 .button { padding: 15px 30px; border-radius: 999px; background: var(--green); color: #fff; font-weight: 700; line-height: 1.5; text-decoration: none; transition: background-color .15s, scale .15s; }
 .button:active { scale: .97; }
-.button:focus-visible { border-radius: 999px; }
 @media (hover: hover) { .button:hover { background: var(--green-deep); } }
 .requirements { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; margin-top: 14px; font-size: 13px; color: var(--ink-soft); }
+
+/* Mac の通知。3 段目と 5 段目で使う */
+.banner { display: flex; align-items: center; gap: 9px; min-height: 84px; padding: 8px 12px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 .5px rgb(8 60 42 / .1), 0 2px 6px rgb(8 60 42 / .1), 0 12px 28px rgb(8 60 42 / .16); }
+.banner svg { flex: none; width: 38px; height: 38px; }
+.banner div { flex: 1; min-width: 0; }
+.banner .title { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+.banner .title span { flex: none; font-size: 11px; color: #5b6e66; }
+.banner strong { font-size: 13px; font-feature-settings: "palt"; }
 
 /* 1. ファーストビュー。白い空の下、丘に立つ Mac の画面の後ろからおばけがのぞく */
 .hero { padding-top: clamp(40px, 5vw, 64px); }
@@ -56,7 +65,6 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .screen video { width: 100%; border-radius: clamp(12px, 1.6vw, 22px); }
 .peek { position: absolute; left: 20%; bottom: calc(100% - 2px); width: clamp(76px, 10vw, 124px); height: auto; overflow: hidden; }
 .playback { position: absolute; right: 24px; bottom: 24px; width: 44px; height: 44px; padding: 12px; border: 0; border-radius: 50%; background: var(--green); color: #fff; cursor: pointer; }
-.playback:focus-visible { border-radius: 50%; }
 .playback svg { display: block; width: 20px; height: 20px; fill: currentColor; }
 .playback[data-paused] .pause, .playback:not([data-paused]) .play { display: none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -66,7 +74,7 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 
 /* 2. 悩み。動画の前半と同じ灰色の地で、4 つの悩みが通知になって自分宛ての 1 枚を埋もれさせる */
 .worry { padding-block: var(--section) 0; }
-.pile { display: grid; justify-items: center; margin-top: clamp(36px, 4.4vw, 56px); padding: clamp(24px, 5vw, 64px) clamp(16px, 4vw, 56px) clamp(28px, 4vw, 48px); border-radius: var(--panel); background: var(--grey-sky); }
+.pile { display: grid; justify-items: center; margin-top: var(--below-heading); padding: clamp(24px, 5vw, 64px) clamp(16px, 4vw, 56px) clamp(28px, 4vw, 48px); border-radius: var(--panel); background: var(--grey-sky); }
 .worries { position: relative; z-index: 1; display: grid; gap: 14px 20px; width: 100%; max-width: 900px; }
 .worries li { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 22px; background: #fff; box-shadow: 0 1px 3px rgb(40 54 78 / .1), 0 10px 24px rgb(40 54 78 / .12); }
 .worries li:nth-child(1) { rotate: -1.2deg; }
@@ -75,120 +83,37 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .worries li:nth-child(4) { rotate: -1.1deg; }
 .worries svg { flex: none; width: 48px; height: 48px; }
 .worries div { min-width: 0; }
-.worries p { font-size: 14px; line-height: 1.7; color: #4c5666; }
+.worries p { font-size: 14px; color: #4c5666; }
 .buried { width: min(86%, 380px); margin-top: -26px; rotate: -3deg; }
+@media (min-width: 720px) { .worries { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* 3. 実際の画面と、邪魔しない工夫 */
+/* 3. 気づいて、開いて、邪魔しない */
 .daily { padding-block: var(--section); }
-.features { display: grid; gap: 44px 24px; margin-top: clamp(36px, 4.4vw, 56px); }
+.features { display: grid; gap: 44px 24px; margin-top: var(--below-heading); }
 .feature h3 { margin: 22px 0 4px; word-break: auto-phrase; text-wrap: balance; }
 .feature > p { font-size: 15px; color: var(--ink-soft); }
-/* 補足なので、機能の見出しより小さい文字で並べる */
-.extras { display: grid; gap: 20px 24px; margin: 64px 0 0; font-size: 14px; line-height: 1.7; }
-.extras dt { font-weight: 700; }
-.extras dd { margin: 0; color: var(--ink-soft); }
 
-/* 開閉する行。よくある質問で使う */
-details { border-radius: 24px; background: var(--mint-wash); }
-details > :not(summary) { padding: 0 28px 24px; font-size: 15px; color: var(--ink-soft); }
-summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 17px 28px; border-radius: 24px; font-weight: 700; line-height: 1.6; list-style: none; cursor: pointer; }
-summary:focus-visible { border-radius: 24px; }
-summary::-webkit-details-marker { display: none; }
-summary::after { content: ""; flex: none; width: 9px; height: 9px; border: solid var(--green); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
-details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
-@media (hover: hover) { summary:hover { color: var(--green); } }
-@media (prefers-reduced-motion: no-preference) { summary::after { transition: transform .2s; } }
-
-/* 4. データの扱いと安全性。自分宛ての 1 枚と同じ緑の、丸い 1 枚の面 */
-.trust { margin-inline: clamp(8px, 1.6vw, 24px); padding-block: clamp(64px, 8vw, 112px); border-radius: clamp(32px, 4.6vw, 64px); background: var(--green); color: #fff; }
-.trust a { color: inherit; }
-.trust :focus-visible, footer :focus-visible { outline-color: var(--yellow); }
-/* Mac と Backlog の間を行き来するもの。狭い画面でも両者を左右に置き、矢印の向きと合わせる */
-.exchange { display: grid; grid-template: "mac backlog" "lanes lanes" / 1fr 1fr; gap: 24px 12px; align-items: center; max-width: 880px; margin: clamp(36px, 4.4vw, 56px) auto 0; padding: clamp(24px, 4vw, 48px); border-radius: var(--panel); background: var(--green-deep); }
-.party { display: grid; justify-items: center; gap: 10px; text-align: center; line-height: 1.5; }
-.party:first-child { grid-area: mac; }
-.party:last-child { grid-area: backlog; }
-.party svg { width: clamp(80px, 8vw, 100px); aspect-ratio: 1; height: auto; }
-.lanes { --head: 28px; grid-area: lanes; display: grid; gap: 12px; }
-.lanes li { padding: 14px 16px; color: var(--ink); font-size: 15px; line-height: 1.6; text-align: center; }
-.lanes strong { display: block; font-size: 18px; }
-.lanes .read { padding-left: calc(var(--head) + 8px); border-radius: 0 14px 14px 0; background: #fff; clip-path: polygon(0 50%, var(--head) 0, 100% 0, 100% 100%, var(--head) 100%); }
-.lanes .write { padding-right: calc(var(--head) + 8px); border-radius: 14px 0 0 14px; background: var(--yellow); clip-path: polygon(0 0, calc(100% - var(--head)) 0, 100% 50%, calc(100% - var(--head)) 100%, 0 100%); }
-.grounds { display: grid; gap: 40px; max-width: 880px; margin: clamp(40px, 4.4vw, 56px) auto 0; }
-.grounds svg { display: block; width: 32px; height: 32px; margin-bottom: 14px; fill: none; stroke: var(--mint-pale); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.grounds h3 { margin-bottom: 6px; }
-.grounds p { font-size: 15px; }
-.candor { max-width: 880px; margin: 48px auto 0; font-size: 13px; }
-
-/* 5. 始め方。文言は実アプリの設定画面に合わせる */
-.start { padding-block: var(--section); }
-.start ol { display: grid; gap: 44px 24px; margin-top: clamp(36px, 4.4vw, 56px); counter-reset: step; }
-.start li { counter-increment: step; }
-.start h3 { display: flex; align-items: center; gap: 10px; margin: 22px 0 8px; }
-.start h3::before { content: counter(step); flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--yellow); font-size: 16px; line-height: 1; }
-.start li > p { font-size: 15px; color: var(--ink-soft); }
-.start li > p + p { margin-top: 8px; }
-.shot { display: grid; align-content: center; gap: 12px; height: 248px; padding: 20px; border-radius: var(--panel); background: var(--mint-wash); font-size: 12px; line-height: 1.5; }
-.pane { padding: 4px 14px; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgb(8 60 42 / .1), 0 8px 20px rgb(8 60 42 / .08); }
-.pane .title { padding-top: 10px; font-weight: 700; }
-.row { display: flex; align-items: center; gap: 8px; min-height: 50px; }
-.row + .row { border-top: 1px solid #e4ede9; }
-.row svg { flex: none; width: 28px; height: 28px; }
-.row > :last-child { flex: none; margin-left: auto; }
-.field { padding: 5px 10px; border-radius: 7px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); }
-.press { padding: 5px 12px; border-radius: 8px; background: #efeff1; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); color: #1f2023; }
-.ok { color: #0f7a54; }
-
-/* 6. よくある質問 */
-.faq .wrap { max-width: 760px; }
-.spaces { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin-top: 20px; font-size: 14px; color: var(--ink-soft); }
-.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.chips li { padding: 3px 13px; border-radius: 999px; background: var(--mint-wash); color: var(--green); font-weight: 700; }
-.questions { display: grid; gap: 10px; margin-top: clamp(32px, 4vw, 48px); }
-
-/* 7. 最後の導線。おばけが立つ丘の手前が、そのままフッターになる */
-.closing { position: relative; overflow: hidden; padding-top: var(--section); }
-.closing .actions { margin-top: 32px; }
-.closing .scene { margin-top: 28px; padding-top: clamp(72px, 9vw, 120px); }
-.carrier { position: relative; display: block; width: min(100% - 40px, 440px); margin-inline: auto; }
-.near { position: absolute; left: 0; bottom: -1px; width: 100%; height: clamp(50px, 7vw, 104px); fill: var(--green); }
-
-footer { padding-block: 20px 44px; background: var(--green); color: #fff; font-size: 14px; }
-footer .wrap { display: grid; justify-items: center; gap: 12px; text-align: center; }
-footer a { color: inherit; }
-footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
-.notice { font-size: 13px; }
-
-/* 3 段目の絵。面は絵だけに付け、実アプリの部品を浮かべる */
+/* 機能の絵。面は絵だけに付け、実アプリの部品を浮かべる */
 .figure { --scale: 1; container-type: inline-size; position: relative; overflow: hidden; height: 270px; margin: 0; border-radius: var(--panel); background: var(--mint-wash); font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .art { zoom: var(--scale); position: absolute; inset: 0 calc(28px / var(--scale)); display: flex; flex-direction: column; justify-content: center; max-width: 360px; margin-inline: auto; }
 .art p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-
-/* Mac の通知 */
-.banner { display: flex; align-items: center; gap: 9px; min-height: 84px; padding: 8px 12px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 .5px rgb(8 60 42 / .1), 0 2px 6px rgb(8 60 42 / .1), 0 12px 28px rgb(8 60 42 / .16); line-height: 1.5; }
-.banner svg { flex: none; width: 38px; height: 38px; }
-.banner div { flex: 1; min-width: 0; }
-.banner .title { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
-.banner .title span { flex: none; font-size: 11px; color: #5b6e66; }
-.banner strong { font-size: 13px; font-feature-settings: "palt"; }
-
-/* 実アプリの画面。続きがあると分かるよう、下端を面で切る */
-.real-menu { width: 280px; margin: 28px auto 0; border-radius: 14px; box-shadow: 0 0 0 .5px rgb(8 60 42 / .14), 0 12px 28px rgb(8 60 42 / .16); }
-.inbox { margin: 44px 0 0; }
-.inbox-frame { overflow: hidden; aspect-ratio: 4 / 5; padding: 28px 0 0 28px; border-radius: var(--panel); background: var(--mint-wash); }
-/* 狭い画面では縮めず、右端も切って文字を読める大きさに保つ */
-.inbox-frame img { width: max(640px, 100%); max-width: none; filter: drop-shadow(0 12px 28px rgb(8 60 42 / .16)); }
-.inbox figcaption { margin-top: 14px; font-size: 15px; color: var(--ink-soft); }
+@media (min-width: 720px) { .feature:first-child .figure { --scale: 1.2; height: 340px; } }
+@media (min-width: 1080px) {
+  .features { grid-template-columns: repeat(3, 1fr); }
+  .feature:first-child { grid-column: 1 / -1; }
+  .feature:first-child .figure { --scale: 1.65; height: 480px; }
+  .feature:not(:first-child) .figure { height: 350px; }
+}
 
 /* メニューバーと、アイコンの真下に開くメニュー */
 .desk { position: relative; flex: none; width: 240px; }
 .bar { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 10px 0 4px; border-radius: 10px; background: rgb(255 255 255 / .75); }
 .tray, .clock { display: flex; align-items: center; }
+.tray svg, .clock svg { width: 16px; height: 16px; }
 .tray { gap: 4px; height: 24px; padding: 0 8px; border-radius: 7px; background: rgb(12 42 31 / .14); font-weight: 700; }
-.tray svg { width: 16px; height: 16px; fill: currentColor; }
+.tray svg { fill: currentColor; }
 .clock { gap: 8px; }
-.clock svg { width: 16px; height: 16px; }
-.menu { mask-image: linear-gradient(#000 calc(100% - 44px), transparent); max-height: 198px; margin-top: 6px; overflow: hidden; padding: 5px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 .5px rgb(8 60 42 / .14), 0 2px 6px rgb(8 60 42 / .08), 0 12px 28px rgb(8 60 42 / .16); }
+.menu { mask-image: linear-gradient(#000 calc(100% - 44px), transparent); max-height: 198px; margin-top: 6px; overflow: hidden; padding: 5px; border-radius: 12px; background: #fff; box-shadow: var(--floating); }
 .menu p { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 10px; border-radius: 6px; }
 .menu .name { color: #66776f; }
 .menu hr { margin: 3px 10px; border: 0; border-top: 1px solid #dfe7e3; }
@@ -201,9 +126,10 @@ footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24
 /* 通知を押した先の課題。Backlog の画面は真似ず、開いた先が分かる最小限にする */
 .opening { gap: 14px; }
 .opening .banner { position: relative; flex: none; }
+/* 大きさは .banner svg に上書きされるので、ここで戻す */
 .opening .pointer { right: 26px; bottom: -4px; width: 20px; height: 24px; }
 .opened { flex: none; }
-.browser { overflow: hidden; border-radius: 14px; background: #fff; box-shadow: 0 0 0 .5px rgb(8 60 42 / .14), 0 2px 6px rgb(8 60 42 / .08), 0 12px 28px rgb(8 60 42 / .16); }
+.browser { overflow: hidden; border-radius: 14px; background: #fff; box-shadow: var(--floating); }
 .address { padding: 5px 14px; background: #ededee; font-size: 10px; color: #5c5d66; }
 .page { padding: 8px 14px 10px; }
 .page .key { font-size: 11px; font-weight: 700; color: var(--green); }
@@ -224,14 +150,20 @@ footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24
 .resident { gap: 10px; }
 .closed { display: grid; place-items: center; height: 76px; border: 1.5px dashed rgb(8 60 42 / .22); border-radius: 14px; color: var(--ink-soft); }
 
+/* 丘で眠るおばけと、止める長さを選ぶメニュー */
 .nap { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pausing .art { align-items: flex-end; max-width: none; }
 .figure:has(.nap) { height: 320px; }
 /* 狭い絵では、メニューの下におばけの丘を置く */
+@media (max-width: 579.98px) { .figure:has(.nap) { height: 420px; } }
 @media (max-width: 579.98px), (min-width: 1080px) {
-  .figure:has(.nap) { height: 420px; }
   .nap { top: auto; height: 240px; }
   .pausing .art { justify-content: flex-start; padding-top: 24px; }
+}
+@media (min-width: 1080px) {
+  .nap { height: 200px; overflow: visible; }
+  /* メニューと重なるので、左の空いた空へ移す */
+  .nap circle { cx: 66px; cy: -110px; }
 }
 
 /* 動きがないときは、どの絵も最後の場面が見えている */
@@ -248,23 +180,91 @@ footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24
 }
 @keyframes launch { from { opacity: 0; transform: scale(.94); } }
 
-@media (min-width: 720px) {
-  .feature:first-child .figure { --scale: 1.2; height: 340px; }
-  .extras { grid-template-columns: repeat(2, 1fr); }
-  .inbox-frame { aspect-ratio: 1080 / 640; padding: 48px 7.4% 0; }
-  .worries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .exchange { grid-template: "mac lanes backlog" / auto minmax(0, 1fr) auto; gap: clamp(20px, 3vw, 36px); }
-}
-@media (min-width: 960px) {
-  .start ol, .grounds { grid-template-columns: repeat(3, 1fr); }
-}
-@media (min-width: 1080px) {
-  .features { grid-template-columns: repeat(3, 1fr); }
-  .extras { grid-template-columns: repeat(4, 1fr); }
-  .feature:first-child { grid-column: 1 / -1; }
-  .feature:first-child .figure { --scale: 1.65; height: 480px; }
-  .feature:not(:first-child) .figure { height: 350px; }
-  .nap { height: 200px; overflow: visible; }
-  /* メニューと重なるので、左の空いた空へ移す */
-  .nap circle { cx: 66px; cy: -110px; }
-}
+/* 実アプリの画面。続きがあると分かるよう、下端を面で切る */
+.real-menu { width: 280px; margin: 28px auto 0; border-radius: 14px; box-shadow: 0 0 0 .5px rgb(8 60 42 / .14), 0 12px 28px rgb(8 60 42 / .16); }
+.inbox { margin: 44px 0 0; }
+.inbox-frame { overflow: hidden; aspect-ratio: 4 / 5; padding: 28px 0 0 28px; border-radius: var(--panel); background: var(--mint-wash); }
+/* 狭い画面では縮めず、右端も切って文字を読める大きさに保つ */
+.inbox-frame img { width: max(640px, 100%); max-width: none; filter: drop-shadow(0 12px 28px rgb(8 60 42 / .16)); }
+.inbox figcaption { margin-top: 14px; font-size: 15px; color: var(--ink-soft); }
+@media (min-width: 720px) { .inbox-frame { aspect-ratio: 1080 / 640; padding: 48px 7.4% 0; } }
+
+/* 補足なので、機能の見出しより小さい文字で並べる */
+.extras { display: grid; gap: 20px 24px; margin: 64px 0 0; font-size: 14px; }
+.extras dt { font-weight: 700; }
+.extras dd { margin: 0; color: var(--ink-soft); }
+@media (min-width: 720px) { .extras { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1080px) { .extras { grid-template-columns: repeat(4, 1fr); } }
+
+/* 4. データの扱いと安全性。自分宛ての 1 枚と同じ緑の、丸い 1 枚の面 */
+.trust { margin-inline: clamp(8px, 1.6vw, 24px); padding-block: clamp(64px, 8vw, 112px); border-radius: clamp(32px, 4.6vw, 64px); background: var(--green); color: #fff; }
+.trust a { color: inherit; }
+.trust :focus-visible, footer :focus-visible { outline-color: var(--yellow); }
+.exchange, .grounds, .candor { max-width: 880px; margin-inline: auto; }
+/* Mac と Backlog の間を行き来するもの。狭い画面でも両者を左右に置き、矢印の向きと合わせる */
+.exchange { display: grid; grid-template: "mac backlog" "lanes lanes" / 1fr 1fr; gap: 24px 12px; align-items: center; margin-top: var(--below-heading); padding: clamp(24px, 4vw, 48px); border-radius: var(--panel); background: var(--green-deep); }
+.party { display: grid; justify-items: center; gap: 10px; text-align: center; line-height: 1.5; }
+.party:first-child { grid-area: mac; }
+.party:last-child { grid-area: backlog; }
+.party svg { width: clamp(80px, 8vw, 100px); aspect-ratio: 1; height: auto; }
+.lanes { --head: 28px; grid-area: lanes; display: grid; gap: 12px; }
+.lanes li { padding: 14px 16px; color: var(--ink); font-size: 15px; text-align: center; }
+.lanes strong { display: block; font-size: 18px; }
+.lanes .read { padding-left: calc(var(--head) + 8px); border-radius: 0 14px 14px 0; background: #fff; clip-path: polygon(0 50%, var(--head) 0, 100% 0, 100% 100%, var(--head) 100%); }
+.lanes .write { padding-right: calc(var(--head) + 8px); border-radius: 14px 0 0 14px; background: var(--yellow); clip-path: polygon(0 0, calc(100% - var(--head)) 0, 100% 50%, calc(100% - var(--head)) 100%, 0 100%); }
+.grounds { display: grid; gap: 40px; margin-top: clamp(40px, 4.4vw, 56px); }
+.grounds svg { display: block; width: 32px; height: 32px; margin-bottom: 14px; fill: none; stroke: var(--mint-pale); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.grounds h3 { margin-bottom: 6px; }
+.grounds p { font-size: 15px; }
+.candor { margin-top: 48px; font-size: 13px; }
+@media (min-width: 720px) { .exchange { grid-template: "mac lanes backlog" / auto minmax(0, 1fr) auto; gap: clamp(20px, 3vw, 36px); } }
+@media (min-width: 960px) { .grounds { grid-template-columns: repeat(3, 1fr); } }
+
+/* 5. 始め方。文言は実アプリの設定画面に合わせる */
+.start { padding-block: var(--section); }
+.start ol { display: grid; gap: 44px 24px; margin-top: var(--below-heading); counter-reset: step; }
+.start li { counter-increment: step; }
+.start h3 { display: flex; align-items: center; gap: 10px; margin: 22px 0 8px; }
+.start h3::before { content: counter(step); flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--yellow); font-size: 16px; line-height: 1; }
+.start li > p { font-size: 15px; color: var(--ink-soft); }
+.start li > p + p { margin-top: 8px; }
+.shot { display: grid; align-content: center; gap: 12px; height: 248px; padding: 20px; border-radius: var(--panel); background: var(--mint-wash); font-size: 12px; line-height: 1.5; }
+.pane { padding: 4px 14px; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgb(8 60 42 / .1), 0 8px 20px rgb(8 60 42 / .08); }
+.pane .title { padding-top: 10px; font-weight: 700; }
+.row { display: flex; align-items: center; gap: 8px; min-height: 50px; }
+.row + .row { border-top: 1px solid #e4ede9; }
+.row svg { flex: none; width: 28px; height: 28px; }
+.row > :last-child { flex: none; margin-left: auto; }
+.field, .press { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); }
+.field { padding: 5px 10px; border-radius: 7px; }
+.press { padding: 5px 12px; border-radius: 8px; background: #efeff1; color: #1f2023; }
+.ok { color: #0f7a54; }
+@media (min-width: 960px) { .start ol { grid-template-columns: repeat(3, 1fr); } }
+
+/* 6. よくある質問 */
+.faq .wrap { max-width: 760px; }
+.spaces { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin-top: 20px; font-size: 14px; color: var(--ink-soft); }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.chips li { padding: 3px 13px; border-radius: 999px; background: var(--mint-wash); color: var(--green); font-weight: 700; }
+.questions { display: grid; gap: 10px; margin-top: var(--below-heading); }
+details { border-radius: 24px; background: var(--mint-wash); }
+details > :not(summary) { padding: 0 28px 24px; font-size: 15px; color: var(--ink-soft); }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 17px 28px; border-radius: 24px; font-weight: 700; list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 9px; height: 9px; border: solid var(--green); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+@media (hover: hover) { summary:hover { color: var(--green); } }
+@media (prefers-reduced-motion: no-preference) { summary::after { transition: transform .2s; } }
+
+/* 7. 最後の導線。おばけが立つ丘の手前が、そのままフッターになる */
+.closing { position: relative; overflow: hidden; padding-top: var(--section); }
+.closing .actions { margin-top: 32px; }
+.closing .scene { margin-top: 28px; padding-top: clamp(72px, 9vw, 120px); }
+.carrier { position: relative; display: block; width: min(100% - 40px, 440px); margin-inline: auto; }
+.near { position: absolute; left: 0; bottom: -1px; width: 100%; height: clamp(50px, 7vw, 104px); fill: var(--green); }
+
+footer { padding-block: 20px 44px; background: var(--green); color: #fff; font-size: 14px; }
+footer .wrap { display: grid; justify-items: center; gap: 12px; text-align: center; }
+footer a { color: inherit; }
+footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
+.notice { font-size: 13px; }
