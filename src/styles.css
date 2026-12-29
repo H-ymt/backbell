@@ -671,11 +671,8 @@ ul.notifications {
 }
 
 ul.notifications button.item {
+  display: block;
   width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
   text-align: left;
   background: var(--card);
   color: inherit;
@@ -702,9 +699,6 @@ ul.notifications button.item:focus-visible {
   }
 }
 
-.item-copy {
-  min-width: 0;
-}
 .item-title,
 .item-body,
 .item-key {
@@ -723,8 +717,7 @@ ul.notifications button.item:focus-visible {
 }
 
 .item-key {
-  font-weight: 600;
-  color: var(--ink);
+  font-weight: 500;
 }
 
 .item-reason {
@@ -743,9 +736,11 @@ ul.notifications button.item:focus-visible {
   font-size: 0.6875rem;
 }
 
-.item-time {
+.item-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
-  color: var(--muted);
 }
 
 .item-title {
@@ -766,11 +761,6 @@ ul.notifications button.item:focus-visible {
 .item-sender {
   color: var(--ink-soft);
   font-weight: 600;
-}
-
-.open-icon {
-  display: flex;
-  color: var(--muted);
 }
 
 .empty {

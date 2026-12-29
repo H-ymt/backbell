@@ -350,6 +350,24 @@ function formatAbsoluteTime(value: string | null): string | null {
   }).format(date);
 }
 
+function formatShortTime(date: Date): string {
+  const thisYear = date.getFullYear() === new Date().getFullYear();
+  return new Intl.DateTimeFormat("ja-JP", {
+    year: thisYear ? undefined : "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+/** 日付が何回変わったか。経過時間ではなく暦で数える。 */
+function calendarDaysSince(date: Date): number {
+  const today = new Date().setHours(0, 0, 0, 0);
+  const day = new Date(date).setHours(0, 0, 0, 0);
+  return Math.round((today - day) / 86_400_000);
+}
+
 function formatRelativeTime(value: string | null): string | null {
   if (!value) {
     return null;
@@ -360,7 +378,7 @@ function formatRelativeTime(value: string | null): string | null {
   }
   const diffSecs = Math.floor((Date.now() - date.getTime()) / 1000);
   if (diffSecs < 0) {
-    return formatAbsoluteTime(value);
+    return formatShortTime(date);
   }
   if (diffSecs < 60) {
     return "たった今";
@@ -373,14 +391,14 @@ function formatRelativeTime(value: string | null): string | null {
   if (diffHours < 24) {
     return `${diffHours}時間前`;
   }
-  const diffDays = Math.floor(diffHours / 24);
+  const diffDays = calendarDaysSince(date);
   if (diffDays === 1) {
     return "昨日";
   }
   if (diffDays < 7) {
     return `${diffDays}日前`;
   }
-  return formatAbsoluteTime(value);
+  return formatShortTime(date);
 }
 
 function refreshRelativeTimes(): void {
@@ -421,17 +439,17 @@ function renderNotifications(items: NotificationItem[]): void {
     button.setAttribute("data-notification-id", String(item.id));
     button.title = "ブラウザで開く";
     button.innerHTML = `
-      <div class="item-copy">
-        <div class="item-meta">
-          <span class="item-key"></span>
-          <span class="item-reason"></span>
-          <span class="item-opened-badge" hidden>開封済み</span>
+      <div class="item-meta">
+        <span class="item-key"></span>
+        <span class="item-reason"></span>
+        <span class="item-opened-badge" hidden>開封済み</span>
+        <span class="item-end">
           <time class="item-time"></time>
-        </div>
-        <div class="item-title"></div>
-        <div class="item-body"></div>
+          ${icon("arrow-up-right", 16)}
+        </span>
       </div>
-      <span class="open-icon">${icon("arrow-up-right", 16)}</span>
+      <div class="item-title"></div>
+      <div class="item-body"></div>
     `;
     const keyEl = button.querySelector<HTMLElement>(".item-key");
     const reasonEl = button.querySelector<HTMLElement>(".item-reason");
