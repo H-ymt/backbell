@@ -37,7 +37,7 @@ Backbell を紹介する LP の構成と文言です。画像と動画、その�
 - **ラベル**: Backlog 非公式 · 無料・アカウント登録不要
 - **見出し**: Backlog の自分宛てのお知らせだけを、Mac の通知で受け取れます
 - **本文**: ブラウザを閉じていてもメニューバーに常駐し、自分宛ての新着だけを届けるアプリです。
-- **ボタン**: Mac 版をダウンロード
+- **ボタン**: Mac 版をダウンロード（リンク先は `https://github.com/H-ymt/backbell/releases/latest/download/Backbell_universal.dmg`。最新版の dmg が直接落ちる）
 - **対応環境（ボタン直下）**: macOS 14.5 以降 · Apple silicon / Intel 両対応 · 無料で公開
 - **先に伝える 4 つの事実（横並びの短い箇条書き）**:
   - ずっと無料・登録不要
