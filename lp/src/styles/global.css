@@ -86,7 +86,8 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 @media (min-width: 900px) { .worries { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; } }
 
 /* 悩みの絵。緑は Backlog、赤は未読と今の時刻だけに使う */
-.glimpse { --alert: #b84a3a; position: relative; overflow: hidden; height: 212px; background: #f0f3f7; color: #4c5666; font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.glimpse { --alert: #b84a3a; position: relative; overflow: hidden; height: 212px; background: #f0f3f7; color: #4c5666; font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.glimpse p { white-space: nowrap; }
 .sheet { position: absolute; inset: 16px 16px -12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgb(40 54 78 / .05), 0 10px 22px -6px rgb(40 54 78 / .18); }
 .count { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--alert); color: #fff; }
 
@@ -98,13 +99,25 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .agenda .now::after { content: ""; flex: 1; height: 7px; background: radial-gradient(circle at 3.5px, currentColor 3.5px, transparent 4px), linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat; }
 .agenda .unread { align-items: center; padding: 9px 10px; border-radius: 8px; background: var(--green); color: #fff; font-weight: 700; }
 
-/* 何度も開いた画面を、後ろに重ねて見せる */
-.tab { inset: 40px 20px -12px; }
-.tab:nth-child(1) { inset: 16px 40px auto; height: 60px; opacity: .55; }
-.tab:nth-child(2) { inset: 28px 30px auto; height: 60px; opacity: .8; }
-.tab p { text-align: center; }
-.tab .url { margin: 8px 12px 0; border-radius: 6px; background: #f0f3f7; line-height: 18px; }
-.tab svg { display: block; width: 44px; margin: 30px auto 10px; padding: 11px; border-radius: 50%; background: var(--mint-wash); fill: none; stroke: var(--green); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* 開くたびに Backlog のタブが増えたブラウザ */
+.visits { overflow: hidden; }
+.visits svg { flex: none; width: 11px; height: 11px; fill: none; stroke: #6d7888; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tabs { display: flex; align-items: end; height: 33px; padding: 0 6px 0 11px; background: #d8dee7; }
+.tabs::before { content: ""; align-self: center; flex: none; width: 28px; height: 7px; margin-right: 9px; background: radial-gradient(circle at 3.5px, #a9b2c0 3.5px, transparent 4px) 0 0 / 10.5px 7px; }
+.tabs p { position: relative; flex: 1 1 0; display: flex; align-items: center; gap: 4px; overflow: hidden; min-width: 0; height: 26px; padding: 0 6px; font-size: 10px; }
+.tabs p::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 2.5px; background: var(--green); }
+.tabs .other::before { background: #9aa5b5; }
+.tabs p:not(.other, .current)::after { content: ""; position: absolute; left: 0; height: 12px; border-left: 1px solid #b5becb; }
+.tabs span { flex: 1; overflow: hidden; min-width: 0; }
+.tabs p:not(.current) span { mask-image: linear-gradient(90deg, #000 calc(100% - 9px), transparent); }
+.tabs .current { flex: none; width: 82px; border-radius: 8px 8px 0 0; background: #fff; color: var(--ink); }
+.tabs .current svg { width: 9px; height: 9px; }
+.tabs .add { align-self: center; width: 18px; height: 18px; margin-left: 3px; padding: 4px; border-radius: 50%; }
+.toolbar { display: flex; align-items: center; gap: 9px; height: 31px; padding-inline: 11px; border-bottom: 1px solid #e8ebf0; }
+.toolbar svg:nth-child(2) { opacity: .4; }
+.toolbar p { flex: 1; padding-left: 10px; border-radius: 999px; background: #eef1f6; line-height: 20px; }
+.nothing { display: grid; justify-items: center; gap: 9px; padding-top: 28px; }
+.nothing svg { width: 26px; height: 26px; stroke: #a3adbb; }
 
 .messages p { display: flex; align-items: center; gap: 8px; height: 43px; padding-inline: 12px; border-bottom: 1px solid #e8ebf0; }
 .messages .total { height: 36px; color: var(--ink); font-weight: 700; }
@@ -116,14 +129,16 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .glimpse:has(.messages)::after { content: ""; position: absolute; inset: auto 0 0; height: 40px; background: linear-gradient(transparent, #f0f3f7); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .agenda p, .tab { animation: appear .4s cubic-bezier(.2, 0, 0, 1) backwards; }
+  .agenda p { animation: appear .4s cubic-bezier(.2, 0, 0, 1) backwards; }
   .agenda p:nth-child(2) { animation-delay: .35s; }
   .agenda p:nth-child(3) { animation-delay: .7s; }
   .agenda .now { animation-delay: 1.05s; }
   .agenda .unread { animation-delay: 1.5s; }
-  .tab:nth-child(2) { animation-delay: .5s; }
-  .tab:nth-child(3) { animation-delay: 1s; }
-  .tab svg { animation: ring .7s 1.4s; }
+  /* 「＋」を押すたびにタブが増え、開き直した画面にはまた何もない */
+  .tabs .add { animation: press 1s .4s 2; }
+  .tabs p:not(.other, .current) { animation: open-tab .3s cubic-bezier(.2, 0, 0, 1) .6s backwards; }
+  .tabs p:nth-child(3) { animation-delay: 1.6s; }
+  .nothing { animation: reload 1s .4s 2; }
   /* 下の行から順に届き、新しい連絡が Backlog を押し下げる */
   .messages p:not(.total) { overflow: hidden; animation: push .35s cubic-bezier(.2, 0, 0, 1) backwards; }
   .messages p:nth-child(4) { animation-delay: .5s; }
@@ -131,7 +146,9 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
   .messages p:nth-child(2) { animation-delay: 1.5s; }
 }
 @keyframes appear { from { opacity: 0; transform: translateY(10px); } }
-@keyframes ring { 20%, 60% { transform: rotate(12deg); } 40%, 80% { transform: rotate(-12deg); } }
+@keyframes press { 12% { background: #b5becb; transform: scale(.85); } 30% { background: transparent; transform: none; } }
+@keyframes open-tab { from { flex-grow: 0; padding-inline: 0; opacity: 0; } }
+@keyframes reload { 20% { opacity: 1; } 22%, 55% { opacity: 0; } 70% { opacity: 1; } }
 @keyframes push { from { height: 0; opacity: 0; } }
 
 /* 3. 気づいて、開いて、邪魔しない */
