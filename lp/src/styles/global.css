@@ -224,7 +224,7 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .start h3::before { content: counter(step); flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--yellow); font-size: 16px; line-height: 1; }
 .start li > p { font-size: 15px; color: var(--ink-soft); }
 .start li > p + p { margin-top: 8px; }
-.shot { display: grid; align-content: center; gap: 12px; height: 248px; padding: 20px; border-radius: var(--panel); background: var(--mint-wash); font-size: 12px; line-height: 1.5; }
+.shot { display: grid; place-content: center; grid-template-columns: minmax(0, 360px); height: 248px; padding: 20px; border-radius: var(--panel); background: var(--mint-wash); font-size: 12px; line-height: 1.5; }
 .pane { padding: 4px 14px; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgb(8 60 42 / .1), 0 8px 20px rgb(8 60 42 / .08); }
 .pane .title { padding-top: 10px; font-weight: 700; }
 .row { display: flex; align-items: center; gap: 8px; min-height: 50px; }
@@ -235,7 +235,7 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .field { padding: 5px 10px; border-radius: 7px; }
 .press { padding: 5px 12px; border-radius: 8px; background: #efeff1; color: #1f2023; }
 .ok { color: #0f7a54; }
-@media (min-width: 960px) { .start ol { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 720px) { .start ol { grid-template-columns: repeat(2, 1fr); } }
 
 /* 6. よくある質問 */
 .faq .wrap, .changelog .wrap, .site-header .wrap { max-width: 760px; }
