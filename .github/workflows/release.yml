@@ -7,10 +7,10 @@ concurrency: release
 
 jobs:
   check:
-    name: Check release secrets
+    name: Check signing secrets
     runs-on: ubuntu-latest
     steps:
-      - name: Require release secrets
+      - name: Require signing secrets
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -18,9 +18,8 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
-          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID TAURI_SIGNING_PRIVATE_KEY HOMEBREW_TAP_TOKEN; do
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID TAURI_SIGNING_PRIVATE_KEY; do
             if [ -z "${!name}" ]; then
               echo "::error::Secret $name is not set"
               exit 1
@@ -31,7 +30,7 @@ jobs:
     name: Publish macOS draft
     needs: check
     permissions:
-      contents: read
+      contents: write
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +49,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1
         env:
-          GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -59,12 +58,9 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          owner: H-ymt
-          repo: homebrew-tap
           tagName: v__VERSION__
           releaseName: Backbell v__VERSION__
-          # 省くと backbell のコミットが使われ、homebrew-tap にないためタグを作れない
-          releaseCommitish: main
+          releaseCommitish: ${{ github.sha }}
           # LP から最新版へ直接リンクできるよう、バージョンを入れない
           releaseAssetNamePattern: "[name]_[arch][ext]"
           releaseDraft: true

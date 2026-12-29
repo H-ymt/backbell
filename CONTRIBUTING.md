@@ -61,12 +61,11 @@ Windows で `XDG_CONFIG_HOME` と `HOME` のどちらも設定していないと
 ## リリース
 
 1. `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json` の `version` を同じ値に変更し、`main` にマージします。
-2. GitHub Actions の `Release` を `main` で手動実行し、公開リポジトリ [`homebrew-tap`](https://github.com/H-ymt/homebrew-tap) に macOS 版の Release の下書きを作成します。
+2. GitHub Actions の `Release` を `main` で手動実行し、macOS 版を含む Release の下書きを作成します。
 3. 下書きのアプリを実機で確認してから公開します。
 
 公開すると、導入済みのアプリに更新が表示されます。
-Release が下書きの間は、更新は表示されません。
-ソースコードは非公開にするため、アプリと更新ファイルだけを `homebrew-tap` に置きます。
+Release が下書きの間と、リポジトリが非公開の間は、更新は表示されません。
 
 ### 必要な Secrets
 
@@ -77,7 +76,6 @@ Release が下書きの間は、更新は表示されません。
 - `APPLE_CERTIFICATE_PASSWORD`: .p12 のパスワード
 - `APPLE_ID`、`APPLE_PASSWORD`、`APPLE_TEAM_ID`: 公証に使用する Apple ID、アプリ用パスワード、チーム ID
 - `TAURI_SIGNING_PRIVATE_KEY`: 更新ファイルの署名に使用する秘密鍵の内容
-- `HOMEBREW_TAP_TOKEN`: `homebrew-tap` に Release を作成するための fine-grained personal access token。対象は `homebrew-tap` だけ、権限は Contents の Read and write だけにします
 
 秘密鍵にパスワードを設定したときは、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` も登録してください。
 この秘密鍵を紛失すると、導入済みのアプリに更新を配布することができなくなるため、安全な場所に保管してください。
