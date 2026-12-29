@@ -77,7 +77,7 @@ fn truncate_chars(text: &str, max_chars: usize) -> String {
 }
 
 fn format_tray_notification_label(item: &NotificationItem) -> String {
-    let label = match &item.issue_key {
+    let label = match &item.key {
         Some(key) => format!("{key} {}", item.summary),
         None => item.summary.clone(),
     };
@@ -379,7 +379,7 @@ fn hide_window(app: AppHandle) {
     }
 }
 
-/// 既読にできなくても課題は読めるように、先にブラウザで開く。
+/// 既読にできなくても課題や PR は読めるように、先にブラウザで開く。
 /// id はスペースごとのものなので、`host` が接続中のスペースでなければ既読化を送らない。
 async fn open_and_mark_as_read(
     app: &AppHandle,
@@ -388,7 +388,7 @@ async fn open_and_mark_as_read(
     host: &str,
     item: &NotificationItem,
 ) -> Result<(), String> {
-    let subject = match &item.issue_key {
+    let subject = match &item.key {
         Some(key) => key.clone(),
         None => truncate_chars(&item.summary, MAX_ERROR_SUBJECT_CHARS),
     };

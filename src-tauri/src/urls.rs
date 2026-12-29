@@ -56,12 +56,41 @@ pub fn issue_url(host: &str, issue_key: &str) -> Result<String, ApiError> {
     Ok(format!("https://{host}/view/{key}"))
 }
 
+fn pull_request_url(
+    host: &str,
+    project_key: &str,
+    repository: &str,
+    number: u64,
+) -> Result<String, ApiError> {
+    let root = space_root_url(host)?;
+    if project_key.is_empty() || repository.is_empty() {
+        return Ok(root);
+    }
+    let mut url = Url::parse(&root).map_err(|_| ApiError::InvalidHost)?;
+    url.path_segments_mut()
+        .map_err(|()| ApiError::InvalidHost)?
+        .extend(["git", project_key, repository, "pullRequests"])
+        .push(&number.to_string());
+    Ok(url.into())
+}
+
 pub fn api_key_settings_url(host: &str) -> Result<String, ApiError> {
     let host = normalize_host(host)?;
     Ok(format!("https://{host}/EditApiSettings.action"))
 }
 
 pub fn notification_target_url(host: &str, notification: &Notification) -> Result<String, ApiError> {
+    if let Some(pull_request) = &notification.pull_request {
+        return match (&notification.project, &notification.repository) {
+            (Some(project), Some(repository)) => pull_request_url(
+                host,
+                &project.project_key,
+                &repository.name,
+                pull_request.number,
+            ),
+            _ => space_root_url(host),
+        };
+    }
     match notification.issue_key() {
         Some(key) => {
             let base = issue_url(host, key)?;
@@ -77,18 +106,21 @@ pub fn notification_target_url(host: &str, notification: &Notification) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backlog::{Issue, Notification};
+    use crate::backlog::{Issue, Notification, Project, PullRequest};
 
     fn notification_with_issue(key: Option<&str>) -> Notification {
         Notification {
             id: 1,
             already_read: false,
             reason: 2,
+            project: None,
             issue: key.map(|issue_key| Issue {
                 issue_key: issue_key.to_string(),
                 summary: Some("summary".into()),
             }),
             comment: None,
+            repository: None,
+            pull_request: None,
             sender: None,
             created: None,
         }
@@ -123,6 +155,20 @@ mod tests {
         });
         let url = notification_target_url("example.backlog.jp", &notification).unwrap();
         assert_eq!(url, "https://example.backlog.jp/view/BLG-9#comment-12345");
+    }
+
+    #[test]
+    fn pull_request_without_repository_opens_space_root() {
+        let mut notification = notification_with_issue(Some("PROJ-9"));
+        notification.project = Some(Project {
+            project_key: "PROJ".into(),
+        });
+        notification.pull_request = Some(PullRequest {
+            number: 9,
+            summary: None,
+        });
+        let url = notification_target_url("example.backlog.jp", &notification).unwrap();
+        assert_eq!(url, "https://example.backlog.jp/");
     }
 
     #[test]

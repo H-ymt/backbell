@@ -1,11 +1,12 @@
 # OS 通知
 
-新着を macOS の通知で知らせる。1 件の通知を押すとそのお知らせの課題が開き、まとめ通知を押すとお知らせ画面が開く。
+新着を macOS の通知で知らせる。1 件の通知を押すとそのお知らせの課題や PR が開き、まとめ通知を押すとお知らせ画面が開く。
 
 ## Sub-features
 
 - `notify-front`: Backbell が前面にあるときも、バナーが出る。
 - `notify-open-one`: 1 件の通知を押すと、一覧の行を選んだときと同じ URL が開き、Backlog でも既読になる。
+- `notify-open-pr`: PR の通知は `PR #<番号>` と PR の件名を出し、押すとその PR が開く。
 - `notify-open-summary`: 新着が 3 件以上のときのまとめ通知を押すと、お知らせ画面が開く。どのお知らせも既読にならない。
 - `notify-resident`: ウィンドウを閉じて常駐しているときも、押すと同じ動作をする。
 - `notify-older`: 通知が複数残っているとき、押した通知のお知らせが開く。
@@ -44,14 +45,31 @@ control-backbell tray "お知らせを開く"
 control-backbell capture os-notification/restarted       # MANY-1101 が消え、未読数が 3 になる
 ```
 
+PR の通知は、モックを `pr` にして確かめる。新着は `PR #8`（課題付き）と `PR #7`（課題なし）の 2 件だけにする。`PROJ-3` をまだ取得していないと新着が 3 件になり、まとめ通知に変わる。`pr-no-url` では、リポジトリのない `PR #9` が 1 件増える。
+
+```bash
+control-backbell mock pr
+control-backbell click "今すぐ確認"
+control-backbell capture-notification "PR #8" os-notification/pr
+control-backbell notifications --toggle
+control-backbell click-notification "PR #8"    # https://example.backlog.jp/git/PROJ/sample-app/pullRequests/8
+control-backbell notifications --toggle
+control-backbell click-notification "PR #7"    # https://example.backlog.jp/git/PROJ/sample-app/pullRequests/7
+control-backbell mock pr-no-url
+control-backbell click "今すぐ確認"
+control-backbell notifications --toggle
+control-backbell click-notification "PR #9"    # https://example.backlog.jp/
+```
+
 合格の条件:
 
 - `restarted.mock.log` の POST は `12/markAsRead`、`1101/markAsRead` の順の 2 件だけ。
 - ブラウザで `https://example.backlog.jp/view/PROJ-3` と `https://example.backlog.jp/view/MANY-1101` が開く。未ログインならログイン画面に移り、URL の `url=` に同じ行き先が入る。
+- PR の通知の題名は `Backlog: PR #8（PRにコメント）`、本文は PR の件名と送信者。付いている課題 `PROJ-9` は出ない。
 
 ## Gotchas
 
 - 通知の許可は `/Applications` の Backbell と共通。許可されていなければ「テスト通知を送る」が理由を出すので、利用者に頼む。
-- 通知は Backbell の識別子ごとに並ぶ。利用者の Backbell が出した通知も `notifications` に出るので、検証用の課題キーで選ぶ。
+- 通知は Backbell の識別子ごとに並ぶ。利用者の Backbell が出した通知も `notifications` に出るので、検証用の課題キーか PR の番号で選ぶ。
 - 利用者の Backbell も動いていると、通知を押したときに macOS がそちらを前面にすることがある。押した後にお知らせ画面が前面に来るかは、利用者に Backbell を終了してもらってから確かめる。
 - 一度でもこの方式で通知を扱うと、macOS は、クリックに対応する前の Backbell の通知を受け付けなくなる。利用者の Backbell がその版なら、検証の前に伝える。

@@ -17,6 +17,23 @@ pub struct Comment {
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Project {
+    #[serde(rename = "projectKey")]
+    pub project_key: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Repository {
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct PullRequest {
+    pub number: u64,
+    pub summary: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 pub struct Sender {
     pub name: Option<String>,
     #[serde(rename = "userId")]
@@ -29,8 +46,12 @@ pub struct Notification {
     #[serde(rename = "alreadyRead")]
     pub already_read: bool,
     pub reason: i32,
+    pub project: Option<Project>,
     pub issue: Option<Issue>,
     pub comment: Option<Comment>,
+    pub repository: Option<Repository>,
+    #[serde(rename = "pullRequest")]
+    pub pull_request: Option<PullRequest>,
     pub sender: Option<Sender>,
     pub created: Option<String>,
 }
@@ -43,7 +64,23 @@ impl Notification {
             .filter(|key| !key.is_empty())
     }
 
+    /// お知らせの対象を示す見出し。PR に課題が付いていても、お知らせの対象は PR。
+    pub fn key(&self) -> Option<String> {
+        match &self.pull_request {
+            Some(pull_request) => Some(format!("PR #{}", pull_request.number)),
+            None => self.issue_key().map(str::to_owned),
+        }
+    }
+
     pub fn summary_text(&self) -> String {
+        if let Some(pull_request) = &self.pull_request {
+            return pull_request
+                .summary
+                .clone()
+                .filter(|summary| !summary.is_empty())
+                .or_else(|| self.key())
+                .unwrap_or_default();
+        }
         if let Some(issue) = &self.issue {
             if let Some(summary) = issue.summary.as_ref().filter(|s| !s.is_empty()) {
                 return summary.clone();
@@ -93,7 +130,7 @@ pub struct NotificationItem {
     pub reason: i32,
     pub reason_label: String,
     pub summary: String,
-    pub issue_key: Option<String>,
+    pub key: Option<String>,
     pub url: String,
     pub created: Option<String>,
     pub sender_name: Option<String>,

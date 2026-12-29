@@ -60,9 +60,37 @@ def many(newest_id: int) -> list[dict]:
     ]
 
 
-MANY = {"many": many(1100), "many-new": many(1101)}
+def pull_request(id_: int, number: int, summary: str, *, repository: bool, issue: bool) -> dict:
+    """PR のお知らせ。課題が付いていても、Backlog は最上位の issue と comment を null で返す。"""
+    return {
+        "id": id_,
+        "alreadyRead": False,
+        "reason": 11,
+        "project": {"projectKey": "PROJ"},
+        "issue": None,
+        "comment": None,
+        "repository": {"name": "sample-app"} if repository else None,
+        "pullRequest": {
+            "number": number,
+            "summary": summary,
+            "issue": {"issueKey": "PROJ-9", "summary": "PR に付いた課題"} if issue else None,
+        },
+        "pullRequestComment": {"id": id_ * 10, "content": "レビューしました"},
+        "sender": {"name": "sender-c"},
+        "created": "2026-01-01T00:03:00Z",
+    }
+
+
+PR = [
+    pull_request(21, 8, "課題付きの PR", repository=True, issue=True),
+    pull_request(20, 7, "課題なしの PR", repository=True, issue=False),
+    *WITH_NEW,
+]
+PR_NO_URL = [pull_request(22, 9, "リポジトリ不明の PR", repository=False, issue=True), *PR]
+
+PAYLOADS = {"many": many(1100), "many-new": many(1101), "pr": PR, "pr-no-url": PR_NO_URL}
 # GET は成功する応答の変種。slow は未読一覧を先に決めてから遅れて返し、mark-500 は既読化だけ失敗させる。
-GET_OK = {"ok", "slow", "mark-500", *MANY}
+GET_OK = {"ok", "slow", "mark-500", *PAYLOADS}
 SLOW_SECONDS = 8
 MARK_AS_READ = re.compile(r"/api/v2/notifications/(\d+)/markAsRead")
 
@@ -120,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/v2/notifications":
             Handler.poll_count += 1
-            payload = MANY.get(Handler.mode) or (BASELINE if Handler.poll_count == 1 else WITH_NEW)
+            payload = PAYLOADS.get(Handler.mode) or (BASELINE if Handler.poll_count == 1 else WITH_NEW)
             count = int((query.get("count") or ["20"])[0])
             page = [
                 {**item, "alreadyRead": item["alreadyRead"] or item["id"] in Handler.read_ids}

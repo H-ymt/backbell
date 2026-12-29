@@ -49,8 +49,11 @@ mod tests {
             id,
             already_read: false,
             reason: 1,
+            project: None,
             issue: None,
             comment: None,
+            repository: None,
+            pull_request: None,
             sender: None,
             created: None,
         }

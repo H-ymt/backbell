@@ -157,7 +157,7 @@ fn to_item(host: &str, item: &Notification) -> NotificationItem {
         reason: item.reason,
         reason_label: reason_label(item.reason).to_string(),
         summary: item.summary_text(),
-        issue_key: item.issue_key().map(ToOwned::to_owned),
+        key: item.key(),
         url: notification_target_url(host, item).unwrap_or_else(|_| format!("https://{host}/")),
         created: item.created.clone(),
         sender_name: item.sender.as_ref().and_then(|sender| sender.name.clone()),
@@ -301,7 +301,7 @@ pub type SharedState = Arc<Mutex<RuntimeState>>;
 
 pub fn notification_title(item: &Notification) -> String {
     let reason = reason_label(item.reason);
-    match item.issue_key() {
+    match item.key() {
         Some(key) => format!("Backlog: {key}（{reason}）"),
         None => format!("Backlog {reason}"),
     }
@@ -376,7 +376,7 @@ pub fn build_os_notifications(
     let first = &new_notifications[0];
     let rest = new_notifications.len() - 1;
     let title = format!("Backlog: 新着お知らせ {} 件", new_notifications.len());
-    let first_line = match first.issue_key() {
+    let first_line = match first.key() {
         Some(key) => format!("{key} {}", first.summary_text()),
         None => first.summary_text(),
     };
@@ -391,7 +391,9 @@ pub fn build_os_notifications(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backlog::{Comment, Issue, Sender};
+    use crate::backlog::{
+        parse_notifications, Comment, Issue, Project, PullRequest, Repository, Sender,
+    };
 
     #[test]
     fn poll_status_kind_matches_typescript_union() {
@@ -425,6 +427,7 @@ mod tests {
             id,
             already_read: false,
             reason: 2,
+            project: None,
             issue: Some(Issue {
                 issue_key: key.to_string(),
                 summary: Some(format!("件名-{id}")),
@@ -433,6 +436,8 @@ mod tests {
                 id: Some(id * 10),
                 content: Some(c.to_string()),
             }),
+            repository: None,
+            pull_request: None,
             sender: sender.map(|name| Sender {
                 name: Some(name.to_string()),
                 user_id: None,
@@ -446,6 +451,53 @@ mod tests {
         let item = sample_notification(1, "PROJ-1", Some("田中"), Some("確認しました"));
         assert_eq!(notification_title(&item), "Backlog: PROJ-1（コメント）");
         assert_eq!(notification_body(&item), "件名-1\n田中: 確認しました");
+    }
+
+    #[test]
+    fn pull_request_is_listed_and_notified_by_its_number_and_title() {
+        let items = parse_notifications(
+            r#"[{
+                "id": 21, "alreadyRead": false, "reason": 11,
+                "project": { "projectKey": "PROJ" },
+                "issue": null, "comment": null,
+                "repository": { "name": "sample-app" },
+                "pullRequest": {
+                    "number": 8, "summary": "課題付きの PR",
+                    "issue": { "issueKey": "PROJ-9", "summary": "PR に付いた課題" }
+                },
+                "sender": { "name": "sender-c" }
+            }]"#,
+        )
+        .unwrap();
+        let built = build_os_notifications("a.backlog.jp", &items);
+        assert_eq!(built[0].title, "Backlog: PR #8（PRにコメント）");
+        assert_eq!(built[0].body, "課題付きの PR\nsender-c");
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut runtime = runtime_on(dir.path(), "a.backlog.jp");
+        runtime.list_unread(&items);
+        let listed = &runtime.recent[0];
+        assert_eq!(listed.key.as_deref(), Some("PR #8"));
+        assert_eq!(listed.summary, "課題付きの PR");
+        assert_eq!(listed.url, "https://a.backlog.jp/git/PROJ/sample-app/pullRequests/8");
+    }
+
+    #[test]
+    fn pull_request_wins_over_top_level_issue() {
+        let mut item = sample_notification(1, "PROJ-9", None, None);
+        item.project = Some(Project {
+            project_key: "PROJ".into(),
+        });
+        item.repository = Some(Repository {
+            name: "sample-app".into(),
+        });
+        item.pull_request = Some(PullRequest {
+            number: 8,
+            summary: Some("PR の件名".into()),
+        });
+        let listed = to_item("a.backlog.jp", &item);
+        assert_eq!(listed.summary, "PR の件名");
+        assert_eq!(listed.url, "https://a.backlog.jp/git/PROJ/sample-app/pullRequests/8");
     }
 
     #[test]
