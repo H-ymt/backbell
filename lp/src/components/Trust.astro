@@ -1,0 +1,29 @@
+---
+import { REPOSITORY } from "../links";
+---
+
+<section class="trust" aria-labelledby="trust-title">
+  <div class="wrap">
+    <h2 id="trust-title">課題やコメントは<wbr>書き換えず、<wbr>お知らせだけを<wbr>読み取る</h2>
+    <div class="exchange">
+      <div class="party">
+        <svg aria-hidden="true"><use href="#app-icon"/></svg>
+        <p><strong>Mac の Backbell</strong></p>
+      </div>
+      <ul class="lanes">
+        <li class="read"><strong>読み取る</strong>お知らせと、自分のユーザー情報</li>
+        <li class="write"><strong>書き込む</strong>開いたお知らせを既読にすることだけ</li>
+      </ul>
+      <div class="party">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22.5" fill="#e3f6ee"/><rect x="24" y="17" width="52" height="66" rx="8" fill="#0b7551"/><path d="M33 36L38 41L46 31M33 60L38 65L46 55M55 37H67M55 61H67" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p><strong>あなたの Backlog</strong></p>
+      </div>
+    </div>
+    <ul class="grounds">
+      <li><svg aria-hidden="true"><use href="#read-only"/></svg><h3>読み取りと既読化だけ</h3><p>取得するのはお知らせと自分のユーザー情報だけ。アプリから開いたお知らせを既読にする以外、Backlog を書き換えることはありません</p></li>
+      <li><svg aria-hidden="true"><use href="#key"/></svg><h3>接続用の鍵は Mac の中に</h3><p>Backlog につなぐための鍵（API キー）は、macOS 標準の鍵の保管場所（キーチェーン）に保存し、設定ファイルには書きません</p></li>
+      <li><svg aria-hidden="true"><use href="#shield"/></svg><h3>公式の Backlog だけに接続</h3><p>接続先は <code>backlog.jp</code>・<code>backlog.com</code>・<code>backlogtool.com</code> に限定。アドレスの打ち間違いで別の場所に鍵を送りません</p></li>
+    </ul>
+    <p class="candor">Apple の開発者登録をせずに無料で配布しているため、初めて開くときに macOS の警告が出ます。アプリの更新は、Backbell の配布元が作ったものかを確かめてから適用します。<a href={REPOSITORY}>ソースコードを見る（GitHub）</a></p>
+  </div>
+</section>

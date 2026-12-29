@@ -39,7 +39,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9eaed; }
 <script>
 const DURATION = 8;
 const POSTER_AT = 5.4;
-const FIGURE_AT = 1.3;
 
 // 物語: 文字は使わない。
 // 緑の1枚は、同僚から自分に来た Backlog の課題のお知らせ。
@@ -295,12 +294,6 @@ window.renderAt = (t) => {
   layoutPile(t);
   layoutScenery(t);
   layoutDelivery(t);
-};
-
-// 静止画: 緑の1枚が、ほかの通知に埋もれかけている瞬間
-window.renderFigure = () => {
-  window.renderAt(FIGURE_AT);
-  $("#stage").style.transform = "translate(-168px, -90px) scale(.9)";
 };
 
 const fitStage = () => { $("#stage").style.transform = `scale(${Math.min(innerWidth / 1440, innerHeight / 900)})`; };

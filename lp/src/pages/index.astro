@@ -1,0 +1,44 @@
+---
+import Closing from "../components/Closing.astro";
+import Daily from "../components/Daily.astro";
+import Faq from "../components/Faq.astro";
+import Footer from "../components/Footer.astro";
+import Hero from "../components/Hero.astro";
+import Icons from "../components/Icons.astro";
+import Start from "../components/Start.astro";
+import Trust from "../components/Trust.astro";
+import Worry from "../components/Worry.astro";
+import "gen-interface-jp/400.css";
+import "gen-interface-jp/700.css";
+import "gen-interface-jp/display-700.css";
+import "../styles/global.css";
+---
+
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Backbell | ブラウザを閉じても届く Backlog のデスクトップ通知アプリ（Mac）</title>
+    <meta name="description" content="チャット連携やメール転送なしで、ブラウザを閉じていても Backlog の自分宛ての新着を Mac の通知で受け取れます。">
+    <meta name="theme-color" content="#ffffff">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:title" content="Backbell">
+    <meta property="og:description" content="チャット連携やメール転送なしで、ブラウザを閉じていても Backlog の自分宛ての新着を Mac の通知で受け取れます。">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <Icons />
+    <Hero />
+    <main>
+      <Worry />
+      <Daily />
+      <Trust />
+      <Start />
+      <Faq />
+      <Closing />
+    </main>
+    <Footer />
+  </body>
+</html>

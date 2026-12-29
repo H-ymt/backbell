@@ -1,0 +1,117 @@
+---
+import { Image } from "astro:assets";
+import menu from "../assets/app-menu.png";
+import inbox from "../assets/app-window.png";
+---
+
+<section class="daily" aria-labelledby="daily-title">
+  <div class="wrap">
+    <h2 id="daily-title">気づいてから<wbr>課題を開くまで、<wbr>ワンクリック</h2>
+    <div class="features">
+      <article class="feature">
+        <figure class="figure">
+          <div class="art opening" role="img" aria-label="Mac の通知を押すと、ブラウザで課題が開き、Backlog でも既読になる">
+            <div class="banner">
+              <svg><use href="#app-icon"/></svg>
+              <div>
+                <p class="title"><strong>Backlog: DEMO-12（コメント）</strong><span>今</span></p>
+                <p>ログイン画面の修正</p>
+                <p>田中: 確認をお願いします</p>
+              </div>
+              <svg class="pointer"><use href="#arrow"/></svg>
+            </div>
+            <div class="opened">
+              <div class="browser">
+                <p class="address">example.backlog.jp/view/DEMO-12</p>
+                <div class="page">
+                  <p class="key">DEMO-12</p>
+                  <p class="subject">ログイン画面の修正</p>
+                  <p class="comment"><b>田中</b>確認をお願いします</p>
+                </div>
+              </div>
+              <p class="read-mark"><svg><use href="#check"/></svg>Backlog でも既読になります</p>
+            </div>
+          </div>
+        </figure>
+        <h3>通知を押せば、課題がすぐ開く</h3>
+        <p>課題やプルリクエストがブラウザで開き、Backlog でも既読になります</p>
+      </article>
+
+      <article class="feature">
+        <figure class="figure">
+          <div class="art resident" role="img" aria-label="ブラウザを閉じていても、メニューバーの Backbell から Mac の通知が届く">
+            <div class="bar"><div class="tray"><svg><use href="#tray-icon"/></svg>1</div><div class="clock"><svg><use href="#wifi"/></svg><svg style="width:22px"><use href="#battery"/></svg>10:30</div></div>
+            <div class="banner">
+              <svg><use href="#app-icon"/></svg>
+              <div>
+                <p class="title"><strong>Backlog: WEB-7（コメント）</strong><span>今</span></p>
+                <p>採用ページの公開日</p>
+                <p>田中: 月曜でお願いします</p>
+              </div>
+            </div>
+            <p class="closed">ブラウザは閉じたまま</p>
+          </div>
+        </figure>
+        <h3>ブラウザを閉じていても届く</h3>
+        <p>メニューバーに常駐し、既定では 1&nbsp;分ごとに新着を確認します</p>
+      </article>
+
+      <article class="feature">
+        <figure class="figure">
+          <Image class="real-menu" src={menu} width={582} alt="メニューバーの Backbell を開いた実際の画面。未読のお知らせ 5 件と「お知らせを開く」「今すぐ確認」「一時停止」が並ぶ" />
+        </figure>
+        <h3>見逃しても、あとから開ける</h3>
+        <p>メニューバーで未読件数と最新 5&nbsp;件を確かめ、選ぶだけで課題を開けます。お知らせの一覧からも開けます</p>
+      </article>
+
+      <article class="feature">
+        <figure class="figure">
+          <div class="pausing" role="img" aria-label="丘でおばけが眠っている。メニューから、一時停止、30 分一時停止、1 時間一時停止を選べる">
+            <svg class="nap" viewBox="0 0 620 340" preserveAspectRatio="xMinYMax slice"><defs><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#b9edda"/><stop offset="1" stop-color="#e8f7f1"/></linearGradient></defs><circle cx="238" cy="128" r="24" fill="#ffd84d"/><path d="M0 190C90 130 200 116 320 150C440 184 540 190 620 160V340H0Z" fill="#93e6c8"/><g transform="translate(48 130) scale(1.5)"><path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100V130H10V100C11 88 13.5 77 17 69C19.5 63.5 21.5 57 22 50C23 36 32 24 48 24Z" fill="#fff"/><path d="M44.5 46q4 4 8 0M59.5 46q4 4 8 0" fill="none" stroke="#24473b" stroke-width="2.6" stroke-linecap="round"/></g><path d="M0 284C140 252 300 256 420 274C500 286 570 282 620 268V341H0Z" fill="url(#ground)"/></svg>
+            <div class="art">
+              <div class="desk">
+                <div class="bar"><div class="tray"><svg><use href="#tray-icon"/></svg></div><div class="clock"><svg><use href="#wifi"/></svg><svg style="width:22px"><use href="#battery"/></svg>10:30</div></div>
+                <div class="menu">
+                  <p class="name">Backbell</p>
+                  <hr>
+                  <p><svg><use href="#inbox"/></svg>お知らせを開く<kbd>⌘O</kbd></p>
+                  <p><svg><use href="#refresh"/></svg>今すぐ確認<kbd>⌘R</kbd></p>
+                  <p><svg><use href="#pause"/></svg>一時停止</p>
+                  <p class="chosen">30分一時停止</p>
+                  <p>1時間一時停止</p>
+                  <hr>
+                  <p class="name">稼働中</p>
+                </div>
+                <svg class="pointer"><use href="#arrow"/></svg>
+              </div>
+            </div>
+          </div>
+        </figure>
+        <h3>集中したいときは、静かにできる</h3>
+        <p>30&nbsp;分、1&nbsp;時間、または再開するまで、自動確認を止められます。一度に 3&nbsp;件以上届いたときは、1&nbsp;通にまとめます</p>
+      </article>
+    </div>
+    <figure class="inbox">
+      <div class="inbox-frame"><Image src={inbox} widths={[920, 1840]} sizes="(min-width: 1080px) 920px, max(640px, 86vw)" alt="お知らせの一覧の実際の画面。課題のキー、お知らせの種類、件名、送った人と本文、届いた時刻が 1 件ずつ並ぶ" /></div>
+      <figcaption>お知らせの一覧。未読をまとめて確かめ、クリックで課題を開けます</figcaption>
+    </figure>
+    <dl class="extras">
+      <div><dt>確認間隔を変えられる</dt><dd>30&nbsp;秒・1&nbsp;分・3&nbsp;分・5&nbsp;分から選択。手入力もできます</dd></div>
+      <div><dt>外観を選べる</dt><dd>ライト・ダーク・システムの 3&nbsp;つ</dd></div>
+      <div><dt>自動で起動できる</dt><dd>パソコンにログインしたときに起動します</dd></div>
+      <div><dt>アプリ内で更新できる</dt><dd>「更新して再起動」を押すだけです</dd></div>
+    </dl>
+  </div>
+</section>
+
+<script>
+  for (const figure of document.querySelectorAll(".figure")) {
+    const motions = figure.getAnimations({ subtree: true });
+    motions.forEach((motion) => motion.pause());
+    new IntersectionObserver(([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      motions.forEach((motion) => motion.play());
+    }, { threshold: 0.6 }).observe(figure);
+  }
+</script>

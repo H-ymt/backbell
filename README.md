@@ -5,7 +5,7 @@ Backlog の自分宛てのお知らせを、Mac の通知で受け取ること�
 
 **[macOS 版をダウンロード](https://github.com/H-ymt/backbell/releases)**
 
-![Mac の画面右上に、Backlog の課題へのコメントを知らせる通知が表示されているイメージ](lp/solution-poster.png)
+![Mac の画面右上に、Backlog の課題へのコメントを知らせる通知が表示されているイメージ](lp/src/assets/solution-poster.png)
 
 Backbell は Backlog 非公式のアプリです。
 

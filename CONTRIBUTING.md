@@ -53,6 +53,21 @@ PR ではこのビルドを実行しないため、OS に固有のコードを�
 テストには `test-api-key-not-real` のようなダミーの値を使用し、API キーの実値をリポジトリに含めないでください。
 実際の画面の動作は [`verify-backbell`](.claude/skills/verify-backbell/SKILL.md)（macOS 専用）、同じお知らせを二度通知しないことは [`formal-verify-polling`](.claude/skills/formal-verify-polling/SKILL.md) の手順で確認することができます。
 
+## LP
+
+[`lp/`](lp/) は Astro で作成した静的サイトです。Cloudflare Workers への公開には Cloudflare の CLI（`cf`）を使用します。構成と文言は [`docs/lp.md`](docs/lp.md) にあります。
+
+```bash
+pnpm --filter backbell-lp dev
+pnpm --filter backbell-lp build
+```
+
+公開するときは、`pnpm --filter backbell-lp exec cf auth login` でログインし、公開先のアカウント ID を指定して実行します。
+
+```bash
+CLOUDFLARE_ACCOUNT_ID=<アカウント ID> pnpm --filter backbell-lp run deploy
+```
+
 ## 設定の保存場所
 
 API キーは macOS ではキーチェーン、Windows では資格情報マネージャーに保存します。
