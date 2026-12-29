@@ -3,275 +3,413 @@
 <head>
 <meta charset="utf-8">
 <title>LP 素材</title>
-<!-- アプリ画面は実物のスタイルで描く -->
-<link rel="stylesheet" href="../node_modules/@fontsource-variable/inter/index.css">
-<link rel="stylesheet" href="../src/styles.css">
 <style>
-body { background: #e9eaed; }
-#world { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; overflow: hidden; background: #e9eaed; color: #1d2422; }
-.wallpaper { position: absolute; inset: 0; width: 100%; height: 100%; }
-.menubar { position: absolute; inset: 0 0 auto; height: 28px; padding: 0 16px; display: flex; justify-content: flex-end; align-items: center; gap: 16px; background: rgb(255 255 255 / .62); font: 500 13px -apple-system, "Hiragino Sans", sans-serif; font-variant-numeric: tabular-nums; }
-.menubar img { height: 16px; }
-.window { position: absolute; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgb(24 28 38 / .1), 0 4px 10px rgb(24 28 38 / .06), 0 24px 52px rgb(24 28 38 / .18); }
-.lights { position: absolute; z-index: 1; left: 14px; top: 14px; display: flex; gap: 8px; }
-.lights i { width: 12px; height: 12px; border-radius: 50%; background: #dcdce0; }
-
-.chat { left: 150px; top: 96px; width: 900px; height: 576px; display: grid; grid-template-columns: 200px 1fr; background: #fff; }
-.channels { padding: 56px 18px; display: grid; gap: 15px; align-content: start; background: #f6f6f8; border-right: 1px solid #e9e9ec; }
-.channels i { height: 8px; border-radius: 4px; background: #e1e2e6; }
-.room { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.room header { flex: none; height: 54px; padding: 0 24px; display: flex; align-items: center; font-size: 15px; font-weight: 650; border-bottom: 1px solid #e9e9ec; }
-.log { position: relative; flex: 1; overflow: hidden; mask-image: linear-gradient(transparent, #000 64px); }
-.post { position: absolute; left: 12px; right: 12px; height: 60px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border-radius: 10px; color: #5b6462; }
-.avatar { width: 40px; height: 40px; flex: none; border-radius: 10px; }
-.swing { transform-origin: 50px 100px; }
-.who { display: flex; gap: 8px; align-items: baseline; font-size: 13px; font-weight: 600; color: #3a4341; }
-.who time { font-size: 11px; font-weight: 400; color: #737c79; }
-.what { margin-top: 3px; font-size: 14px; white-space: nowrap; }
-.mine { background: #e2f7ee; color: #14201c; }
-.mine .who { color: #14201c; }
-.mine .what { font-weight: 600; }
-.mine mark { margin-left: auto; background: none; color: #0b7551; font-size: 12px; font-weight: 600; }
-
-.banner { position: absolute; right: 14px; top: 40px; width: 364px; padding: 13px 15px 13px 13px; display: flex; gap: 12px; align-items: center; border-radius: 20px; background: rgb(255 255 255 / .84); backdrop-filter: blur(30px) saturate(1.5); box-shadow: 0 0 0 .5px rgb(24 28 38 / .16), 0 3px 8px rgb(24 28 38 / .07), 0 18px 42px rgb(24 28 38 / .2); font: 13px/1.42 -apple-system, "Hiragino Sans", sans-serif; }
-.banner img { width: 44px; margin: -3px; flex: none; }
-.banner div { flex: 1; }
-.banner strong { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
-.banner small { font-size: 11px; font-weight: 400; color: #66706d; }
-
-.app { left: 260px; top: 132px; width: 920px; height: 560px; color-scheme: only light; background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px rgb(24 28 38 / .12), 0 6px 14px rgb(24 28 38 / .08), 0 34px 72px rgb(24 28 38 / .3); }
-.app-icon { fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
-.cursor { position: absolute; width: 21px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .45)); transform-origin: 3px 3px; }
-#veil { position: fixed; inset: 0; background: #e9eaed; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #e9eaed; }
+#stage { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; overflow: hidden; }
+#world { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card { filter: drop-shadow(0 6px 9px rgb(20 28 44 / .17)); }
+.lifted { filter: drop-shadow(0 14px 20px rgb(8 44 32 / .28)); }
+#cover { position: absolute; overflow: hidden; background: #4fd1a1; transform-origin: 50% 100%; }
+#cover svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
-<div id="world">
-  <!-- 壁紙はアイコンのおばけの輪郭を大きく引き伸ばした白い紙の重なり。色を持たせず、緑は自分宛てのお知らせに譲る -->
-  <svg class="wallpaper" viewBox="0 0 1440 900" preserveAspectRatio="none">
+<div id="stage">
+  <svg id="world" viewBox="0 0 1440 900">
     <defs>
-      <linearGradient id="wall" x2="1" y2="1"><stop stop-color="#f3f4f6"/><stop offset="1" stop-color="#dcdee3"/></linearGradient>
-      <linearGradient id="fold" x2=".7" y2="1"><stop stop-color="#fbfbfc"/><stop offset="1" stop-color="#dfe1e6"/></linearGradient>
-      <filter id="lift" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="-10" dy="-6" stdDeviation="26" flood-color="#1c2230" flood-opacity=".13"/></filter>
+      <linearGradient id="day" x2="0" y2="1"><stop stop-color="#cfd9e6"/><stop offset="1" stop-color="#f1f2f4"/></linearGradient>
+      <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#fafbfc"/><stop offset="1" stop-color="#d3d8e0"/></linearGradient>
+      <linearGradient id="mint-day" x2="0" y2="1"><stop stop-color="#4fd1a1"/><stop offset="1" stop-color="#93e6c8"/></linearGradient>
+      <linearGradient id="mint-hill" x2="0" y2="1"><stop stop-color="#7fdfbb"/><stop offset="1" stop-color="#45c395"/></linearGradient>
+      <linearGradient id="night" x2="0" y2="1"><stop stop-color="#2c3568"/><stop offset=".55" stop-color="#8a6a9e"/><stop offset="1" stop-color="#f0a077"/></linearGradient>
+      <radialGradient id="light"><stop stop-color="#4fd1a1" stop-opacity=".95"/><stop offset="1" stop-color="#4fd1a1" stop-opacity="0"/></radialGradient>
+      <filter id="smear" x="0" y="-10%" width="100%" height="120%"><feGaussianBlur stdDeviation="0 0"/></filter>
+      <clipPath id="spread"><circle cx="720" cy="900" r="0"/></clipPath>
+      <clipPath id="round"><circle cx="50" cy="50" r="50"/></clipPath>
+      <clipPath id="rounded"><rect width="100" height="100" rx="25"/></clipPath>
     </defs>
-    <rect width="1440" height="900" fill="url(#wall)"/>
-    <path d="M560 960C700 700 640 180 1040 150C1400 124 1500 420 1500 420V960Z" fill="url(#fold)" filter="url(#lift)"/>
-    <path d="M800 960C900 760 880 420 1140 400C1360 384 1500 560 1500 560V960Z" fill="url(#fold)" filter="url(#lift)"/>
+    <!-- 日の沈む丘。おばけが現れると、同じ景色がアプリアイコンの緑に変わる -->
+    <g id="grey"></g>
+    <g clip-path="url(#spread)"><g id="mint"></g></g>
+    <g id="buried"></g>
+    <g id="pile"></g>
+    <rect id="dusk" width="1440" height="900" fill="url(#night)" style="mix-blend-mode:multiply"/>
+    <g id="menubar"><rect width="1440" height="36" fill="#fff" fill-opacity=".6"/><g fill="#0c2a1f" fill-opacity=".45"><rect x="24" y="13" width="54" height="10" rx="5"/><rect x="96" y="13" width="38" height="10" rx="5"/><rect x="150" y="13" width="46" height="10" rx="5"/><rect x="1330" y="13" width="82" height="10" rx="5"/></g><image href="../src-tauri/icons/menu/tray.svg" x="1290" y="7" width="22" height="22"/></g>
+    <g id="app"></g>
+    <g id="page"></g>
+    <g id="rings"></g>
+    <g id="ghost" class="lifted"></g>
+    <g id="mine" class="lifted"></g>
+    <path id="cursor" d="M2 2v20l5-4.6 3.4 7.8 3.6-1.6-3.4-7.6H18Z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
   </svg>
-  <div class="window chat">
-    <div class="lights"><i></i><i></i><i></i></div>
-    <div class="channels"></div>
-    <div class="room"><header># サイトリニューアル</header><div class="log"></div></div>
-  </div>
-  <div class="window app">
-    <div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
-    <div class="shell">
-      <aside class="sidebar">
-        <div class="sidebar-brand"><h1>Backbell</h1><p>Backlog 非公式</p></div>
-        <nav class="nav">
-          <button class="nav-item" aria-current="page"><svg class="app-icon" viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" stroke="none" d="M12 2C15.3137 2 18 4.68629 18 8C18 10.3517 18.4669 11.6977 18.8944 12.5528C19.1215 13.007 19.3311 13.3166 19.545 13.673C19.7216 13.9674 20 14.4387 20 15C20 16.1046 19.1046 17 18 17H6C4.8954 17 4 16.1046 4 15C4 14.4387 4.2784 13.9674 4.455 13.673C4.6689 13.3166 4.8785 13.007 5.1056 12.5528C5.5331 11.6977 6 10.3517 6 8C6 4.68629 8.68629 2 12 2Z"/><path d="M10.2679 20C10.6252 20.6188 11.2855 21 12 21C12.7145 21 13.3748 20.6188 13.7321 20"/></svg><span class="nav-label">お知らせ</span><span class="nav-badge">4</span></button>
-          <button class="nav-item"><svg class="app-icon" viewBox="0 0 24 24" width="16" height="16"><path d="M6 7C6 5.3431 7.3431 4 9 4L11 4C12.6569 4 14 5.3431 14 7C14 8.6569 12.6569 10 11 10L9 10C7.3431 10 6 8.6569 6 7ZM10 17C10 15.3431 11.3431 14 13 14L15 14C16.6569 14 18 15.3431 18 17C18 18.6569 16.6569 20 15 20L13 20C11.3431 20 10 18.6569 10 17ZM3 7H6M14 7H21M3 17H10M18 17H21"/></svg><span class="nav-label">設定</span></button>
-        </nav>
-        <div class="monitor"><span class="monitor-dot ok"></span><div><p class="monitor-label">稼働中</p><small>最終確認: 04/15 14:03</small></div></div>
-      </aside>
-      <div class="main">
-        <header class="topbar"><h2>お知らせ</h2><div class="quick-actions"><button>今すぐ確認</button><div class="pause-group"><button class="secondary" id="toggle-pause">一時停止</button><button class="secondary snooze-trigger"><svg class="app-icon" viewBox="0 0 24 24" width="12" height="12" style="stroke-width:3"><path d="M6 9L12 15L18 9"/></svg></button></div></div></header>
-        <div class="status-bar"><p class="status-line">新着 1 件を検知しました</p></div>
-        <ul class="notifications"></ul>
-      </div>
-    </div>
-  </div>
-  <div class="menubar"><img src="../src-tauri/icons/menu/tray.svg" alt=""><span id="clock"></span></div>
-  <div class="banner"><img src="../src-tauri/icons/icon.svg" alt=""><div><strong>Backlog: SITE-42（コメント）<small>今</small></strong>トップページの文言修正<br>鈴木: 確認をお願いします</div></div>
-  <svg class="cursor" viewBox="0 0 21 28"><path d="M2 2v20l5-4.6 3.4 7.8 3.6-1.6-3.4-7.6H18Z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  <div id="cover"><svg viewBox="0 0 100 100" preserveAspectRatio="xMaxYMax meet"></svg></div>
 </div>
-<div id="veil"></div>
 <script>
-const DURATION = 14;
-const POSTER_AT = 7;
-const FIGURE_AT = 4.3;
-const POST_PITCH = 64;
+const DURATION = 18.3;
+const POSTER_AT = 10.5;
+const FIGURE_AT = 2.3;
 
-// 内容はすべて架空。at は投稿が現れる秒数で、負の値は最初から表示されている投稿。
-const POSTS = [
-  { who: "鳴海", time: "13:55", what: "トップの構成案はどれが最新ですか？", at: -1 },
-  { who: "鈴木", time: "13:56", what: "構成案、午前中に更新しておきました", at: -1 },
-  { who: "鐘江", time: "13:57", what: "ありがとうございます。確認します", at: -1 },
-  { who: "Backlog", time: "13:58", what: "SITE-38 バナー画像の差し替え", at: -1 },
-  { who: "鳴海", time: "13:59", what: "今日の定例は15時からに変更です", at: -1 },
-  { who: "鐘江", time: "14:00", what: "了解しました", at: -1 },
-  { who: "Backlog", time: "14:01", what: "SITE-40 フォームの項目を追加", at: -1 },
-  { who: "音羽", time: "14:01", what: "議事録のリンクを貼っておきます", at: -1 },
-  { who: "Backlog", time: "14:02", what: "SITE-42 トップページの文言修正", at: 0.9, mine: true },
-  { who: "鳴海", time: "14:02", what: "資料はどのフォルダにありますか？", at: 1.8 },
-  { who: "鐘江", time: "14:02", what: "共有フォルダの「0415」です", at: 2.25 },
-  { who: "Backlog", time: "14:02", what: "SITE-35 フッターのリンク修正", at: 2.65 },
-  { who: "鳴海", time: "14:02", what: "見つかりました、助かります", at: 3.0 },
-  { who: "音羽", time: "14:02", what: "スマホの表示も見てもらえますか？", at: 3.35 },
-  { who: "Backlog", time: "14:02", what: "SITE-44 スマホ表示の確認", at: 3.7 },
-  { who: "鐘江", time: "14:02", what: "このあと見ておきます", at: 4.05 },
-  { who: "鈴木", time: "14:02", what: "では定例で確認しましょう", at: 4.35 },
-];
+// 物語: 同じできごとを2回見せる。文字は使わない。
+// 緑の1枚は、同僚から自分に来た Backlog の課題のお知らせ。
+// 1回目は、緑の1枚がほかの通知に埋もれ、気づかないまま日が沈む。
+// 巻き戻した2回目は、おばけが受け止めて画面の右上へ届け、日が高いうちに返事まで終わる。
+// 数字は秒。配列は [始まり, 終わり]
+const CUT = {
+  rewind: [5.6, 6.8],
+  rise: [6.95, 7.65],
+  again: 7.1,
+  caught: 7.8,
+  fly: [8.35, 9.45],
+  dive: [9.65, 10.15],
+  clear: [11, 11.65],
+  app: [11.15, 11.85],
+  point: [11.75, 12.45],
+  click: 12.55,
+  page: [12.65, 13.3],
+  reply: 13.55,
+  zoom: [14.5, 15.3],
+  icon: [16, 16.7],
+  leave: [17.5, 18.1],
+};
 
-const INBOX = [
-  { key: "SITE-42", reason: "コメント", time: "1分前", title: "トップページの文言修正", sender: "鈴木", body: "確認をお願いします" },
-  { key: "SITE-31", reason: "担当者に設定", time: "2時間前", title: "お問い合わせフォームの入力チェック", sender: "鳴海", body: "こちらの対応をお願いします" },
-  { key: "SITE-27", reason: "コメント", time: "昨日", title: "採用ページの写真差し替え", sender: "鐘江", body: "候補を3点アップしました" },
-  { key: "SITE-19", reason: "課題を更新", time: "2日前", title: "公開前チェックリスト", sender: "音羽", body: "期限を金曜日に変更しました" },
-];
-
-// カメラ: 画面の中心に置く座標と倍率。dip はカットの途中で引く量
-const CAMERA = [
-  { t: 0, x: 604, y: 384, z: 1.4 },
-  { t: 4.7, x: 612, y: 382, z: 1.48 },
-  { t: 6, x: 1220, y: 128, z: 3.2, dip: 0.3 },
-  { t: 8.5, x: 1224, y: 124, z: 3.32 },
-  { t: 10, x: 722, y: 416, z: 1.32, dip: 0.12 },
-  { t: 13.4, x: 728, y: 412, z: 1.42 },
-];
+// 降ってくる通知の時計。緑の1枚が落ち始める時刻を 0 とする
+const FALL = 0.7;
+const POUR = [1.8, 4.7];
+const DUSK = [1.5, 5.1];
+const PILE_COUNT = 64;
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const mix = (a, b, p) => a + (b - a) * p;
 const span = (t, start, duration) => clamp((t - start) / duration);
+const within = (t, [start, end]) => span(t, start, end - start);
 const enter = (p) => 1 - (1 - p) ** 4;
 const exit = (p) => p ** 3;
 const move = (p) => (p < 0.5 ? 8 * p ** 4 : 1 - (-2 * p + 2) ** 4 / 2);
-const drift = (p) => (1 - Math.cos(p * Math.PI)) / 2;
+const surge = (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
+const pop = (p) => 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2;
+const pulse = (p) => Math.sin(p * Math.PI);
+const wobble = (since) => (since > 0 ? Math.exp(-4.5 * since) * Math.sin(since * 19) : 0);
+
 const $ = (selector) => document.querySelector(selector);
-
-// 体はアプリアイコンのおばけと同じ形。名前は鈴や音にちなむ苗字で、持ち物もその名に合わせる。
-// 座標はアプリアイコンの体に合わせてあり、y で上下の位置だけを変える
-const GHOST = '<path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100V130H4V100C6 82 11 72 16 65C19 61 21.5 57 22 50C23 36 32 24 48 24Z" fill="#fff"/><g fill="#24473b"><ellipse cx="49" cy="43" rx="3.7" ry="5"/><ellipse cx="64" cy="43" rx="3.7" ry="5"/></g>';
-const FACES = {
-  鈴木: {
-    tile: "#ef8375", y: -5,
-    front: `<path d="M18.6 61.5C34 71 63 71 77.4 61.5L82 67.6C64 79 32 79 14 67.6Z" fill="#b23a35"/>
-      <circle cx="55" cy="82" r="13" fill="#ffd3b8"/><path d="M42 81H68M55 88V94.6" stroke="#b23a35" stroke-width="3"/><circle cx="55" cy="87.5" r="2.8" fill="#b23a35"/>`,
-  },
-  鳴海: {
-    tile: "#5e9ce4", y: 2,
-    front: `<path d="M19 46C17 7 79 7 77 46" fill="none" stroke="#173a6b" stroke-width="6.5"/>
-      <rect x="70.5" y="36" width="12" height="25" rx="6" fill="#173a6b"/><rect x="11" y="34" width="17" height="29" rx="8.5" fill="#173a6b"/><rect x="15.5" y="41" width="5" height="15" rx="2.5" fill="#8fc0f5"/>`,
-  },
-  音羽: {
-    tile: "#8f7fd6", y: 9,
-    front: '<path d="M22 5L36 9C38 7 41 6.5 44 6C45 0 50 -4 56 -3C62 -2 65 3 64.5 9C64 20 56 27 46 27C36 27 30 20 28 13Z" fill="#40308c"/><path d="M36 12H51C51 19 46 22 42 21C38 20 36 16 36 12Z" fill="#b9aaf2"/><path d="M63.5 0.5L72 4.5L64 8Z" fill="#ffd3b8"/><circle cx="57.5" cy="3.5" r="1.9" fill="#fff"/>',
-  },
-  鐘江: {
-    tile: "#e8924a", y: 13,
-    front: `<circle cx="48" cy="-7" r="4.4" fill="none" stroke="#8a4212" stroke-width="3.6"/>
-      <path d="M48 -4C62 -4 65 5 66 14C67 21 69 24 73 27H23C27 24 29 21 30 14C31 5 34 -4 48 -4Z" fill="#8a4212"/>
-      <path d="M29 19.5H67" stroke="#f0ab6c" stroke-width="2.6"/><rect x="20" y="25" width="56" height="8" rx="4" fill="#8a4212"/>`,
-  },
+const set = (node, attributes) => {
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+};
+const put = (selector, transform, opacity = 1) => {
+  const node = $(selector);
+  set(node, { transform });
+  node.style.opacity = opacity;
+  node.style.display = opacity > 0 ? "" : "none";
 };
 
-const sheet = (paper, line) => `<rect width="46" height="60" rx="6" fill="${paper}"/><circle cx="11" cy="13" r="4.5" fill="${line}"/><path d="M21 13H37M9 27H37M9 38H27" stroke="${line}" stroke-width="5" stroke-linecap="round"/>`;
-const TICKET = {
-  tile: "#a8b8b1",
-  art: `<rect x="37" y="17" width="46" height="60" rx="6" fill="#7f938a" transform="rotate(14 60 47)"/><g transform="translate(20 23) rotate(-4 23 30)">${sheet("#fff", "#7f938a")}</g>`,
+// 体の輪郭と目はアプリアイコンのおばけと同じ。飛ぶときだけ裾がある
+const EYES = '<g class="eyes" fill="#24473b"><ellipse cx="49" cy="43" rx="3.7" ry="5"/><ellipse cx="64" cy="43" rx="3.7" ry="5"/></g>';
+const ghost = (hem) => `<path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100${hem}C6 82 11 72 16 65C19 61 21.5 57 22 50C23 36 32 24 48 24Z" fill="#fff"/>${EYES}`;
+const FLYING = ghost("Q90 113 80 108Q72 101 63 108Q55 115 46 108Q37 101 28 108Q19 115 12 108Q3 112 4 100");
+const SITTING = `<g transform="translate(-1 -3) rotate(10 48 52) scale(1.04)">${ghost("V130H4V100")}</g>`;
+const SUN_DOT = '<circle class="dot" cx="81" cy="19" r="11" fill="#ffd84d"/>';
+
+// 用件を送った同僚と、受け取る自分。自分の顔は、お知らせの宛先と返事の両方に出る
+const face = (back, hair, clothes, extra) => `<g clip-path="url(#round)"><rect width="100" height="100" fill="${back}"/>${extra}<path d="M14 104C14 78 32 70 50 70S86 78 86 104Z" fill="${clothes}"/><rect x="42" y="58" width="16" height="18" rx="8" fill="#eebb94"/><ellipse cx="50" cy="47" rx="20" ry="22" fill="#f8cfae"/><path d="M28 48C25 24 38 18 51 18C67 18 76 28 72 48C68 37 60 34 51 34C41 34 33 37 28 48Z" fill="${hair}"/><g fill="#2a2f3a"><circle cx="42" cy="50" r="2.8"/><circle cx="58" cy="50" r="2.8"/></g><path d="M44 58Q50 63 56 58" fill="none" stroke="#2a2f3a" stroke-width="2.6" stroke-linecap="round"/></g>`;
+const COLLEAGUE = face("#ffd3ca", "#8a4a2c", "#d4604a", '<circle cx="50" cy="15" r="11" fill="#8a4a2c"/><rect x="27" y="34" width="46" height="40" rx="16" fill="#8a4a2c"/>');
+const ME = face("#bfe3fb", "#2a2f3a", "#3c78c4", "");
+const TASK = '<rect width="100" height="100" rx="25" fill="#e3f6ee"/><rect x="24" y="17" width="52" height="66" rx="8" fill="#0b7551"/><path d="M33 36L38 41L46 31M33 60L38 65L46 55" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M55 37H67M55 61H67" stroke="#fff" stroke-width="5" stroke-linecap="round"/>';
+
+// どこから届いた通知かは絵だけで表す。緑は自分宛てに、黄色は太陽に譲る
+const SOURCES = [
+  // チャット
+  { tile: "#5e9ce4", glyph: '<path d="M24 28H76Q82 28 82 34V60Q82 66 76 66H52L36 80V66H24Q18 66 18 60V34Q18 28 24 28Z" fill="#fff"/>' },
+  // メール
+  { tile: "#ef8375", glyph: '<rect x="19" y="28" width="62" height="45" rx="7" fill="#fff"/><path d="M22 33L50 55L78 33" fill="none" stroke="#ef8375" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' },
+  // 予定
+  { tile: "#8f7fd6", glyph: '<rect x="22" y="26" width="56" height="52" rx="8" fill="#fff"/><path d="M22 43H78" stroke="#8f7fd6" stroke-width="6"/><path d="M36 19V31M64 19V31" stroke="#fff" stroke-width="7" stroke-linecap="round"/><rect x="54" y="54" width="14" height="13" rx="3" fill="#8f7fd6"/>' },
+  // ブラウザ
+  { tile: "#8d99ab", glyph: '<rect x="17" y="26" width="66" height="50" rx="8" fill="#fff"/><path d="M17 42H83" stroke="#8d99ab" stroke-width="6"/><circle cx="30" cy="34" r="3.4" fill="#8d99ab"/>' },
+  // 写真の共有
+  { tile: "#e8924a", glyph: '<rect x="19" y="25" width="62" height="50" rx="8" fill="#fff"/><path d="M26 68L43 46L55 60L62 52L74 68Z" fill="#e8924a"/><circle cx="64" cy="38" r="5" fill="#e8924a"/>' },
+];
+
+const cardArt = ({ tile, glyph }, title, body) => `
+  <rect x="-160" y="-46" width="320" height="92" rx="22" fill="#fff"/>
+  <g transform="translate(-144 -30) scale(.6)"><rect width="100" height="100" rx="25" fill="${tile}"/>${glyph}</g>
+  <rect x="-66" y="-19" width="${title}" height="13" rx="6.5" fill="#aeb6c0"/><rect x="-66" y="7" width="${body}" height="11" rx="5.5" fill="#dde1e6"/>`;
+
+// 毎回同じ山になるように、乱数の種を固定する
+let seed = 7;
+const random = () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
 };
-// 自分宛ての課題票だけ、Backbell のおばけが抱えている。黄色い丸はアプリアイコンの「お知らせ」の印
-const MINE = {
-  tile: "#4fd1a1", y: -3,
-  front: `<g transform="translate(28 62)">${sheet("#0b7551", "#fff")}</g>`,
-  mark: '<circle cx="81" cy="19" r="11" fill="#ffd84d"/>',
-};
+const PILE = Array.from({ length: PILE_COUNT }, (_, k) => {
+  const p = k / (PILE_COUNT - 1);
+  // 3枚に1枚は緑の真上に落ちて、確実に隠す
+  const side = k % 3 === 0 ? (random() - 0.5) * 0.25 : random() * 2 - 1;
+  const x = 720 + side * mix(640, 330, p);
+  return {
+    land: mix(...POUR, p ** 0.62),
+    x,
+    y: 850 - 60 * random() - 400 * p * Math.max(0, 1 - Math.abs(x - 720) / 620),
+    turn: (random() - 0.5) * 42,
+    spin: (random() - 0.5) * 70,
+    slip: (random() - 0.5) * 180,
+    art: cardArt(SOURCES[Math.floor(random() * SOURCES.length)], 120 + random() * 70, 90 + random() * 110),
+  };
+});
+const BURIED = { x: 720, y: 730, turn: -5, spin: 0, slip: 0 };
 
-function avatar({ who, mine }) {
-  const { tile, y, front = "", mark = "", art } = mine ? MINE : (FACES[who] ?? TICKET);
-  const figure = art ?? `<g transform="translate(-1 ${y}) rotate(10 48 52) scale(1.04)">${GHOST}${front}</g>`;
-  return `<svg class="avatar" viewBox="0 0 100 100"><rect width="100" height="100" fill="${tile}"/><g class="swing">${figure}</g>${mark}</svg>`;
+const scenery = (sky, hill) => `
+  <rect width="1440" height="900" fill="url(#${sky})"/>
+  <circle class="sun" r="62" fill="#ffd84d"/>
+  <path class="far" d="M-60 1000V640C160 470 330 430 520 450C820 482 980 640 1500 520V1000Z" fill="url(#${hill})"/>
+  <path class="near" d="M-60 1000V790C260 690 560 680 860 720C1140 756 1330 700 1500 640V1000Z" fill="url(#${hill})"/>`;
+$("#grey").innerHTML = scenery("day", "hill");
+$("#mint").innerHTML = scenery("mint-day", "mint-hill");
+$("#pile").innerHTML = PILE.map(({ art }) => `<g class="card">${art}</g>`).join("");
+$("#ghost").innerHTML = FLYING;
+$("#rings").innerHTML = '<rect fill="none" stroke="#fff" stroke-width="5"/>'.repeat(2);
+$("#cover svg").innerHTML = `<g class="sway">${SITTING}</g>${SUN_DOT}`;
+
+// 自分宛ての1枚。落ちてくる紙、通知、一覧の行、課題の見出しと、形を変えながら最後まで残る。
+// おばけが届けるまで、アイコンは課題票のまま
+const TILE = 62;
+const mineArt = `<rect class="sheet" rx="23" fill="#0b7551"/><g class="tile"><g class="task">${TASK}</g><g class="resident" style="display:none"><g clip-path="url(#rounded)"><rect width="100" height="100" fill="#4fd1a1"/>${SITTING}</g>${SUN_DOT}</g></g><g class="to">${ME}</g><rect class="title" y="-21" height="14" rx="7" fill="#fff"/><rect class="body" y="8" height="11" rx="5.5" fill="#fff" fill-opacity=".55"/>
+  <g class="from"><path d="M-62 -168H62Q110 -168 110 -120T62 -72H16L0 -54L-16 -72H-62Q-110 -72 -110 -120T-62 -168Z" fill="#fff"/><g transform="translate(-97 -154) scale(.68)">${COLLEAGUE}</g><path d="M-14 -120H13M3 -131L14 -120L3 -109" fill="none" stroke="#0b7551" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(29 -154) scale(.68)">${ME}</g></g>`;
+const showSender = (root, shown) => set(root.querySelector(".from"), { transform: `translate(0 -54) scale(${Math.max(0, shown)}) translate(0 54)` });
+function shapeMine(root, { w, h }) {
+  const left = -w / 2;
+  const part = (name) => root.querySelector(name);
+  set(part(".sheet"), { x: left, y: -h / 2, width: w, height: h });
+  set(part(".tile"), { transform: `translate(${left + 17} ${-TILE / 2}) scale(${TILE / 100})` });
+  set(part(".title"), { x: left + 97, width: Math.min(w * 0.4, 260) });
+  set(part(".body"), { x: left + 97, width: Math.min(w * 0.46, 340) });
+  set(part(".to"), { transform: `translate(${w / 2 - 70} -27) scale(.54)` });
+}
+const tileOf = ({ x, y, w }) => ({ x: x - w / 2 + 17 + TILE / 2, y, w: TILE, h: TILE });
+
+const PAPER = { x: 0, y: 0, w: 352, h: 98 };
+const BANNER = { x: 1214, y: 106, w: 392, h: 102 };
+const ROW = { x: 829, y: 330, w: 590, h: 96 };
+const HEADER = { x: 720, y: 238, w: 720, h: 100 };
+const PAGE = { x: 720, y: 448, w: 720, h: 520 };
+const morph = (a, b, p) => ({ x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), w: mix(a.w, b.w, p), h: mix(a.h, b.h, p) });
+
+$("#buried").innerHTML = `<circle class="halo" r="330" fill="url(#light)"/><g class="lifted body-art">${mineArt}</g>`;
+shapeMine($("#buried"), PAPER);
+$("#mine").innerHTML = mineArt;
+
+const plainRow = ([y, title, body]) => `
+  <rect x="534" y="${y}" width="590" height="84" rx="18" fill="#fff"/>
+  <g transform="translate(551 ${y + 14}) scale(.56)"><rect width="100" height="100" rx="25" fill="#a5dcc7"/><path d="M30 32H70M30 50H70M30 68H54" stroke="#fff" stroke-width="8" stroke-linecap="round"/></g>
+  <rect x="629" y="${y + 23}" width="${title}" height="13" rx="6.5" fill="#aeb6c0"/><rect x="629" y="${y + 48}" width="${body}" height="11" rx="5.5" fill="#dde1e6"/>`;
+$("#app").innerHTML = `<g class="lifted"><rect x="290" y="180" width="860" height="560" rx="22" fill="#f4f5f7"/></g>
+  <path d="M312 180H508V740H312Q290 740 290 718V202Q290 180 312 180Z" fill="#e8eaed"/>
+  <circle cx="318" cy="208" r="7" fill="#ff5f57"/><circle cx="340" cy="208" r="7" fill="#febc2e"/><circle cx="362" cy="208" r="7" fill="#28c840"/>
+  <rect x="314" y="262" width="170" height="42" rx="12" fill="#d6dade"/><rect x="332" y="277" width="84" height="12" rx="6" fill="#5c6670"/><circle cx="462" cy="283" r="9" fill="#ffd84d"/>
+  <rect x="332" y="329" width="62" height="12" rx="6" fill="#aeb6c0"/><rect x="534" y="222" width="130" height="18" rx="9" fill="#5c6670"/>
+  ${[[400, 250, 330], [496, 200, 300], [592, 280, 240]].map(plainRow).join("")}`;
+$("#page").innerHTML = `<g class="lifted"><rect class="paper" fill="#fff" rx="23"/></g>
+  <g class="content"><g transform="translate(398 326) scale(.62)">${COLLEAGUE}</g><rect x="482" y="334" width="440" height="14" rx="7" fill="#c3cad2"/><rect x="482" y="364" width="360" height="13" rx="6.5" fill="#dde1e6"/></g>
+  <g class="reply"><path d="M-222 -52H222Q250 -52 250 -24V72L216 52H-222Q-250 52 -250 24V-24Q-250 -52 -222 -52Z" fill="#d3f4e6"/><rect x="-212" y="-22" width="230" height="14" rx="7" fill="#0b7551"/><rect x="-212" y="9" width="170" height="12" rx="6" fill="#0b7551" fill-opacity=".45"/>
+    <g class="done"><circle cx="186" r="33" fill="#0b7551"/><path class="tick" d="M171 1L182 12L202 -11" pathLength="1" stroke-dasharray="1" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(262 36) scale(.62)">${ME}</g></g>`;
+
+// 降ってくる通知の時計を読む。巻き戻しは、この時計を逆に回すだけで済む
+function pourClock(t) {
+  if (t < CUT.rewind[0]) return t;
+  if (t < CUT.again) return CUT.rewind[0] * (1 - surge(within(t, CUT.rewind)));
+  if (t < CUT.icon[0]) return t - CUT.again;
+  return 0;
 }
 
-$(".channels").innerHTML = [92, 120, 76, 134, 104, 88, 126, 70].map((w) => `<i style="width:${w}px"></i>`).join("");
-$(".log").innerHTML = POSTS.map((p) => `
-  <div class="post ${p.mine ? "mine" : ""}">${avatar(p)}
-    <div><div class="who">${p.who}<time>${p.time}</time></div><div class="what">${p.what}</div></div>${p.mine ? "<mark>自分宛て</mark>" : ""}</div>`).join("");
-$(".notifications").innerHTML = INBOX.map((n) => `
-  <li><button class="item"><div class="item-meta"><span class="item-key">${n.key}</span><span class="item-reason">${n.reason}</span><span class="item-end"><time class="item-time">${n.time}</time><svg class="app-icon" viewBox="0 0 24 24" width="16" height="16"><path d="M6 6H17.5C17.77614 6 18 6.22386 18 6.5V18M7.2 16.8L17.4 6.6"/></svg></span></div>
-    <div class="item-title">${n.title}</div><div class="item-body"><span class="item-sender">${n.sender}: </span>${n.body}</div></button></li>`).join("");
-
-function placeCamera({ x, y, z }) {
-  const scale = z * Math.max(innerWidth / 1440, innerHeight / 900);
-  // 机の外が映らないように止める
-  const halfW = innerWidth / scale / 2;
-  const halfH = innerHeight / scale / 2;
-  const cx = Math.min(1440 - halfW, Math.max(halfW, x));
-  const cy = Math.min(900 - halfH, Math.max(halfH, y));
-  $("#world").style.transform = `translate(${innerWidth / 2 - cx * scale}px, ${innerHeight / 2 - cy * scale}px) scale(${scale})`;
+function fallTo(target, clock, land) {
+  const p = span(clock, land - FALL, FALL);
+  const since = Math.max(0, clock - land);
+  return {
+    falling: p > 0,
+    x: target.x + target.slip * (1 - p),
+    y: mix(-110, target.y, p ** 1.8) - 16 * Math.exp(-9 * since) * Math.abs(Math.sin(since * 14)),
+    turn: target.turn + target.spin * (1 - p),
+  };
 }
 
-function cameraAt(t) {
-  const next = CAMERA.findIndex((k) => k.t > t);
-  if (next === -1) return CAMERA.at(-1);
-  const a = CAMERA[next - 1];
-  const b = CAMERA[next];
-  const raw = (t - a.t) / (b.t - a.t);
-  const p = b.dip ? move(raw) : drift(raw);
-  const z = Math.exp(mix(Math.log(a.z), Math.log(b.z), p)) * (1 - (b.dip ?? 0) * Math.sin(p * Math.PI));
-  return { x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), z };
+function layoutPile(t, clock) {
+  const sink = exit(within(t, CUT.clear));
+  // 緑の1枚が離れたら、残りの山は背景に退く
+  $("#pile").style.opacity = t < CUT.icon[0] ? 1 - 0.6 * within(t, CUT.fly) : 1;
+  const nodes = $("#pile").children;
+  const lastFall = t < CUT.icon[0] && sink > 0 ? CUT.clear[0] - CUT.again : Infinity;
+  PILE.forEach((card, k) => {
+    const { falling, x, y, turn } = fallTo(card, clock, card.land);
+    nodes[k].style.display = falling && sink < 1 && card.land - FALL < lastFall ? "" : "none";
+    set(nodes[k], { transform: `translate(${x} ${y + sink * 760}) rotate(${turn})` });
+  });
+  // 巻き戻す間だけ、実写のように縦にぶれさせる
+  const blur = 11 * pulse(within(t, CUT.rewind)) ** 2;
+  set($("#smear feGaussianBlur"), { stdDeviation: `0 ${blur}` });
+  $("#pile").style.filter = blur > 0.4 ? "url(#smear)" : "";
+
+  const { falling, x, y, turn } = fallTo(BURIED, clock, FALL);
+  put("#buried", `translate(${x} ${y}) rotate(${turn})`, t < CUT.again && falling ? 1 : 0);
+  // 埋もれた後も光って呼びかけるが、すき間から漏れるだけで届かない
+  $("#buried .halo").style.opacity = pulse(span(clock, 0.65, 0.7)) + 0.9 * pulse(span(clock, 2.7, 0.8)) + 0.8 * pulse(span(clock, 4.6, 0.8));
+  set($("#buried .halo"), { r: mix(330, 620, span(clock, 2.2, 2.4)) });
+  showSender($("#buried"), pop(span(clock, FALL + 0.05, 0.4)));
+  set($("#buried .body-art"), { transform: `rotate(${5 * wobble(clock - 0.75)})` });
 }
 
-function layoutPosts(t) {
-  const log = $(".log");
-  let top = log.clientHeight - 14;
-  for (let i = POSTS.length - 1; i >= 0; i--) {
-    const p = enter(span(t, POSTS[i].at, 0.55));
-    top -= POST_PITCH * p;
-    log.children[i].style.top = `${top}px`;
-    log.children[i].style.opacity = p;
-    // 届いた瞬間に鳴り、すぐに収まる
-    const since = Math.max(0, t - POSTS[i].at - 0.12);
-    const swing = POSTS[i].at < 0 ? 0 : 13 * Math.exp(-3.6 * since) * Math.sin(since * 15);
-    log.children[i].querySelector(".swing").style.transform = `rotate(${swing}deg)`;
+function layoutScenery(t, clock) {
+  const again = t >= CUT.again && t < CUT.icon[0];
+  const down = again ? 0.09 * span(t, CUT.again, 7) : within(clock, DUSK);
+  // ループの長さでちょうど一周する
+  const wave = Math.sin((t / DURATION) * Math.PI * 2);
+  for (const land of [$("#grey"), $("#mint")]) {
+    set(land.querySelector(".sun"), { transform: `translate(${mix(960, 1160, down)} ${190 + 700 * down ** 2.2})` });
+    set(land.querySelector(".far"), { transform: `translate(${wave * 16} ${wave * 7})` });
+    set(land.querySelector(".near"), { transform: `translate(${wave * -24} ${wave * 5})` });
   }
+  $("#dusk").style.opacity = again ? 0 : 0.78 * down ** 2;
+  set($("#spread circle"), { r: t < CUT.icon[0] ? 1750 * surge(span(t, CUT.rise[0], 1)) : 0 });
 }
 
-window.renderAt = (time) => {
-  // 最後の 0.3 秒は壁紙の色で覆ったまま最初の画面に戻し、ループの継ぎ目をなくす
-  const wrapped = time >= DURATION - 0.3;
-  const t = wrapped ? 0 : time;
-  $("#veil").style.opacity = wrapped ? 1 - drift(span(time, DURATION - 0.3, 0.3)) : drift(span(time, DURATION - 0.7, 0.4));
+const GHOST_TALL = 84;
+// x, y は裾の位置
+function ghostAt(t) {
+  const fly = move(within(t, CUT.fly));
+  const landed = t - CUT.caught;
+  // 受け止めて沈み、飛ぶ前にも一度しゃがむ
+  const caught = landed > 0 ? 0.2 * Math.exp(-5 * landed) * Math.sin(landed * 15) : 0;
+  const crouch = 0.09 * pulse(span(t, CUT.fly[0] - 0.22, 0.4));
+  const goal = BANNER.y + BANNER.h / 2 - 5 + GHOST_TALL * 2.3;
+  return {
+    x: mix(720, BANNER.x, fly) - 70 * pulse(fly),
+    y: mix(mix(1330, 830, pop(within(t, CUT.rise))), goal, fly) + 6 * Math.sin(t * 3.4),
+    scale: mix(4.2, 2.3, fly),
+    squash: 1 - caught - crouch,
+    lean: 13 * pulse(fly),
+  };
+}
 
-  placeCamera(cameraAt(t));
-  layoutPosts(t);
-  $("#clock").textContent = `4月15日(木) ${t >= 5.2 ? "14:03" : "14:02"}`;
+function mineAt(t, carrier) {
+  if (t >= CUT.page[0]) return morph(ROW, HEADER, move(within(t, CUT.page)));
+  if (t >= CUT.app[0]) return morph(BANNER, ROW, move(within(t, CUT.app)));
+  const size = morph(PAPER, BANNER, move(within(t, CUT.fly)));
+  const onHead = carrier.y - GHOST_TALL * carrier.scale * carrier.squash - size.h / 2 + 5;
+  const held = { ...size, x: carrier.x + carrier.lean * 4, y: onHead };
+  if (t >= CUT.dive[0]) return morph(held, BANNER, enter(within(t, CUT.dive)));
+  return { ...held, y: mix(-110, onHead, within(t, [CUT.again, CUT.caught]) ** 1.8) };
+}
 
-  const away = drift(span(t, 4.7, 0.9));
-  $(".chat").style.filter = away ? `blur(${away * 7}px) opacity(${1 - away * 0.4})` : "";
+function layoutDelivery(t) {
+  const carrier = ghostAt(t);
+  const mine = mineAt(t, carrier);
+  const dive = move(within(t, CUT.dive));
+  const delivered = t - CUT.dive[1];
+  const covered = t >= CUT.zoom[1];
 
-  const arrive = enter(span(t, 5.45, 0.75));
-  const leave = exit(span(t, 8.45, 0.4));
-  $(".banner").style.transform = `translateX(${(1 - arrive + leave) * 400}px)`;
+  // 届け終えたおばけは、通知のアイコンの中に収まる
+  const home = tileOf(mine);
+  const x = mix(carrier.x, home.x, dive);
+  const y = mix(carrier.y, home.y + TILE / 2, dive) + 70 * pulse(dive);
+  const scale = mix(carrier.scale, TILE / 105, dive);
+  put("#ghost", `translate(${x} ${y}) rotate(${carrier.lean}) scale(${scale * (2 - carrier.squash)} ${scale * carrier.squash}) translate(-48 -108)`, t >= CUT.rise[0] && delivered < 0 ? 1 : 0);
+  // 落ちてくる間は見上げ、飛ぶ間は行き先を見る
+  const blink = 0.9 * pulse(span(t, CUT.caught + 0.28, 0.16));
+  set($("#ghost .eyes"), { transform: `translate(${3 * within(t, CUT.fly)} ${(t < CUT.caught ? -5 : -2) + 43 * blink}) scale(1 ${1 - blink})` });
 
-  const open = enter(span(t, 9.0, 0.9));
-  $(".app").style.visibility = open ? "visible" : "hidden";
-  $(".app").style.opacity = clamp(open * 1.6);
-  $(".app").style.transform = `translateY(${(1 - open) * 56}px) scale(${mix(0.965, 1, open)})`;
+  const press = pulse(span(t, CUT.click - 0.07, 0.2));
+  shapeMine($("#mine"), mine);
+  put("#mine", `translate(${mine.x} ${mine.y}) rotate(${carrier.lean * 0.5 * (1 - dive) + 3.2 * wobble(delivered)}) scale(${1 + 0.05 * pulse(span(delivered, 0, 0.3)) - 0.03 * press})`, t >= CUT.again && !covered ? 1 : 0);
+  showSender($("#mine"), pop(span(t, CUT.caught + 0.05, 0.35)) * (1 - exit(span(t, CUT.fly[0] + 0.1, 0.25))));
+  $("#mine .task").style.display = delivered < 0 ? "" : "none";
+  $("#mine .resident").style.display = delivered >= 0 ? "" : "none";
+  // 開いた1枚からは、未読の印が消える
+  const badge = Math.max(0, pop(span(delivered, 0, 0.45))) * (1 - enter(span(t, CUT.click, 0.3)));
+  set($("#mine .dot"), { transform: `translate(81 19) scale(${badge}) translate(-81 -19)` });
 
-  const glide = move(span(t, 10.4, 1.1));
-  const press = Math.sin(span(t, 12.2, 0.26) * Math.PI);
-  const item = $(".item");
-  item.style.borderColor = `color-mix(in srgb, var(--ink) ${18 * span(t, 11.05, 0.15)}%, transparent)`;
-  item.style.background = t >= 11.05 ? "var(--card-hover)" : "";
-  item.style.transform = `scale(${1 - press * 0.012})`;
-  const cursor = $(".cursor");
-  cursor.style.opacity = span(t, 10.3, 0.25);
+
+  [...$("#rings").children].forEach((ring, i) => {
+    const p = span(delivered, i * 0.2, 0.9);
+    const grow = enter(p) * 58;
+    set(ring, { x: BANNER.x - BANNER.w / 2 - grow, y: BANNER.y - BANNER.h / 2 - grow, width: BANNER.w + grow * 2, height: BANNER.h + grow * 2, rx: 23 + grow });
+    ring.style.opacity = p > 0 ? 0.85 * (1 - p) : 0;
+  });
+}
+
+function layoutWindows(t) {
+  const covered = t >= CUT.zoom[1];
+  const bar = enter(span(t, CUT.fly[0] + 0.3, 0.6));
+  put("#menubar", `translate(0 ${(1 - bar) * -40})`, covered ? 0 : bar);
+
+  const open = enter(within(t, CUT.app));
+  const back = enter(within(t, CUT.page));
+  put("#app", `translate(720 ${460 + (1 - open) * 130 - back * 34}) scale(${mix(0.95, 1, open) - back * 0.06}) translate(-720 -460)`, covered ? 0 : clamp(open * 1.6) * (1 - 0.45 * back));
+
+  const sheet = morph(ROW, PAGE, move(within(t, CUT.page)));
+  put("#page", "", !covered && t >= CUT.page[0] ? 1 : 0);
+  set($("#page .paper"), { x: sheet.x - sheet.w / 2, y: sheet.y - sheet.h / 2, width: sheet.w, height: sheet.h });
+  put("#page .content", `translate(0 ${(1 - enter(span(t, CUT.page[0] + 0.4, 0.5))) * 24})`, span(t, CUT.page[0] + 0.4, 0.3));
+  const said = span(t, CUT.reply, 0.45);
+  put("#page .reply", `translate(738 540) scale(${pop(said)})`, clamp(said * 4));
+  const done = span(t, CUT.reply + 0.3, 0.4);
+  put("#page .done", `translate(186 0) scale(${pop(done)}) translate(-186 0)`, clamp(done * 5));
+  set($("#page .tick"), { "stroke-dashoffset": 1 - enter(span(t, CUT.reply + 0.42, 0.4)) });
+
   // 直線で動くと機械的に見えるので、少し弧を描かせる
-  cursor.style.left = `${mix(1090, 890, glide)}px`;
-  cursor.style.top = `${mix(640, 296, glide) + Math.sin(glide * Math.PI) * 24}px`;
-  cursor.style.transform = `scale(${1 - press * 0.12})`;
+  const glide = move(within(t, CUT.point));
+  const press = pulse(span(t, CUT.click - 0.07, 0.2));
+  put("#cursor", `translate(${mix(1300, 985, glide)} ${mix(790, 338, glide) + 40 * pulse(glide)}) scale(${2 - press * 0.3})`, span(t, CUT.point[0], 0.15) * (1 - span(t, CUT.page[0] + 0.1, 0.15)));
+}
+
+// 見出しの小さなアイコンが画面いっぱいに広がり、アプリアイコンになって上へ跳ねる。
+// 次のループの最初に、同じ場所から緑の1枚が落ちてくる
+const FULL = { x: 720, y: 450, w: 1440, h: 900 };
+const ICON = { x: 720, y: 450, w: 340, h: 340 };
+function layoutCover(t) {
+  const gather = move(within(t, CUT.icon));
+  const fullness = move(within(t, CUT.zoom)) - gather;
+  const box = morph(gather > 0 ? ICON : tileOf(HEADER), FULL, fullness);
+  const crouch = pulse(span(t, CUT.leave[0] - 0.28, 0.4));
+  const leap = exit(within(t, CUT.leave));
+  const settle = 0.05 * wobble(t - CUT.icon[1] + 0.12);
+  Object.assign($("#cover").style, {
+    visibility: t >= CUT.zoom[0] && t < CUT.leave[1] ? "visible" : "hidden",
+    left: `${box.x - box.w / 2}px`,
+    top: `${box.y - box.h / 2}px`,
+    width: `${box.w}px`,
+    height: `${box.h}px`,
+    borderRadius: `${(box.h / 4) * (1 - fullness ** 3)}px`,
+    boxShadow: `0 24px 50px rgb(8 44 32 / ${0.28 * (1 - fullness)})`,
+    transform: `translateY(${-760 * leap}px) scale(${1 + 0.07 * crouch + settle - 0.08 * leap}, ${1 - 0.11 * crouch - settle + 0.12 * leap})`,
+  });
+  const since = t - CUT.zoom[1];
+  // 開いた通知で消えた黄色い丸が、太陽のように戻ってくる
+  const risen = pop(span(since, -0.35, 0.5));
+  set($("#cover .dot"), { transform: `translate(81 ${19 + 40 * (1 - risen)}) scale(${Math.max(0, risen)}) translate(-81 -19)` });
+  set($("#cover .sway"), { transform: `rotate(${4 * wobble(since - 0.1)} 50 100)` });
+  const blink = 0.9 * (pulse(span(since, 0.42, 0.16)) + pulse(span(t, CUT.icon[1] + 0.3, 0.16)));
+  set($("#cover .eyes"), { transform: `translate(0 ${43 * blink}) scale(1 ${1 - blink})` });
+}
+
+window.renderAt = (t) => {
+  const clock = pourClock(t);
+  layoutPile(t, clock);
+  layoutScenery(t, clock);
+  layoutDelivery(t);
+  layoutWindows(t);
+  layoutCover(t);
 };
 
+// 静止画: 緑の1枚が、ほかの通知に埋もれかけている瞬間
 window.renderFigure = () => {
   window.renderAt(FIGURE_AT);
-  placeCamera({ x: 712, y: 384, z: 1.5 });
+  $("#stage").style.transform = "translate(-168px, -90px) scale(.9)";
 };
 
+const fitStage = () => { $("#stage").style.transform = `scale(${Math.min(innerWidth / 1440, innerHeight / 900)})`; };
+fitStage();
 // 書き出し時は時刻を外から与える
 if (location.search === "?export") {
   window.renderAt(0);
 } else {
+  addEventListener("resize", fitStage);
   const tick = (now) => { window.renderAt((now / 1000) % DURATION); requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }

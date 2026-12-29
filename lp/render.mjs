@@ -1,4 +1,4 @@
-// scene.html から LP の素材を書き出す: node lp/render.mjs（pnpm install 済みの環境と Google Chrome、ffmpeg が必要）
+// scene.html から LP の素材を書き出す: node lp/render.mjs（Google Chrome と ffmpeg が必要）
 // 引数に秒数を渡すと、その時点の静止画だけを指定フォルダへ書き出す: node lp/render.mjs <フォルダ> 1.5 7
 import { spawn } from "node:child_process";
 import { once } from "node:events";
