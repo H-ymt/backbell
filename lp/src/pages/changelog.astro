@@ -19,7 +19,6 @@ const formatDate = (date: string) => {
   <main class="changelog">
     <div class="wrap">
       <h1>更新履歴</h1>
-      <p class="lead">新しい機能や、直したところをまとめています</p>
       <ol>
         {releases.map(({ version, date, summary, changes }) => (
           <li>
