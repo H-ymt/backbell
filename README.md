@@ -1,116 +1,77 @@
 # Backbell
 
-Backbell は Backlog 非公式のデスクトップ通知常駐アプリです。ブラウザを閉じていても、Backlog の自分宛て未読お知らせを定期取得し、OS のネイティブ通知を出します。macOS / Windows 両対応を見据えて Tauri v2 で構築しています。
-
-Backlog への書き込みは、開いたお知らせの既読化（`POST /api/v2/notifications/:id/markAsRead`）だけです。ほかに呼ぶ Backlog API は、読み取りの `GET /api/v2/notifications` と `GET /api/v2/users/myself` だけです。
+Backbell は Backlog の自分宛ての新着お知らせを OS の通知で知らせる常駐アプリです。
+ブラウザを閉じていても、設定した間隔（既定は1分）で Backlog を確認します。
+Backlog 非公式のアプリで、現在配布の対象にしているのは macOS 版だけです。
 
 ## できること
 
-- ウィンドウを閉じても終了せず、トレイ／メニューバーに常駐する
-- メニューバー常駐アプリとして動き、macOS では Dock に出さない
-- トレイ／メニューバーのネイティブメニューから「お知らせを開く」「今すぐ確認」「一時停止／再開」「設定...」「終了」を操作する。ショートカット表示は `CmdOrCtrl+O` / `CmdOrCtrl+R` / `CmdOrCtrl+,` / `CmdOrCtrl+Q` で、アクセラレータはメニュー表示中またはフォーカス中に有効
-- お知らせ画面の見出し横で「今すぐ確認」「一時停止／再開」を操作する
-- 左サイドバーで「お知らせ」と「設定」を切り替え、設定画面でスペースホスト、API キー（マスク表示）、確認間隔を変える。入力を確定した時点で保存する
-- 監視状態と最終確認時刻をサイドバーに表示する
-- 設定画面の「外観」で、画面の配色をシステム（OS に合わせる）、ライト、ダークから選ぶ
-- 新しい版が公開されると画面上部に知らせ、「更新して再起動」で入れ替える。確認は起動後に初めて画面を開いたときと、その後 6 時間ごと、または設定画面の「更新を確認」で行う
-- 接続テストで自分のユーザー名を表示する
-- 設定画面の「OS ログイン時に自動起動」で、ログイン時の自動起動を切り替える
-- 設定画面の「テスト通知を送る」で、OS 通知の見え方を確かめる
-- 新着の未読お知らせだけ OS 通知する（初回は既存未読をベースライン記録し、一斉通知しない）
-- アプリ内の未読一覧かメニューバーのお知らせをクリックすると、課題 URL（課題がない場合はスペースのトップ）をデフォルトブラウザで開き、Backlog でも既読にして一覧から外す。既読にできなかったときも課題は開き、お知らせは未読のまま残してエラーを表示する。OS 通知を出しただけでは既読にしない
-- API キー未設定、401/403、ネットワーク断、429 でもクラッシュせず、画面とトレイ状態に表示する
+- 新着の未読お知らせだけを通知し、一度に3件以上届いたときは1通にまとめます。
+- 未読一覧またはメニューバーのメニューからお知らせを選択すると、課題がブラウザで開き、Backlog でも既読になります。
+- Backlog の自動確認は、30分、1時間、または再開するまでの間、一時停止することができます。
+- 新しいバージョンが公開されると画面上部に表示され、「更新して再起動」で更新することができます。
 
-## 前提ツール
+## Backlog へのアクセス
 
-- Rust 1.97 以降（stable）
-- Node.js 26 以上（Active LTS）
-- pnpm または npm
-- macOS: Xcode Command Line Tools
-- Windows: Microsoft C++ Build Tools、WebView2 Runtime
-- Linux でビルドする場合: `libwebkit2gtk-4.1-dev` `libgtk-3-dev` `libayatana-appindicator3-dev` `librsvg2-dev` など
+Backbell が Backlog に書き込むのは、アプリから開いたお知らせの既読化だけです。
+それ以外に行うのは、お知らせと自分のユーザー情報の取得だけです。
+打ち間違えたホストに API キーを送信しないよう、接続先は `backlog.jp`、`backlog.com`、`backlogtool.com` のスペースに限定しています。
 
-API キーの実値は、コード・設定サンプル・テスト・ドキュメントに書かないでください。
+## 導入方法
+
+1. [GitHub Releases](https://github.com/H-ymt/backbell/releases) から macOS 版をダウンロードして起動します。
+2. アプリの「接続を設定」を選択し、スペースのホスト（例: `example.backlog.jp`）と、設定画面のリンク「Backlog で API キーを発行」から取得した API キーを入力します。
+3. 「接続テスト」を選択し、自分のユーザー名が表示されることを確認します。
+4. 「テスト通知を送る」を選択し、通知が表示されることを確認します。
+
+通知が表示されないときは、macOS のシステム設定の「通知」で Backbell を許可してください。
+Backbell が初めて Backlog を確認したときは既存の未読を記録するだけで、通知は次の新着から届きます。
+GitHub Releases に配布版が無いときは、「[起動手順（開発）](#起動手順開発)」に沿ってソースコードから起動してください。
+
+## 制限
+
+- OS の通知をクリックしても課題は開かないため、アプリの未読一覧から開いてください。
+- 登録することができるスペースは1つです。
+- 未読一覧に表示されるのは、既読を含む最新100件のお知らせのうち、未読のものだけです。
+
+## 設定の保存場所
+
+API キーは macOS ではキーチェーン、Windows では資格情報マネージャーに保存します。
+それ以外の設定は `~/.config/backbell/` の `settings.json` に、通知済みのお知らせと一時停止の状態は同じフォルダの `state.json` に保存します。
+環境変数 `XDG_CONFIG_HOME` を設定しているときは、その中の `backbell/` に保存します。
+Windows で `XDG_CONFIG_HOME` と `HOME` のどちらも設定していないときは、`%APPDATA%\backbell\` に保存します。
+普段の設定と分けて動作を確認するときは、環境変数 `BACKLOG_NOTIFY_DATA_DIR` に別のフォルダを指定すると、API キーも分けて保存されます。
 
 ## 起動手順（開発）
 
-### macOS
+Rust 1.97 以降、Node.js 26 以上、pnpm が必要です。
+さらに、OS ごとに次のものを導入してください。
+
+- macOS: Xcode Command Line Tools
+- Windows: Microsoft C++ Build Tools と WebView2 Runtime
+- Linux: [`build.yml`](.github/workflows/build.yml) の「Install Linux Tauri dependencies」に記載した apt パッケージ
 
 ```bash
-# Rust
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-
-# Node.js / pnpm（例）
-brew install node pnpm
-
+git clone https://github.com/H-ymt/backbell.git
 cd backbell
 pnpm install
 pnpm tauri dev
 ```
 
-初回起動時に macOS の通知許可ダイアログが出ることがあります。許可しないと OS 通知は表示されません。
-
-### Windows
-
-1. [Rust](https://rustup.rs/) を入れる
-2. Node.js と pnpm を入れる
-3. Visual Studio Build Tools で「C++ によるデスクトップ開発」を入れる
-4. WebView2 Runtime が入っていることを確認する（Windows 11 では標準搭載のことが多い）
-
-```powershell
-cd backbell
-pnpm install
-pnpm tauri dev
-```
-
-開発中の Windows 通知は、インストール前だと PowerShell の名前とアイコンで出ることがあります。
-
-### Linux（この PoC のビルド確認用）
-
-製品ターゲットは macOS / Windows ですが、Linux でも依存を入れれば `tauri dev` / `cargo test` ができます。
-
-```bash
-sudo apt-get install -y \
-  libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
-  librsvg2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libssl-dev
-pnpm install
-pnpm tauri dev
-```
+Windows で開発中に表示する通知は、発信元が PowerShell と表示されることがあります。
 
 ## ビルド
 
 ```bash
-pnpm install
 pnpm tauri build
 ```
 
-成果物は `src-tauri/target/release/backbell` と `src-tauri/target/release/bundle/` 以下に出ます。配布用の署名・公証は未実施です。
-
-## リリース
-
-社外へは GitHub Releases で配布します。
-
-1. `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json` の `version` を揃えて上げ、`main` に入れる
-2. GitHub Actions の `Release` を `main` で手動実行する
-3. できた下書きの Release を実機で確認してから公開する
-
-公開すると、配布済みのアプリが Release の `latest.json` を読んで更新を知らせます。下書きのままでは届きません。リポジトリが非公開の間も届きません。
-
-リリース時には署名と公証をします。Apple Developer Program への登録が必要です。次の Secrets が 1 つでも欠けると、ビルド前に失敗します。
-
-- `APPLE_CERTIFICATE`: Developer ID Application 証明書（.p12）を base64 にしたもの
-- `APPLE_CERTIFICATE_PASSWORD`: .p12 のパスワード
-- `APPLE_ID` / `APPLE_PASSWORD` / `APPLE_TEAM_ID`: 公証に使う Apple ID、App 用パスワード、チーム ID
-- `TAURI_SIGNING_PRIVATE_KEY`: 更新ファイルに署名する秘密鍵の中身。対になる公開鍵は `tauri.conf.json` の `pubkey` に置く。なくすと、配布済みのアプリに更新を届けられなくなる
-
-秘密鍵にパスワードを付けた場合は `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` も登録します。
-
-配布するのは macOS 版だけです。Windows 版はまだ配布しません。
+生成したアプリとインストーラーは `src-tauri/target/release/bundle/` に出力されます。
+この手順では署名と公証を行わないため、配布するときは「[リリース](#リリース)」の手順を使用してください。
 
 ## テスト
 
 ```bash
-pnpm install
 pnpm lint
 pnpm fmt:check
 pnpm typecheck
@@ -118,84 +79,36 @@ pnpm build
 
 cd src-tauri
 cargo check
+cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-Rust のユニットテストは、通知 JSON のパース、初回ベースラインと重複排除、課題 URL 組み立て、HTTP ステータスの分類、既読にしたお知らせを一覧へ戻さないことを対象にしています。結合テストはモック HTTP サーバーに対してポーリングし、新着だけを検知して URL を組み立てることと、指定したお知らせだけを既読にすることを確認します。テスト用キーは `test-api-key-not-real` のようなダミー値だけを使います。
+GitHub Actions は PR と `main` への push のたびに同じ検査を実行し、続けて macOS と Windows でビルドします。
+テストには `test-api-key-not-real` のようなダミーの値を使用し、API キーの実値をリポジトリに含めないでください。
+実際の画面の動作は [`verify-backbell`](.claude/skills/verify-backbell/SKILL.md)（macOS 専用）、同じお知らせを二度通知しないことは [`formal-verify-polling`](.claude/skills/formal-verify-polling/SKILL.md) の手順で確認することができます。
 
-GitHub Actions の雛形は `.github/workflows/build.yml` です。`workflow_dispatch` で手動実行でき、Ubuntu でテスト、macOS / Windows でバンドル確認をします。
+## リリース
 
-## 設定の保存場所
+1. `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json` の `version` を同じ値に変更し、`main` にマージします。
+2. GitHub Actions の `Release` を `main` で手動実行し、macOS 版を含む Release の下書きを作成します。
+3. 下書きのアプリを実機で確認してから公開します。
 
-API キーは OS のキーチェーン（macOS Keychain / Windows Credential Manager、Linux は Secret Service）に保存します。それ以外の設定は、アプリのデータディレクトリの `settings.json` に保存します。
+公開すると、導入済みのアプリに更新が表示されます。
+Release が下書きの間と、リポジトリが非公開の間は、更新は表示されません。
 
-- Linux: `$XDG_CONFIG_HOME/backbell/` または `~/.config/backbell/`
-- macOS / Windows もホームまたは `%APPDATA%` 配下の同名ディレクトリ
-- 検証用に `BACKLOG_NOTIFY_DATA_DIR` で保存先を差し替えられます。キーチェーンの項目も保存先ごとに分かれます
+### 必要な Secrets
 
-## 通知クリックについて
+リリースでは署名と公証を行うため、Apple Developer Program への登録が必要です。
+次の Secrets は1つでも不足するとビルドの前に失敗します。
 
-デスクトップの `tauri-plugin-notification` では、OS 通知クリックのコールバックがプラットフォームによって制限されます。アクション API はモバイル向けです。
+- `APPLE_CERTIFICATE`: Developer ID Application 証明書（.p12）を base64 に変換したもの
+- `APPLE_CERTIFICATE_PASSWORD`: .p12 のパスワード
+- `APPLE_ID`、`APPLE_PASSWORD`、`APPLE_TEAM_ID`: 公証に使用する Apple ID、アプリ用パスワード、チーム ID
+- `TAURI_SIGNING_PRIVATE_KEY`: 更新ファイルの署名に使用する秘密鍵の内容
 
-そのため PoC では次の方針です。
+秘密鍵にパスワードを設定したときは、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` も登録してください。
+この秘密鍵を紛失すると、導入済みのアプリに更新を配布することができなくなるため、安全な場所に保管してください。
 
-- **確実な経路:** アプリ内の未読一覧をクリックして課題をブラウザで開く
-- **OS 通知:** 新着時にネイティブ通知を出す
-- **OS 通知クリック:** プラグイン／OS 仕様上、クリックで課題 URL を開く動作は保証しない
+## ライセンス
 
-## macOS / Windows 展開時の注意
-
-### macOS
-
-- 通知を出すには、システム設定で本アプリの通知を許可する必要がある
-- メニューバー常駐のため、Dock アイコンを出さない Accessory ポリシーにしている
-- メニューバーアイコンとメニュー項目は単色テンプレート画像で、ライト／ダークモードに追従する
-- 左クリックで Raycast 風のネイティブメニューを出す。ショートカットはメニュー表示中またはフォーカス中に有効
-- タイトルバーは Overlay でタイトルを隠し、上部をドラッグ領域にする
-- 社外配布するなら Apple Developer のコード署名と Notarization が必要。未署名だと Gatekeeper に止められる
-- サンドボックスや Hardened Runtime を付ける場合、ネットワークと通知の権限設計が別途必要
-
-### Windows
-
-- 実行には WebView2 Runtime が必要
-- 未署名バイナリは SmartScreen の警告が出やすい
-- システムトレイ常駐はタスクバー設定やフォーカス支援の影響を受けることがある
-- トレイアイコンのネイティブメニューから「お知らせを開く」「今すぐ確認」「一時停止／再開」「設定...」「終了」とショートカット表示を使用できる
-- 標準のタイトルバーを使い、配色は「外観」の設定に合わせる。スクロールバーは Tauri の `scrollBarStyle: fluentOverlay` を指定する
-
-### 共通
-
-- Backlog API キーは個人設定から発行する。リポジトリやログに残さない
-- ポーリングは `GET /api/v2/notifications?count=100` のみ。一覧と未読件数に出るのは、既読も含む最新 100 件にある未読だけ。レート制限（429）時は状態表示して次の周期を待つ
-- 接続先は `backlog.jp`、`backlog.com`、`backlogtool.com` のスペースに限る。打ち間違えたホストへ API キーを送らないため
-- 課題 URL は `https://<host>/view/<issueKey>`。課題が無いお知らせは `https://<host>/` にフォールバックする
-
-## 検証結果
-
-Linux VM（この PoC 作業環境）での結果です。macOS / Windows 実機でのトレイ表示と OS 通知クリックは未実施です。
-
-- `pnpm typecheck` 成功
-- `pnpm build`（`tsc` + `vite build`）成功
-- `cargo check` 成功
-- `cargo test` 成功（ユニット 15 件、結合 4 件）
-- `pnpm tauri build --debug --no-bundle` で Linux 向けバイナリ `src-tauri/target/debug/backbell` を生成できた
-- 検証スキル `.claude/skills/verify-backbell/` を rename 後の名前に合わせて更新し、launch / doctor / 設定・接続テスト / 保存 / ベースライン確認 / cleanup を実行した
-- 接続テストはローカルの読み取り専用モックに対して行い、`検証ユーザー (verify-user)` を表示した
-- 設定保存後の再確認で、初回ベースライン（未読 1 件、一斉通知なし）と一覧の `PROJ-1` を確認した
-- 形式検証スキル `.claude/skills/formal-verify-polling/` で重複通知を検査し、同じお知らせを二度通知しないことを確かめた
-- スクリーンショットはリポジトリに含めていない
-
-Linux では Tauri のトレイクリックイベントが飛ばないため、トレイメニュー操作の自動操作は未完了です。ウィンドウ本体の設定・接続テストは実アプリで確認済みです。
-
-## 未確定
-
-この文書で根拠を示せない仕様は決めていません。
-
-- 複数スペース対応
-- Windows 版の配布時期とコード署名
-- 本番でのポーリング間隔の最小値（PoC 実装のガードは 15 秒）
-- 最新 100 件（API の `count` の上限）より古い未読の取得方針
-- 通知音、バッジ、Dock / タスクバー表示の正式仕様
-- プロキシ、SSO、IP 制限下での接続要件
-- ログの保存期間と個人情報の扱い
-- Linux を正式サポート対象に含めるか
+[MIT License](LICENSE) で公開しています。
