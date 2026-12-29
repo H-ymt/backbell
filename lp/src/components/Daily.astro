@@ -91,15 +91,3 @@ import inbox from "../assets/app-window.png";
     </div>
   </div>
 </section>
-
-<script>
-  for (const figure of document.querySelectorAll(".figure")) {
-    const motions = figure.getAnimations({ subtree: true });
-    motions.forEach((motion) => motion.pause());
-    new IntersectionObserver(([entry], observer) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      motions.forEach((motion) => motion.play());
-    }, { threshold: 0.6 }).observe(figure);
-  }
-</script>

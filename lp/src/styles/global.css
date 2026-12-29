@@ -72,20 +72,67 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 }
 @keyframes peek { from { transform: translateY(100%); } }
 
-/* 2. 悩み。動画の前半と同じ灰色の地で、4 つの悩みが通知になって自分宛ての 1 枚を埋もれさせる */
+/* 2. 悩み。動画の前半と同じ灰色の地で、3 つの悩みが自分宛ての 1 枚を埋もれさせる */
 .worry { padding-block: var(--section) 0; }
 .pile { display: grid; justify-items: center; margin-top: var(--below-heading); padding: clamp(24px, 5vw, 64px) clamp(16px, 4vw, 56px) clamp(28px, 4vw, 48px); border-radius: var(--panel); background: var(--grey-sky); }
-.worries { position: relative; z-index: 1; display: grid; gap: 14px 20px; width: 100%; max-width: 900px; }
-.worries li { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 22px; background: #fff; box-shadow: 0 1px 3px rgb(40 54 78 / .1), 0 10px 24px rgb(40 54 78 / .12); }
+.worries { position: relative; z-index: 1; display: grid; gap: 24px 20px; width: 100%; max-width: 400px; }
+.worries li { overflow: hidden; padding-bottom: 24px; border-radius: 22px; background: #fff; box-shadow: 0 1px 3px rgb(40 54 78 / .1), 0 10px 24px rgb(40 54 78 / .12); }
 .worries li:nth-child(1) { rotate: -1.2deg; }
-.worries li:nth-child(2) { rotate: .9deg; }
-.worries li:nth-child(3) { rotate: .8deg; }
-.worries li:nth-child(4) { rotate: -1.1deg; }
-.worries svg { flex: none; width: 48px; height: 48px; }
-.worries div { min-width: 0; }
-.worries p { font-size: 14px; color: #4c5666; }
+.worries li:nth-child(2) { rotate: .6deg; }
+.worries li:nth-child(3) { rotate: 1.2deg; }
+.worries h3 { margin: 18px 20px 4px; }
+.worries li > p { margin-inline: 20px; font-size: 14px; color: #4c5666; }
 .buried { width: min(86%, 380px); margin-top: -26px; rotate: -3deg; }
-@media (min-width: 720px) { .worries { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .worries { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; } }
+
+/* 悩みの絵。緑は Backlog、赤は未読と今の時刻だけに使う */
+.glimpse { --alert: #b84a3a; position: relative; overflow: hidden; height: 212px; background: #f0f3f7; color: #4c5666; font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sheet { position: absolute; inset: 16px 16px -12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgb(40 54 78 / .05), 0 10px 22px -6px rgb(40 54 78 / .18); }
+.count { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--alert); color: #fff; }
+
+.agenda { padding: 12px 12px 0; }
+.agenda p { display: flex; gap: 8px; margin-bottom: 5px; }
+.agenda time { flex: none; width: 30px; font-size: 10px; }
+.agenda span { flex: 1; padding: 8px 10px; border-left: 3px solid #b4bdcb; border-radius: 7px; background: #eef1f6; }
+.agenda .now { align-items: center; margin-block: 7px; color: var(--alert); font-weight: 700; }
+.agenda .now::after { content: ""; flex: 1; height: 7px; background: radial-gradient(circle at 3.5px, currentColor 3.5px, transparent 4px), linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat; }
+.agenda .unread { align-items: center; padding: 9px 10px; border-radius: 8px; background: var(--green); color: #fff; font-weight: 700; }
+
+/* 何度も開いた画面を、後ろに重ねて見せる */
+.tab { inset: 40px 20px -12px; }
+.tab:nth-child(1) { inset: 16px 40px auto; height: 60px; opacity: .55; }
+.tab:nth-child(2) { inset: 28px 30px auto; height: 60px; opacity: .8; }
+.tab p { text-align: center; }
+.tab .url { margin: 8px 12px 0; border-radius: 6px; background: #f0f3f7; line-height: 18px; }
+.tab svg { display: block; width: 44px; margin: 30px auto 10px; padding: 11px; border-radius: 50%; background: var(--mint-wash); fill: none; stroke: var(--green); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.messages p { display: flex; align-items: center; gap: 8px; height: 43px; padding-inline: 12px; border-bottom: 1px solid #e8ebf0; }
+.messages .total { height: 36px; color: var(--ink); font-weight: 700; }
+.messages i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #e4e8ef; font-size: 10px; font-style: normal; font-weight: 700; }
+.messages span b { display: block; color: var(--ink); }
+.messages small { margin-left: auto; font-size: 10px; }
+.messages .mine i { background: var(--green); color: #fff; }
+.messages .mine b { color: var(--green); }
+.glimpse:has(.messages)::after { content: ""; position: absolute; inset: auto 0 0; height: 40px; background: linear-gradient(transparent, #f0f3f7); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .agenda p, .tab { animation: appear .4s cubic-bezier(.2, 0, 0, 1) backwards; }
+  .agenda p:nth-child(2) { animation-delay: .35s; }
+  .agenda p:nth-child(3) { animation-delay: .7s; }
+  .agenda .now { animation-delay: 1.05s; }
+  .agenda .unread { animation-delay: 1.5s; }
+  .tab:nth-child(2) { animation-delay: .5s; }
+  .tab:nth-child(3) { animation-delay: 1s; }
+  .tab svg { animation: ring .7s 1.4s; }
+  /* 下の行から順に届き、新しい連絡が Backlog を押し下げる */
+  .messages p:not(.total) { overflow: hidden; animation: push .35s cubic-bezier(.2, 0, 0, 1) backwards; }
+  .messages p:nth-child(4) { animation-delay: .5s; }
+  .messages p:nth-child(3) { animation-delay: 1s; }
+  .messages p:nth-child(2) { animation-delay: 1.5s; }
+}
+@keyframes appear { from { opacity: 0; transform: translateY(10px); } }
+@keyframes ring { 20%, 60% { transform: rotate(12deg); } 40%, 80% { transform: rotate(-12deg); } }
+@keyframes push { from { height: 0; opacity: 0; } }
 
 /* 3. 気づいて、開いて、邪魔しない */
 .daily { padding-block: var(--section); }

@@ -23,4 +23,16 @@ import Layout from "../layouts/Layout.astro";
     <Faq />
     <Closing />
   </main>
+  <script>
+    // 2 段目と 3 段目の絵は、画面に入ったときに一度だけ動かす
+    for (const figure of document.querySelectorAll(".glimpse, .figure")) {
+      const motions = figure.getAnimations({ subtree: true });
+      motions.forEach((motion) => motion.pause());
+      new IntersectionObserver(([entry], observer) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        motions.forEach((motion) => motion.play());
+      }, { threshold: 0.6 }).observe(figure);
+    }
+  </script>
 </Layout>
