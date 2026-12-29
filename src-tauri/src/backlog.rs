@@ -85,7 +85,7 @@ pub fn reason_label(reason: i32) -> &'static str {
     }
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NotificationItem {
     pub id: u64,

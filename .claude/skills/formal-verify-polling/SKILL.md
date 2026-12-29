@@ -1,6 +1,6 @@
 ---
 name: formal-verify-polling
-description: Backbell が同じ Backlog お知らせを二度通知しないかを、TLA+ のモデル検査で全順序について調べる。run_poll_cycle、set_host、set_poll_interval、check_now、spawn_poll_loop、poll_once、open_notification_by_id、mark_read、list_unread、DedupState、state.json の読み書きを変えるとき、または確認の開始元を増やすときに使う。
+description: Backbell が同じ Backlog お知らせを二度通知しないかを、TLA+ のモデル検査で全順序について調べる。run_poll_cycle、set_host、set_poll_interval、check_now、spawn_poll_loop、poll_once、spawn_show、open_item、open_click_target、mark_read、list_unread、DedupState、state.json の読み書きを変えるとき、または確認の開始元を増やすときに使う。
 ---
 
 # 重複通知の形式検証
@@ -40,10 +40,11 @@ description: Backbell が同じ Backlog お知らせを二度通知しないか�
 | `CopyDedup` | `run_poll_cycle` の `guard.persisted.dedup.clone()` |
 | `FetchOk` / `FetchErr` | `src-tauri/src/poller.rs` `poll_once` と、その中の `src-tauri/src/dedup.rs` `DedupState::apply` |
 | `Store` | `run_poll_cycle` の `Ok` 分岐のロック区間（`guard.persisted.dedup = dedup`、`save_persisted_state`、`src-tauri/src/poller.rs` `list_unread`） |
-| `Show` | `run_poll_cycle` の `for item in &outcome.new_notifications` の 1 回分 |
-| `MarkAtServer` | `src-tauri/src/lib.rs` `open_notification_by_id` の POST が Backlog に届いた時点。`PollControl.running` を持たないので、確認のどの区間とも重なる |
-| `MarkDone` | `open_notification_by_id` の `guard.mark_read(...)`。`read_ids` に足し、`recent` から外す |
-| `MarkResponseLost` | `open_notification_by_id` の `Err` 分岐のうち、Backlog では既読になっていた場合。`open_error` だけを書く |
+| `Enqueue` | `run_poll_cycle` の `spawn_show(...)`。送信を別のタスクに任せ、確認は先に終わる |
+| `Show` | `spawn_show` のタスクが `os_notification::show` で送る 1 件分。`PollControl.running` を持たないので、次の確認のどの区間とも重なる |
+| `MarkAtServer` | `src-tauri/src/lib.rs` `open_item` の POST が Backlog に届いた時点。`PollControl.running` を持たないので、確認のどの区間とも重なる。開始元は `open_notification_by_id`（一覧とトレイ）と `open_click_target`（通知のクリック） |
+| `MarkDone` | `open_item` の `guard.mark_read(...)`。`read_ids` に足し、`recent` から外す |
+| `MarkResponseLost` | `open_item` の `Err` 分岐のうち、Backlog では既読になっていた場合。`open_error` だけを書く |
 | `SaveSettings` | `set_host` が `PollControl.running` を持つ区間と、その中の `src-tauri/src/poller.rs` `replace_settings`。スペースが同じなら `persisted.dedup` に触れない。`set_poll_interval` も `replace_settings` を呼ぶが、スペースを変えない |
 | `Restart` | 終了と再起動。`RuntimeState::new` が `load_persisted_state` で読み戻す。`read_ids` と `recent` は空になる |
 
@@ -70,5 +71,5 @@ description: Backbell が同じ Backlog お知らせを二度通知しないか�
 - お知らせの id は 3 種類、同時に進む確認は 2 つまで。順序の長さに上限はない。
 - 未読一覧は毎回、id の任意の組み合わせとする。ただし、要求を送る前に Backlog 側で既読だった id は含まない。Backlog に既読を未読へ戻す操作がなく、既読化に成功した後の要求には必ず既読と返ることを前提にしている。
 - `state.json` への保存は成功し、途中で切れない。コードは `save_persisted_state` の失敗を無視するので、保存に失敗して再起動した場合は対象外である。
-- 確かめるのは「二度鳴らない」だけである。新着を必ず通知することは確かめない。保存直後に終了すると、その通知は出ない。
+- 確かめるのは「二度鳴らない」だけである。新着を必ず通知することは確かめない。保存直後や、通知の許可に答える前に終了すると、その通知は出ない。
 - 接続先スペースの切り替え、一時停止、画面とトレイの状態表示、OS が通知を実際に出すかどうかは対象外である。
