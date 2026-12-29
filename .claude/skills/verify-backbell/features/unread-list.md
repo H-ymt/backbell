@@ -1,6 +1,6 @@
 # 未読一覧
 
-自分宛ての未読お知らせを一覧で見て、選んだ課題を既定のブラウザで開く。
+自分宛ての未読お知らせを一覧で見て、選んだ課題や PR を既定のブラウザで開く。
 
 ## Sub-features
 
@@ -9,8 +9,8 @@
 - `list-new`: 次の取得で増えた未読が一覧に出て、OS 通知が出る。新着が 3 件以上なら 1 件にまとめる。通知の表示とクリックは [OS 通知](os-notification.md) で確かめる。
 - `list-count`: 未読数がサイドバーの「お知らせ」の横に出る。
 - `list-open`: 行を選ぶと `https://<host>/view/<issueKey>` を開き、Backlog でも既読にして、行と未読数からすぐに外す。コメントのお知らせは `#comment-<id>` まで開く。
-
-- `list-open-failed`: 既読にできなくても課題は開く。行は残り、「〜を既読にできませんでした」と理由が出る。次にお知らせを開くか、そのお知らせが一覧から消えると、表示も消える。
+- `list-open-pr`: PR のお知らせは `PR #<番号>` と PR の件名で並び、行を選ぶと `https://<host>/git/<projectKey>/<リポジトリ名>/pullRequests/<番号>` を開く。課題が付いた PR でも、課題ではなく PR を開く。リポジトリが分からなければスペースのトップを開く。
+- `list-open-failed`: 既読にできなくても課題や PR は開く。行は残り、「〜を既読にできませんでした」と理由が出る。次にお知らせを開くか、そのお知らせが一覧から消えると、表示も消える。
 - `list-open-race`: 開く前に始まった確認が古い応答を返しても、開いた行は戻らない。
 
 ## How to get to it (user POV)
@@ -76,9 +76,25 @@ control-backbell capture unread-list/many-new
 
 `many` は 101 件を持ち、最新 100 件にある未読は `MANY-1100`、`1081`、`1080`、`1001` の 4 件。101 件目の `MANY-1000` は出ない。`many-new` は `MANY-1101` が増え、`MANY-1001` が 101 件目に下がって消える。
 
+PR のお知らせを確かめるときは、モックを `pr` にする。未読の PR が 2 件増える。id 21 の `PR #8` には課題 `PROJ-9` が付いていて、id 20 の `PR #7` には付いていない。`pr-no-url` は、リポジトリのない id 22 の `PR #9` をさらに加える。行を選ぶ操作は、利用者の了解を得てから行う。
+
+```bash
+control-backbell mock pr
+control-backbell click "今すぐ確認"
+control-backbell wait-text "PR #8"
+control-backbell capture unread-list/pr            # PR #8 と PR #7 が件名付きで並び、PROJ-9 は出ない
+control-backbell click "PR #8"                     # https://example.backlog.jp/git/PROJ/sample-app/pullRequests/8
+control-backbell click "PR #7"                     # https://example.backlog.jp/git/PROJ/sample-app/pullRequests/7
+control-backbell mock pr-no-url
+control-backbell click "今すぐ確認"
+control-backbell wait-text "PR #9"
+control-backbell click "PR #9"                     # https://example.backlog.jp/
+control-backbell capture unread-list/pr-opened     # PR の行が 3 件とも消える
+```
+
 合格の条件:
 
-- 行に課題キー、理由（「担当者に設定」など）、件名、送信者と本文、時刻が出る。
+- 行に課題キーか PR の番号、理由（「担当者に設定」など）、件名、送信者と本文、時刻が出る。
 - 時刻は 7 日未満なら「3時間前」のような相対表記、それより前は現地の日時になる。`2026-01-01T00:00:00Z` のような生の時刻が出ない。
 - 既読の `PROJ-2` が出ない。
 
