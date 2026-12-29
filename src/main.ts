@@ -39,6 +39,7 @@ const shownValues: Record<SettingField, string> = { host: "", "api-key": "", int
 const savingValues = new Map<SettingField, string>();
 let currentNotifications: NotificationItem[] = [];
 let currentStatus: AppStatus | null = null;
+let latestRefresh = 0;
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -119,6 +120,7 @@ function renderShell(): void {
           <button type="button" class="secondary compact-btn" id="status-settings-action" hidden>設定を開く</button>
         </div>
         <p class="error-text" id="error-message" role="alert"></p>
+        <p class="error-text" id="open-error" role="alert"></p>
 
         <section class="panel" id="panel-inbox" aria-labelledby="page-title">
           <p class="empty" id="notifications-empty" hidden>未読お知らせはありません。</p>
@@ -252,6 +254,18 @@ function monitorLabel(status: AppStatus): string {
 
 function setError(message: string): void {
   el("error-message").textContent = message;
+  if (message) {
+    el("main").scrollTop = 0;
+  }
+}
+
+function showOpenError(message: string): void {
+  const node = el("open-error");
+  // 画面の更新のたびに同じ文言を入れ直すと、スクリーンリーダーが繰り返し読み上げる。
+  if (node.textContent === message) {
+    return;
+  }
+  node.textContent = message;
   if (message) {
     el("main").scrollTop = 0;
   }
@@ -434,14 +448,13 @@ function renderNotifications(items: NotificationItem[]): void {
     const li = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
-    button.className = item.opened ? "item opened" : "item";
+    button.className = "item";
     button.setAttribute("data-notification-id", String(item.id));
     button.title = "ブラウザで開く";
     button.innerHTML = `
       <div class="item-meta">
         <span class="item-key"></span>
         <span class="item-reason"></span>
-        <span class="item-opened-badge" hidden>開封済み</span>
         <span class="item-end">
           <time class="item-time"></time>
           ${icon("arrow-up-right", 16)}
@@ -452,7 +465,6 @@ function renderNotifications(items: NotificationItem[]): void {
     `;
     const keyEl = button.querySelector<HTMLElement>(".item-key");
     const reasonEl = button.querySelector<HTMLElement>(".item-reason");
-    const openedEl = button.querySelector<HTMLElement>(".item-opened-badge");
     const titleEl = button.querySelector<HTMLElement>(".item-title");
     const bodyEl = button.querySelector<HTMLElement>(".item-body");
     const timeEl = button.querySelector<HTMLTimeElement>(".item-time");
@@ -463,9 +475,6 @@ function renderNotifications(items: NotificationItem[]): void {
     }
     if (reasonEl) {
       reasonEl.textContent = item.reasonLabel;
-    }
-    if (openedEl) {
-      openedEl.hidden = !item.opened;
     }
     if (titleEl) {
       titleEl.textContent = item.summary;
@@ -499,7 +508,11 @@ function renderNotifications(items: NotificationItem[]): void {
         timeEl.title = abs;
       }
     }
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
+      // ダブルクリックの 2 回目は、1 件目が消えて繰り上がった別のお知らせに当たり、既読にしてしまう。
+      if (event.detail > 1) {
+        return;
+      }
       void invoke("open_notification", { id: item.id }).catch((err: unknown) => {
         setError(String(err));
       });
@@ -510,15 +523,22 @@ function renderNotifications(items: NotificationItem[]): void {
 }
 
 async function refresh(): Promise<void> {
-  const [status, settings, notifications] = await Promise.all([
+  const current = ++latestRefresh;
+  const [status, settings, notifications, openError] = await Promise.all([
     invoke<AppStatus>("get_status"),
     invoke<PublicSettings>("get_settings"),
     invoke<NotificationItem[]>("get_recent_notifications"),
+    invoke<string | null>("get_open_error"),
   ]);
+  // 先に始めた取得が後から届くと、外したお知らせが戻って見える。
+  if (current !== latestRefresh) {
+    return;
+  }
   applyStatus(status);
   applySettings(settings);
   renderNotifications(notifications);
   applyEmptyState(notifications, settings, status);
+  showOpenError(openError ?? "");
 }
 
 async function loadAutostart(): Promise<void> {
