@@ -7,9 +7,6 @@
       "../public/licenses/keyline-icons.txt": "licenses/keyline-icons.txt",
       "../node_modules/@fontsource-variable/inter/LICENSE": "licenses/inter.txt",
       "../node_modules/@tauri-apps/api/LICENSE-MIT": "licenses/tauri-api.txt"
-    },
-    "macOS": {
-      "signingIdentity": null
     }
   }
 }

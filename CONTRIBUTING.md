@@ -32,7 +32,7 @@ pnpm tauri build
 ```
 
 生成したアプリとインストーラーは `src-tauri/target/release/bundle/` に出力されます。
-macOS 版には、通知を出すために必要な簡易署名（ad-hoc 署名）だけが付きます。配布用の署名と公証は行わないため、配布するときは「[リリース](#リリース)」の手順を使用してください。
+macOS 版には、通知を出すために必要な簡易署名（ad-hoc 署名）だけが付きます。
 
 ## テスト
 
@@ -67,6 +67,9 @@ Windows で `XDG_CONFIG_HOME` と `HOME` のどちらも設定していないと
 2. GitHub Actions の `Release` を `main` で手動実行し、macOS 版を含む Release の下書きを作成します。
 3. 下書きのアプリを実機で確認してから公開します。
 
+Apple Developer Program には登録していないため、配布版も簡易署名だけで、Apple の公証は受けていません。
+利用者には、README の「[初めて開くとき](README.md#初めて開くとき)」の手順で起動を許可してもらいます。
+
 公開すると、導入済みのアプリに更新が表示されます。
 Release が下書きの間と、リポジトリが非公開の間は、更新は表示されません。
 
@@ -78,12 +81,6 @@ Rust のライブラリは [`about.toml`](src-tauri/about.toml) の設定で自�
 
 ### 必要な Secrets
 
-リリースでは署名と公証を行うため、Apple Developer Program への登録が必要です。
-次の Secrets は1つでも不足するとビルドの前に失敗します。
-
-- `APPLE_CERTIFICATE`: Developer ID Application 証明書（.p12）を base64 に変換したもの
-- `APPLE_CERTIFICATE_PASSWORD`: .p12 のパスワード
-- `APPLE_ID`、`APPLE_PASSWORD`、`APPLE_TEAM_ID`: 公証に使用する Apple ID、アプリ用パスワード、チーム ID
 - `TAURI_SIGNING_PRIVATE_KEY`: 更新ファイルの署名に使用する秘密鍵の内容
 
 秘密鍵にパスワードを設定したときは、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` も登録してください。
