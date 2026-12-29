@@ -306,7 +306,7 @@ def main() -> None:
     command("click-notification", cmd_click_notification, ("text", {}))
     command("capture-notification", cmd_capture_notification, ("text", {}), ("name", {}))
     command("wait-text", cmd_wait_text, ("text", {}), ("--timeout", {"type": float, "default": 8}))
-    command("mock", cmd_mock, ("mode", {"choices": ["ok", "slow", "mark-500", "many", "many-new", "pr", "pr-no-url", "401", "429", "drop"]}))
+    command("mock", cmd_mock, ("mode", {"choices": ["ok", "slow", "mark-500", "many", "many-new", "pr", "pr-no-url", "lp", "401", "429", "drop"]}))
     command("capture", cmd_capture, ("name", {}))
     command("cleanup", cmd_cleanup)
     args = parser.parse_args()

@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 import time
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -88,7 +89,32 @@ PR = [
 ]
 PR_NO_URL = [pull_request(22, 9, "リポジトリ不明の PR", repository=False, issue=True), *PR]
 
-PAYLOADS = {"many": many(1100), "many-new": many(1101), "pr": PR, "pr-no-url": PR_NO_URL}
+
+def lp() -> list[dict]:
+    """LP に載せる実画面の撮影用。「3分前」のような表示になるよう、時刻は起動時から数える。"""
+    rows = [
+        (3, 2, "DEMO-12", "ログイン画面の修正", "田中", "確認をお願いします"),
+        (12, 2, "DEMO-15", "見積書の確認", "佐藤", "金額を直しました"),
+        (60, 1, "DEMO-18", "バナー画像の差し替え", "鈴木", None),
+        (125, 2, "DEMO-9", "採用ページの公開日", "田中", "月曜でお願いします"),
+        (190, 4, "DEMO-7", "お問い合わせフォームの文言", "高橋", "送信後の文面を追加しました"),
+    ]
+    now = datetime.now(timezone.utc)
+    return [
+        {
+            "id": 2000 - index,
+            "alreadyRead": False,
+            "reason": reason,
+            "issue": {"issueKey": key, "summary": summary},
+            "comment": {"content": content} if content else None,
+            "sender": {"name": sender},
+            "created": (now - timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        for index, (minutes, reason, key, summary, sender, content) in enumerate(rows)
+    ]
+
+
+PAYLOADS = {"many": many(1100), "many-new": many(1101), "pr": PR, "pr-no-url": PR_NO_URL, "lp": lp()}
 # GET は成功する応答の変種。slow は未読一覧を先に決めてから遅れて返し、mark-500 は既読化だけ失敗させる。
 GET_OK = {"ok", "slow", "mark-500", *PAYLOADS}
 SLOW_SECONDS = 8
