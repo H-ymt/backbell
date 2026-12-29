@@ -5,8 +5,10 @@ use thiserror::Error;
 pub enum ApiError {
     #[error("APIキーが設定されていません")]
     MissingApiKey,
-    #[error("スペースホストが不正です")]
+    #[error("スペースホストは example.backlog.jp の形で入力してください（backlog.jp / backlog.com / backlogtool.com）")]
     InvalidHost,
+    #[error("キーチェーンを利用できません: {0}")]
+    Keychain(String),
     #[error("認証に失敗しました (HTTP {status})")]
     Auth { status: u16 },
     #[error("レート制限に達しました (HTTP 429)")]
@@ -27,7 +29,7 @@ impl ApiError {
             Self::Auth { .. } => "auth_error",
             Self::RateLimited => "rate_limited",
             Self::Network(_) => "network_error",
-            Self::Http { .. } | Self::Parse(_) => "error",
+            Self::Http { .. } | Self::Parse(_) | Self::Keychain(_) => "error",
         }
     }
 
@@ -110,7 +112,7 @@ mod tests {
 
     #[test]
     fn sanitizes_query_strings_in_network_errors() {
-        let raw = "error sending request for url (https://example.backlog.jp/api/v2/notifications?apiKey=secret-value&count=20)";
+        let raw = "error sending request for url (https://example.backlog.jp/api/v2/notifications?apiKey=secret-value&count=100)";
         let sanitized = sanitize_network_message(raw);
         assert!(!sanitized.contains("secret-value"));
         assert!(sanitized.contains("[redacted]"));

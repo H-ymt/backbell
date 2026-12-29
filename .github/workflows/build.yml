@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    name: Test and typecheck Bling
+    name: Test and typecheck Backbell
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,8 +36,8 @@ jobs:
             patchelf
       - name: Install frontend dependencies
         run: pnpm install
-      - name: Frontend typecheck and build
-        run: pnpm typecheck && pnpm build
+      - name: Frontend lint, format check, typecheck and build
+        run: pnpm lint && pnpm fmt:check && pnpm typecheck && pnpm build
       - name: Rust check, lint, and tests
         working-directory: src-tauri
         run: |
@@ -46,7 +46,7 @@ jobs:
           cargo test
 
   build:
-    name: Bundle Bling (${{ matrix.os }})
+    name: Bundle Backbell (${{ matrix.os }})
     needs: test
     strategy:
       fail-fast: false

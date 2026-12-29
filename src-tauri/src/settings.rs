@@ -1,30 +1,51 @@
-use crate::urls::{normalize_host, DEFAULT_HOST};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
+use tauri::Theme;
 
 /// PoC implementation guard. The production minimum interval is undecided.
 pub const MIN_POLL_INTERVAL_SECS: u64 = 15;
 pub const DEFAULT_POLL_INTERVAL_SECS: u64 = 60;
 
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Appearance {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+impl Appearance {
+    /// `None` は OS の設定に従う。
+    pub fn theme(self) -> Option<Theme> {
+        match self {
+            Self::System => None,
+            Self::Light => Some(Theme::Light),
+            Self::Dark => Some(Theme::Dark),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub host: String,
-    #[serde(default)]
+    /// キーチェーンから読む。ファイルには書かない。
+    #[serde(skip)]
     pub api_key: String,
     pub poll_interval_secs: u64,
     #[serde(default)]
-    pub first_run_test_notification: bool,
+    pub appearance: Appearance,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            host: DEFAULT_HOST.to_string(),
+            host: String::new(),
             api_key: String::new(),
             poll_interval_secs: DEFAULT_POLL_INTERVAL_SECS,
-            first_run_test_notification: false,
+            appearance: Appearance::default(),
         }
     }
 }
@@ -35,7 +56,6 @@ pub struct PublicSettings {
     pub host: String,
     pub api_key_set: bool,
     pub poll_interval_secs: u64,
-    pub first_run_test_notification: bool,
     pub min_poll_interval_secs: u64,
 }
 
@@ -45,20 +65,18 @@ impl Settings {
             host: self.host.clone(),
             api_key_set: !self.api_key.trim().is_empty(),
             poll_interval_secs: self.poll_interval_secs,
-            first_run_test_notification: self.first_run_test_notification,
             min_poll_interval_secs: MIN_POLL_INTERVAL_SECS,
         }
     }
+}
 
-    pub fn validate_and_normalize(&mut self) -> Result<(), String> {
-        self.host = normalize_host(&self.host).map_err(|err| err.to_string())?;
-        if self.poll_interval_secs < MIN_POLL_INTERVAL_SECS {
-            return Err(format!(
-                "ポーリング間隔は {MIN_POLL_INTERVAL_SECS} 秒以上にしてください"
-            ));
-        }
-        Ok(())
+pub fn validate_poll_interval(secs: u64) -> Result<(), String> {
+    if secs < MIN_POLL_INTERVAL_SECS {
+        return Err(format!(
+            "確認間隔は {MIN_POLL_INTERVAL_SECS} 秒以上にしてください"
+        ));
     }
+    Ok(())
 }
 
 pub fn data_dir() -> PathBuf {
@@ -72,15 +90,15 @@ pub fn data_dir() -> PathBuf {
 
 fn dirs_fallback() -> PathBuf {
     if let Some(base) = std::env::var_os("XDG_CONFIG_HOME") {
-        return PathBuf::from(base).join("bling");
+        return PathBuf::from(base).join("backbell");
     }
     if let Some(home) = std::env::var_os("HOME") {
-        return PathBuf::from(home).join(".config").join("bling");
+        return PathBuf::from(home).join(".config").join("backbell");
     }
     if let Some(appdata) = std::env::var_os("APPDATA") {
-        return PathBuf::from(appdata).join("bling");
+        return PathBuf::from(appdata).join("backbell");
     }
-    PathBuf::from(".bling")
+    PathBuf::from(".backbell")
 }
 
 pub fn settings_path(dir: &Path) -> PathBuf {
@@ -126,18 +144,33 @@ mod tests {
 
     #[test]
     fn rejects_interval_below_guard() {
-        let mut settings = Settings {
-            poll_interval_secs: 5,
-            ..Settings::default()
-        };
-        let err = settings.validate_and_normalize().unwrap_err();
-        assert!(err.contains("15"));
+        assert!(validate_poll_interval(14).unwrap_err().contains("15"));
+        assert!(validate_poll_interval(15).is_ok());
     }
 
     #[test]
-    fn default_host_and_interval() {
-        let settings = Settings::default();
-        assert_eq!(settings.host, DEFAULT_HOST);
-        assert_eq!(settings.poll_interval_secs, 60);
+    fn settings_file_without_appearance_keeps_other_values() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            settings_path(dir.path()),
+            r#"{"host":"example.backlog.jp","pollIntervalSecs":180}"#,
+        )
+        .unwrap();
+        let settings = load_settings(dir.path());
+        assert_eq!(settings.host, "example.backlog.jp");
+        assert_eq!(settings.poll_interval_secs, 180);
+        assert_eq!(settings.appearance, Appearance::System);
+    }
+
+    #[test]
+    fn api_key_is_not_written_to_settings_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = Settings {
+            api_key: "test-api-key-not-real".into(),
+            ..Settings::default()
+        };
+        save_settings(dir.path(), &settings).unwrap();
+        let raw = fs::read_to_string(settings_path(dir.path())).unwrap();
+        assert!(!raw.contains("test-api-key-not-real"));
     }
 }
