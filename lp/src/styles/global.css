@@ -31,6 +31,8 @@ code { font: inherit; font-weight: 700; }
 
 /* 文節の途中では折り返さない。折り返す位置は HTML の wbr で決める */
 h1, h2 { font-family: "Gen Interface JP Display", "Gen Interface JP", "Hiragino Sans", "Yu Gothic UI", sans-serif; font-weight: 700; font-feature-settings: "palt"; text-align: center; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+/* 1 行に収まる幅では、まとまりの途中で折り返さない */
+.phrase { display: inline-block; }
 h1 { font-size: clamp(29px, 4.4vw, 50px); line-height: 1.36; }
 h2 { font-size: clamp(26px, 3.6vw, 42px); line-height: 1.42; }
 h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
@@ -39,7 +41,8 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .button { padding: 14px 29px; border: 1px solid transparent; border-radius: 999px; background: var(--green); color: #fff; font-weight: 700; line-height: 1.5; text-decoration: none; transition: background-color .15s, scale .15s; -webkit-tap-highlight-color: transparent; }
 .button:active { scale: .97; }
 @media (hover: hover) { .button:hover { background: var(--green-deep); } }
-.requirements { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 14px; font-size: 13px; color: var(--ink-soft); }
+.requirements { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 14px; font-size: 13px; font-feature-settings: "palt"; color: var(--ink-soft); }
+@media (max-width: 379.98px) { .requirements { font-size: 12px; } }
 .requirements li:not(:last-child)::after { content: "・" / ""; margin-inline: 4px; }
 
 /* Mac の通知。3 段目と 5 段目で使う */
