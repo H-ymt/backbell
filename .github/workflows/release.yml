@@ -61,5 +61,7 @@ jobs:
           tagName: v__VERSION__
           releaseName: Backbell v__VERSION__
           releaseCommitish: ${{ github.sha }}
+          # LP から最新版へ直接リンクできるよう、バージョンを入れない
+          releaseAssetNamePattern: "[name]_[arch][ext]"
           releaseDraft: true
           args: --config src-tauri/tauri.release.conf.json --target universal-apple-darwin
