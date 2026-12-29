@@ -188,9 +188,8 @@ $(".log").innerHTML = POSTS.map((p) => `
   <div class="post ${p.mine ? "mine" : ""}">${avatar(p)}
     <div><div class="who">${p.who}<time>${p.time}</time></div><div class="what">${p.what}</div></div>${p.mine ? "<mark>自分宛て</mark>" : ""}</div>`).join("");
 $(".notifications").innerHTML = INBOX.map((n) => `
-  <li><button class="item"><div class="item-copy"><div class="item-meta"><span class="item-key">${n.key}</span><span class="item-reason">${n.reason}</span><time class="item-time">${n.time}</time></div>
-    <div class="item-title">${n.title}</div><div class="item-body"><span class="item-sender">${n.sender}: </span>${n.body}</div></div>
-    <span class="open-icon"><svg class="app-icon" viewBox="0 0 24 24" width="16" height="16"><path d="M6 6H17.5C17.77614 6 18 6.22386 18 6.5V18M7.2 16.8L17.4 6.6"/></svg></span></button></li>`).join("");
+  <li><button class="item"><div class="item-meta"><span class="item-key">${n.key}</span><span class="item-reason">${n.reason}</span><span class="item-end"><time class="item-time">${n.time}</time><svg class="app-icon" viewBox="0 0 24 24" width="16" height="16"><path d="M6 6H17.5C17.77614 6 18 6.22386 18 6.5V18M7.2 16.8L17.4 6.6"/></svg></span></div>
+    <div class="item-title">${n.title}</div><div class="item-body"><span class="item-sender">${n.sender}: </span>${n.body}</div></button></li>`).join("");
 
 function placeCamera({ x, y, z }) {
   const scale = z * Math.max(innerWidth / 1440, innerHeight / 900);
