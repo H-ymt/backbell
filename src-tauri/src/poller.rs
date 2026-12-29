@@ -150,29 +150,24 @@ pub fn now_label() -> String {
     Local::now().format("%m/%d %H:%M").to_string()
 }
 
-fn to_items<'a>(
-    host: &str,
-    notifications: impl Iterator<Item = &'a Notification>,
-) -> Vec<NotificationItem> {
-    notifications
-        .map(|item| NotificationItem {
-            id: item.id,
-            already_read: item.already_read,
-            reason: item.reason,
-            reason_label: reason_label(item.reason).to_string(),
-            summary: item.summary_text(),
-            issue_key: item.issue_key().map(ToOwned::to_owned),
-            url: notification_target_url(host, item).unwrap_or_else(|_| format!("https://{host}/")),
-            created: item.created.clone(),
-            sender_name: item.sender.as_ref().and_then(|sender| sender.name.clone()),
-            body: item
-                .comment
-                .as_ref()
-                .and_then(|comment| comment.content.clone())
-                .filter(|content| !content.is_empty())
-                .map(|content| content.chars().take(120).collect()),
-        })
-        .collect()
+fn to_item(host: &str, item: &Notification) -> NotificationItem {
+    NotificationItem {
+        id: item.id,
+        already_read: item.already_read,
+        reason: item.reason,
+        reason_label: reason_label(item.reason).to_string(),
+        summary: item.summary_text(),
+        issue_key: item.issue_key().map(ToOwned::to_owned),
+        url: notification_target_url(host, item).unwrap_or_else(|_| format!("https://{host}/")),
+        created: item.created.clone(),
+        sender_name: item.sender.as_ref().and_then(|sender| sender.name.clone()),
+        body: item
+            .comment
+            .as_ref()
+            .and_then(|comment| comment.content.clone())
+            .filter(|content| !content.is_empty())
+            .map(|content| content.chars().take(120).collect()),
+    }
 }
 
 pub async fn poll_once(
@@ -265,12 +260,11 @@ impl RuntimeState {
     }
 
     pub fn list_unread(&mut self, unread: &[Notification]) {
-        self.recent = to_items(
-            &self.settings.host,
-            unread
-                .iter()
-                .filter(|item| !self.read_ids.contains(&item.id)),
-        );
+        self.recent = unread
+            .iter()
+            .filter(|item| !self.read_ids.contains(&item.id))
+            .map(|item| to_item(&self.settings.host, item))
+            .collect();
     }
 
     /// `host` は既読にしたお知らせのスペース。id はスペースごとのものなので、
@@ -337,16 +331,46 @@ pub fn notification_body(item: &Notification) -> String {
     }
 }
 
-/// 新着件数に応じて OS 通知の (title, body) 一覧を組み立てる。
+/// OS 通知をクリックしたときに開くもの。通知に付けて OS に預けるので、
+/// 一覧から消えた後やアプリを再起動した後のクリックでも読み戻せる。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ClickTarget {
+    /// `host` はお知らせのスペース。クリックするまでに接続先が変わっていることがある。
+    Item {
+        host: String,
+        item: Box<NotificationItem>,
+    },
+    Inbox,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OsNotification {
+    pub title: String,
+    pub body: String,
+    pub target: ClickTarget,
+}
+
+/// 新着件数に応じて OS 通知を組み立てる。
 /// 3 件以上同時に届いた場合は、通知の連打を防ぐため 1 通のまとめ通知にする。
-pub fn build_os_notifications(new_notifications: &[Notification]) -> Vec<(String, String)> {
+pub fn build_os_notifications(
+    host: &str,
+    new_notifications: &[Notification],
+) -> Vec<OsNotification> {
     if new_notifications.is_empty() {
         return Vec::new();
     }
     if new_notifications.len() <= MAX_INDIVIDUAL_NOTIFICATIONS {
         return new_notifications
             .iter()
-            .map(|item| (notification_title(item), notification_body(item)))
+            .map(|item| OsNotification {
+                title: notification_title(item),
+                body: notification_body(item),
+                target: ClickTarget::Item {
+                    host: host.to_owned(),
+                    item: Box::new(to_item(host, item)),
+                },
+            })
             .collect();
     }
     let first = &new_notifications[0];
@@ -357,7 +381,11 @@ pub fn build_os_notifications(new_notifications: &[Notification]) -> Vec<(String
         None => first.summary_text(),
     };
     let body = format!("{first_line}\nほか {rest} 件の新着があります");
-    vec![(title, body)]
+    vec![OsNotification {
+        title,
+        body,
+        target: ClickTarget::Inbox,
+    }]
 }
 
 #[cfg(test)]
@@ -427,11 +455,38 @@ mod tests {
             sample_notification(2, "PROJ-2", Some("佐藤"), None),
             sample_notification(3, "PROJ-3", None, None),
         ];
-        let built = build_os_notifications(&items);
+        let built = build_os_notifications("a.backlog.jp", &items);
         assert_eq!(built.len(), 1);
-        assert_eq!(built[0].0, "Backlog: 新着お知らせ 3 件");
-        assert!(built[0].1.contains("PROJ-1 件名-1"));
-        assert!(built[0].1.contains("ほか 2 件の新着があります"));
+        assert_eq!(built[0].title, "Backlog: 新着お知らせ 3 件");
+        assert!(built[0].body.contains("PROJ-1 件名-1"));
+        assert!(built[0].body.contains("ほか 2 件の新着があります"));
+        assert_eq!(built[0].target, ClickTarget::Inbox);
+    }
+
+    #[test]
+    fn individual_notification_opens_the_same_item_as_the_list() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut runtime = runtime_on(dir.path(), "a.backlog.jp");
+        let items = [
+            sample_notification(1, "PROJ-1", Some("田中"), Some("コメント1")),
+            sample_notification(2, "PROJ-2", None, None),
+        ];
+        runtime.list_unread(&items);
+
+        let targets: Vec<ClickTarget> = build_os_notifications("a.backlog.jp", &items)
+            .iter()
+            .map(|built| serde_json::to_string(&built.target).unwrap())
+            .map(|stored| serde_json::from_str(&stored).unwrap())
+            .collect();
+        let listed: Vec<ClickTarget> = runtime
+            .recent
+            .iter()
+            .map(|item| ClickTarget::Item {
+                host: "a.backlog.jp".into(),
+                item: Box::new(item.clone()),
+            })
+            .collect();
+        assert_eq!(targets, listed);
     }
 
     /// a.backlog.jp で id 1 を確認済みにし、`next_host` で保存して再起動したあと、

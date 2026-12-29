@@ -273,6 +273,7 @@ dependencies = [
  "keyring",
  "log",
  "objc2",
+ "objc2-foundation",
  "objc2-user-notifications",
  "reqwest 0.12.28",
  "serde",

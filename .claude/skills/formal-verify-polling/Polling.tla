@@ -1,6 +1,6 @@
 ------------------------------ MODULE Polling ------------------------------
 (* 確認処理 run_poll_cycle（src-tauri/src/lib.rs）が、同じお知らせを二度通知しないか。
-   open_notification_by_id で既読にしたお知らせが、古い応答で一覧に戻らないか。
+   open_item で既読にしたお知らせが、古い応答で一覧に戻らないか。
 
    アクション 1 つは、コードで途中に割り込まれない区間 1 つに対応する。
    区間の境目は state.lock().await の取得・解放と、HTTP 応答の待ちである。 *)
@@ -15,20 +15,21 @@ VARIABLES
   persisted,  \* guard.persisted.dedup（state.json にも同じ内容が書かれる）
   pc,         \* 各呼び出しが次に実行する区間
   dedup,      \* 各呼び出しのローカル変数 dedup
-  pending,    \* outcome.new_notifications のうち、まだ show() していない id
+  pending,    \* outcome.new_notifications のうち、まだ spawn_show に渡していない id
   readAtSend, \* 各確認の要求を送った時点で、Backlog 側で既読だった id
   unread,     \* outcome.unread の id
   serverRead, \* Backlog 側で既読の id
   marking,    \* 既読化が Backlog に届き、その応答をまだ処理していない id
   readIds,    \* guard.read_ids
   listed,     \* guard.recent の id
+  queued,     \* spawn_show に渡し、まだ送っていない通知の id ごとの数
   shown,      \* 検証用: id ごとの OS 通知の回数
   baseline,   \* 検証用: 最初に保存されたベースラインに含まれていた id
   removed     \* 検証用: 既読にできて一覧から外した id
 
 local == <<dedup, pending, readAtSend, unread>>
 opening == <<serverRead, marking, readIds, listed, removed>>
-vars == <<persisted, pc, local, opening, shown, baseline>>
+vars == <<persisted, pc, local, opening, queued, shown, baseline>>
 
 (* DedupState の seen_ids: Option<BTreeSet<u64>>。recorded が FALSE なら None を表す。 *)
 EmptyDedup == [seen_ids |-> {}, recorded |-> FALSE]
@@ -44,6 +45,7 @@ Init ==
   /\ marking = {}
   /\ readIds = {}
   /\ listed = {}
+  /\ queued = [i \in Ids |-> 0]
   /\ shown = [i \in Ids |-> 0]
   /\ baseline = {}
   /\ removed = {}
@@ -63,7 +65,7 @@ Start(c) ==
   /\ pc[c] = "idle"
   /\ Fault = "overlap" \/ \A other \in Cycles: pc[other] = "idle"
   /\ pc' = [pc EXCEPT ![c] = "copy"]
-  /\ UNCHANGED <<persisted, local, opening, shown, baseline>>
+  /\ UNCHANGED <<persisted, local, opening, queued, shown, baseline>>
 
 (* let mut dedup = { ... guard.persisted.dedup.clone() }
    この直後に要求を送る。応答は、送ってから届くまでのどこかの時点の状態なので、
@@ -73,7 +75,7 @@ CopyDedup(c) ==
   /\ dedup' = [dedup EXCEPT ![c] = persisted]
   /\ readAtSend' = [readAtSend EXCEPT ![c] = serverRead]
   /\ pc' = [pc EXCEPT ![c] = "fetch"]
-  /\ UNCHANGED <<persisted, pending, unread, opening, shown, baseline>>
+  /\ UNCHANGED <<persisted, pending, unread, opening, queued, shown, baseline>>
 
 (* poll_once の成功: 応答を受け、ローカルの複製に DedupState::apply をかける。
    未読一覧は、要求を送る前に既読だった id を除く Ids の任意の部分集合とする。 *)
@@ -88,16 +90,16 @@ FetchOk(c, response) ==
                        [seen_ids |-> seen \cup response, recorded |-> TRUE]]
         /\ pending' = [pending EXCEPT ![c] = new]
         /\ pc' = [pc EXCEPT ![c] =
-                    IF Fault = "showBeforeStore" /\ new /= {} THEN "show" ELSE "store"]
+                    IF Fault = "showBeforeStore" /\ new /= {} THEN "enqueue" ELSE "store"]
   /\ unread' = [unread EXCEPT ![c] = response]
   /\ readAtSend' = [readAtSend EXCEPT ![c] = {}]
-  /\ UNCHANGED <<persisted, opening, shown, baseline>>
+  /\ UNCHANGED <<persisted, opening, queued, shown, baseline>>
 
 (* poll_once の失敗: Err の分岐は persisted.dedup に触れない。 *)
 FetchErr(c) ==
   /\ pc[c] = "fetch"
   /\ Finish(c)
-  /\ UNCHANGED <<persisted, opening, shown, baseline>>
+  /\ UNCHANGED <<persisted, opening, queued, shown, baseline>>
 
 (* Ok の分岐のロック区間: guard.persisted.dedup = dedup; save_persisted_state(...);
    guard.list_unread(...)。list_unread は read_ids にある id を除く。 *)
@@ -108,35 +110,40 @@ Store(c) ==
   /\ listed' = IF Fault = "readIdsIgnored" THEN unread[c] ELSE unread[c] \ readIds
   /\ IF pending[c] = {}
        THEN Finish(c)
-       ELSE /\ pc' = [pc EXCEPT ![c] = "show"]
+       ELSE /\ pc' = [pc EXCEPT ![c] = "enqueue"]
             /\ unread' = [unread EXCEPT ![c] = {}]
             /\ UNCHANGED <<dedup, pending, readAtSend>>
-  /\ UNCHANGED <<serverRead, marking, readIds, removed, shown>>
+  /\ UNCHANGED <<serverRead, marking, readIds, removed, queued, shown>>
 
-(* for item in &outcome.new_notifications { ... .show() } の 1 回分。 *)
-Show(c, id) ==
-  /\ pc[c] = "show"
-  /\ id \in pending[c]
+(* spawn_show(app, build_os_notifications(...))。送信は別のタスクに任せ、確認は先に終わる。 *)
+Enqueue(c) ==
+  /\ pc[c] = "enqueue"
+  /\ queued' = [i \in Ids |-> IF i \in pending[c] THEN queued[i] + 1 ELSE queued[i]]
+  /\ IF Fault = "showBeforeStore"
+       THEN /\ pending' = [pending EXCEPT ![c] = {}]
+            /\ pc' = [pc EXCEPT ![c] = "store"]
+            /\ UNCHANGED <<dedup, readAtSend, unread>>
+       ELSE Finish(c)
+  /\ UNCHANGED <<persisted, opening, shown, baseline>>
+
+(* spawn_show のタスクが os_notification::show で 1 件を送る。running のロックを持たないので、
+   次の確認のどの区間とも重なる。 *)
+Show(id) ==
+  /\ queued[id] > 0
+  /\ queued' = [queued EXCEPT ![id] = @ - 1]
   /\ shown' = [shown EXCEPT ![id] = @ + 1]
-  /\ IF pending[c] /= {id}
-       THEN /\ pending' = [pending EXCEPT ![c] = @ \ {id}]
-            /\ UNCHANGED <<pc, dedup, readAtSend, unread>>
-       ELSE IF Fault = "showBeforeStore"
-         THEN /\ pending' = [pending EXCEPT ![c] = {}]
-              /\ pc' = [pc EXCEPT ![c] = "store"]
-              /\ UNCHANGED <<dedup, readAtSend, unread>>
-         ELSE Finish(c)
-  /\ UNCHANGED <<persisted, opening, baseline>>
+  /\ UNCHANGED <<persisted, pc, local, opening, baseline>>
 
-(* open_notification_by_id の POST が Backlog に届き、既読になる。確認のどの区間とも重なる。
-   開けるのは一度でも一覧に出た id だけで、その id は必ず persisted.dedup にある。
+(* open_item の POST が Backlog に届き、既読になる。確認のどの区間とも重なる。
+   開けるのは一覧に出た id と通知した id だけで、どちらも必ず persisted.dedup にある。
+   通知のクリックは、アプリを起動し直した後にも届く。
    POST を待つ間に一覧から消えていることもあるので、listed ではなく seen_ids で条件を付ける。 *)
 MarkAtServer(id) ==
   /\ id \in persisted.seen_ids
   /\ id \notin marking
   /\ serverRead' = serverRead \cup {id}
   /\ marking' = marking \cup {id}
-  /\ UNCHANGED <<persisted, pc, local, readIds, listed, removed, shown, baseline>>
+  /\ UNCHANGED <<persisted, pc, local, readIds, listed, removed, queued, shown, baseline>>
 
 (* 既読化の成功を受けた guard.mark_read(...) のロック区間。 *)
 MarkDone(id) ==
@@ -145,14 +152,14 @@ MarkDone(id) ==
   /\ readIds' = readIds \cup {id}
   /\ listed' = listed \ {id}
   /\ removed' = removed \cup {id}
-  /\ UNCHANGED <<persisted, pc, local, serverRead, shown, baseline>>
+  /\ UNCHANGED <<persisted, pc, local, serverRead, queued, shown, baseline>>
 
 (* Backlog では既読になったが、応答が届かず失敗として扱う。guard.open_error だけを書く。
    Backlog に届かなかった失敗は、ここにある変数を何も変えない。 *)
 MarkResponseLost(id) ==
   /\ id \in marking
   /\ marking' = marking \ {id}
-  /\ UNCHANGED <<persisted, pc, local, serverRead, readIds, listed, removed, shown, baseline>>
+  /\ UNCHANGED <<persisted, pc, local, serverRead, readIds, listed, removed, queued, shown, baseline>>
 
 (* set_host が PollControl.running を持って設定を差し替える区間。進行中の確認とは重ならない。
    set_poll_interval は running を持たないが、スペースを変えないので persisted に触れない。
@@ -162,9 +169,9 @@ SaveSettings ==
   /\ persisted' = IF Fault = "saveClearsSeenIds"
                     THEN [persisted EXCEPT !.seen_ids = {}]
                     ELSE persisted
-  /\ UNCHANGED <<pc, local, opening, shown, baseline>>
+  /\ UNCHANGED <<pc, local, opening, queued, shown, baseline>>
 
-(* 終了して起動し直す。進行中の呼び出しと、保存しない read_ids と recent は消え、
+(* 終了して起動し直す。進行中の呼び出しと送信待ちの通知、保存しない read_ids と recent は消え、
    RuntimeState::new が state.json から persisted を読み戻す。 *)
 Restart ==
   /\ pc' = [c \in Cycles |-> "idle"]
@@ -175,6 +182,7 @@ Restart ==
   /\ marking' = {}
   /\ readIds' = {}
   /\ listed' = {}
+  /\ queued' = [i \in Ids |-> 0]
   /\ UNCHANGED <<persisted, serverRead, removed, shown, baseline>>
 
 Next ==
@@ -184,7 +192,8 @@ Next ==
        \/ \E response \in SUBSET Ids: FetchOk(c, response)
        \/ FetchErr(c)
        \/ Store(c)
-       \/ \E id \in Ids: Show(c, id)
+       \/ Enqueue(c)
+  \/ \E id \in Ids: Show(id)
   \/ \E id \in Ids: MarkAtServer(id) \/ MarkDone(id) \/ MarkResponseLost(id)
   \/ SaveSettings
   \/ Restart

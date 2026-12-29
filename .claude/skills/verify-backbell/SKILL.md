@@ -5,7 +5,7 @@ description: macOS で Backbell の実アプリを起動し、ウィンドウと
 
 # Backbell の実機検証
 
-操作対象は Tauri のウィンドウ `Backbell` とメニューバーのメニュー。Backlog はローカルモックに差し替える。対応は macOS だけで、Windows と Linux は操作できない。
+操作対象は Tauri のウィンドウ `Backbell`、メニューバーのメニュー、Backbell が出した macOS の通知。Backlog はローカルモックに差し替える。対応は macOS だけで、Windows と Linux は操作できない。
 
 本物の API キーは使わない。モックは空でない値なら何でも受け付けるので `verify-dummy-key-not-real` を入れる。
 
@@ -26,7 +26,7 @@ control-backbell build
 control-backbell launch
 ```
 
-ビルド先は `src-tauri/target/verify`。通常の `src-tauri/target/debug/backbell` は `cargo test` などが画面の空なバイナリで上書きするので使わない。Rust 1.97 以上が要る。既定の toolchain が古い場合は、入っている新しいものを `RUSTUP_TOOLCHAIN=<version>` で指定する。
+配布版と同じ `.app` の形でビルドする。`.app` から起動しないと、macOS は通知を出さない。ビルド先は `src-tauri/target/verify`。通常の `src-tauri/target/debug/backbell` は `cargo test` などが画面の空なバイナリで上書きするので使わない。Rust 1.97 以上が要る。既定の toolchain が古い場合は、入っている新しいものを `RUSTUP_TOOLCHAIN=<version>` で指定する。
 
 `{"ready": true, ...}` が出たら操作できる。空のデータディレクトリで始まり、起動直後の確認が画面に出るまで待つ。ソースがバイナリより新しいと起動を断る。
 
@@ -51,6 +51,9 @@ control-backbell wait-text "検証ユーザー" --timeout 8  # 画面に文字�
 control-backbell close                              # ウィンドウの閉じるボタン
 control-backbell tray                               # メニューバーの項目を一覧
 control-backbell tray "お知らせを開く"                # メニューバーの項目を選ぶ
+control-backbell notifications --toggle             # 通知センターを開閉し、出ている Backbell の通知を一覧
+control-backbell click-notification "PROJ-3"         # その文字を含む通知を押す。重なっていれば広げる
+control-backbell capture-notification "PROJ-3" <名前>  # その通知の範囲だけを撮る
 control-backbell mock 429                           # 以後の API 応答を ok / slow / mark-500 / many / many-new / 401 / 429 / drop に変える
 control-backbell restart                            # データを残してアプリだけ起動し直す（ウィンドウは tray で開く）
 ```

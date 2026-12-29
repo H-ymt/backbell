@@ -153,6 +153,50 @@ func openTrayMenu(_ app: AXUIElement) -> AXUIElement {
     fail("トレイメニューが開かない")
 }
 
+/// 通知センターが表示している Backbell の通知。ほかのアプリの通知は返さない。
+func notifications() -> [(text: String, stacked: Bool, frame: CGRect)] {
+    NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.notificationcenterui")
+        .flatMap { descendants(AXUIElementCreateApplication($0.processIdentifier)) }
+        .compactMap { node in
+            let subrole = string(node, kAXSubroleAttribute)
+            let text = string(node, kAXDescriptionAttribute)
+            guard subrole.hasPrefix("AXNotificationCenter"), text.hasPrefix("Backbell、") else { return nil }
+            var origin = CGPoint.zero
+            var size = CGSize.zero
+            guard let position = attribute(node, kAXPositionAttribute), let extent = attribute(node, kAXSizeAttribute),
+                AXValueGetValue(position as! AXValue, .cgPoint, &origin), AXValueGetValue(extent as! AXValue, .cgSize, &size)
+            else { return nil }
+            return (text, subrole.hasSuffix("Stack"), CGRect(origin: origin, size: size))
+        }
+}
+
+func click(_ point: CGPoint) {
+    let cursor = CGEvent(source: nil)!.location
+    for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)!.post(tap: .cghidEventTap)
+        usleep(80_000)
+    }
+    CGWarpMouseCursorPosition(cursor)
+}
+
+/// 動いている途中の通知を押さないよう、全部の位置が 2 回続けて同じになってから選ぶ。
+/// 目当ての通知が重なりの下にあれば、重なりを押して広げる。
+func settledNotification(_ target: String) -> CGRect {
+    var previous: [CGRect] = []
+    for _ in 0..<40 {
+        usleep(200_000)
+        let shown = notifications()
+        let frames = shown.map(\.frame)
+        defer { previous = frames }
+        guard !frames.isEmpty, frames == previous else { continue }
+        let matches = shown.filter { !$0.stacked && $0.text.contains(target) }
+        if matches.count > 1 { fail("\(target): \(matches.count) 件一致。候補: \(matches.map(\.text))") }
+        if let match = matches.first { return match.frame }
+        if let stack = shown.first(where: \.stacked) { click(CGPoint(x: stack.frame.midX, y: stack.frame.midY)) }
+    }
+    fail("\(target): 通知が見つからない。候補: \(notifications().map(\.text))")
+}
+
 let args = CommandLine.arguments
 guard args.count >= 2 else { fail("usage: ax <command> <pid> [args]", 2) }
 if args[1] == "permissions" {
@@ -207,6 +251,17 @@ case ("tray", 4):
         fail("\(args[3]): メニュー項目が \(matches.count) 件一致")
     }
     press(matches[0])
+case ("notifications", 3):
+    for item in notifications() { print(item.text) }
+case ("notification-center", 3):
+    // メニューバー右端の時計を押すと、通知センターが開閉する。
+    click(CGPoint(x: NSScreen.screens[0].frame.width - 40, y: 12))
+case ("notification-frame", 4):
+    let frame = settledNotification(args[3])
+    print("\(Int(frame.minX)),\(Int(frame.minY)),\(Int(frame.width)),\(Int(frame.height))")
+case ("click-notification", 4):
+    let frame = settledNotification(args[3])
+    click(CGPoint(x: frame.midX, y: frame.midY))
 default:
     fail("不明なコマンド: \(args.dropFirst())", 2)
 }

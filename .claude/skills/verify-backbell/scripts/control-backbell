@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parents[4]
 SCRIPTS = Path(__file__).resolve().parent
 # `cargo test` などが target/debug/backbell を画面の空なバイナリで上書きするので、ビルド先を分ける。
 TARGET_DIR = ROOT / "src-tauri/target/verify"
-BINARY = TARGET_DIR / "debug/backbell"
+# 通知は .app から起動しないと出ない。
+BINARY = TARGET_DIR / "release/bundle/macos/Backbell.app/Contents/MacOS/backbell"
 SOURCES = ["src", "index.html", "src-tauri/src", "src-tauri/Cargo.toml", "src-tauri/tauri.conf.json"]
 # どのタブでも出ている文字。
 READY_TEXT = "Backlog 非公式"
@@ -90,7 +91,7 @@ def stale_sources() -> list[str]:
 
 def cmd_build(_: argparse.Namespace) -> None:
     subprocess.check_call(
-        ["pnpm", "tauri", "build", "--debug", "--no-bundle"],
+        ["pnpm", "tauri", "build", "--bundles", "app"],
         cwd=ROOT,
         env={**os.environ, "CARGO_TARGET_DIR": str(TARGET_DIR)},
     )
@@ -226,6 +227,25 @@ def cmd_tray(args: argparse.Namespace) -> None:
     print(app_ax("tray", args.item) if args.item else app_ax("tray-tree"), end="")
 
 
+def cmd_notifications(args: argparse.Namespace) -> None:
+    if args.toggle:
+        app_ax("notification-center")
+        time.sleep(1)
+    print(app_ax("notifications"), end="")
+
+
+def cmd_click_notification(args: argparse.Namespace) -> None:
+    app_ax("click-notification", args.text)
+
+
+def cmd_capture_notification(args: argparse.Namespace) -> None:
+    image = Path(load_state()["evidence"]) / f"{args.name}.png"
+    image.parent.mkdir(parents=True, exist_ok=True)
+    # ほかのアプリの通知が写らないよう、その通知の範囲だけを撮る。
+    subprocess.check_call(["screencapture", "-x", f"-R{app_ax('notification-frame', args.text).strip()}", str(image)])
+    print(image)
+
+
 def cmd_wait_text(args: argparse.Namespace) -> None:
     wait_until(lambda: args.text in app_ax("tree"), args.timeout, f"{args.text!r} が画面に出ない")
 
@@ -282,6 +302,9 @@ def main() -> None:
     command("fill", cmd_fill, ("name", {}), ("value", {}))
     command("close", cmd_close)
     command("tray", cmd_tray, ("item", {"nargs": "?"}))
+    command("notifications", cmd_notifications, ("--toggle", {"action": "store_true", "help": "先に通知センターを開閉する"}))
+    command("click-notification", cmd_click_notification, ("text", {}))
+    command("capture-notification", cmd_capture_notification, ("text", {}), ("name", {}))
     command("wait-text", cmd_wait_text, ("text", {}), ("--timeout", {"type": float, "default": 8}))
     command("mock", cmd_mock, ("mode", {"choices": ["ok", "slow", "mark-500", "many", "many-new", "401", "429", "drop"]}))
     command("capture", cmd_capture, ("name", {}))

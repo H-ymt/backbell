@@ -1,11 +1,10 @@
 mod backlog;
 mod dedup;
 mod error;
-#[cfg(target_os = "macos")]
-mod foreground_notification;
 mod keychain;
-#[cfg(target_os = "macos")]
-mod notification_permission;
+#[cfg_attr(target_os = "macos", path = "os_notification/macos.rs")]
+#[cfg_attr(not(target_os = "macos"), path = "os_notification/plugin.rs")]
+mod os_notification;
 mod poller;
 mod settings;
 mod updater;
@@ -15,8 +14,8 @@ use crate::backlog::{BacklogClient, NotificationItem};
 use crate::error::{ApiError, ConnectionTestResult};
 use crate::poller::{
     build_os_notifications, format_paused_until, is_snooze_expired, now_label, paused_message,
-    paused_tray_label, poll_once, save_persisted_state, status_from_error, AppStatus,
-    PollStatusKind, RuntimeState, SharedState,
+    paused_tray_label, poll_once, save_persisted_state, status_from_error, AppStatus, ClickTarget,
+    OsNotification, PollStatusKind, RuntimeState, SharedState,
 };
 use crate::settings::{
     data_dir, resolve_api_key, save_settings as persist_settings, validate_poll_interval,
@@ -33,7 +32,6 @@ use tauri::tray::TrayIconBuilder;
 use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
-use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::{Mutex, Notify};
 
@@ -313,16 +311,12 @@ async fn test_connection(
 
 #[tauri::command]
 async fn send_test_notification(app: AppHandle) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    if notification_permission::is_denied().await {
-        return Err("通知が許可されていません。システム設定の「通知」で Backbell を許可してください".into());
-    }
-    app.notification()
-        .builder()
-        .title("Backbell のテスト通知")
-        .body("新しいお知らせが届くと、このように表示されます")
-        .show()
-        .map_err(|err| err.to_string())
+    let notification = OsNotification {
+        title: "Backbell のテスト通知".into(),
+        body: "新しいお知らせが届くと、このように表示されます".into(),
+        target: ClickTarget::Inbox,
+    };
+    os_notification::show(&app, &notification).await
 }
 
 #[tauri::command]
@@ -386,10 +380,12 @@ fn hide_window(app: AppHandle) {
 }
 
 /// 既読にできなくても課題は読めるように、先にブラウザで開く。
+/// id はスペースごとのものなので、`host` が接続中のスペースでなければ既読化を送らない。
 async fn open_and_mark_as_read(
     app: &AppHandle,
     client: &BacklogClient,
-    settings: &Settings,
+    mut settings: Settings,
+    host: &str,
     item: &NotificationItem,
 ) -> Result<(), String> {
     let subject = match &item.issue_key {
@@ -399,35 +395,64 @@ async fn open_and_mark_as_read(
     app.opener()
         .open_url(&item.url, None::<&str>)
         .map_err(|err| format!("{subject} を開けませんでした: {err}"))?;
-    client
-        .mark_as_read(&settings.host, &settings.api_key, item.id)
-        .await
-        .map_err(|err| format!("{subject} を既読にできませんでした: {err}"))
+    if host != settings.host {
+        return Ok(());
+    }
+    // 通知のクリックで起動した直後は、まだキーを読み込んでいない。
+    let marked = match ensure_api_key(&app.state::<SharedState>(), &mut settings).await {
+        Ok(()) => client.mark_as_read(host, &settings.api_key, item.id).await,
+        Err(err) => Err(err),
+    };
+    marked.map_err(|err| format!("{subject} を既読にできませんでした: {err}"))
 }
 
-async fn open_notification_by_id(app: &AppHandle, id: u64) {
+async fn open_item(app: &AppHandle, host: &str, item: &NotificationItem) {
     let state = app.state::<SharedState>();
-    let (client, settings, item) = {
+    let (client, settings) = {
         let mut guard = state.lock().await;
         guard.clear_open_error();
-        (
-            guard.client.clone(),
-            guard.settings.clone(),
-            guard.recent.iter().find(|item| item.id == id).cloned(),
-        )
+        (guard.client.clone(), guard.settings.clone())
     };
     emit_refresh(app);
-    // 押した直後に一覧から外れていれば開くものはなく、表示だけを合わせる。
-    if let Some(item) = item {
-        let result = open_and_mark_as_read(app, &client, &settings, &item).await;
+    let result = open_and_mark_as_read(app, &client, settings, host, item).await;
+    {
         let mut guard = state.lock().await;
         match result {
-            Ok(()) => guard.mark_read(&settings.host, id),
-            Err(message) => guard.fail_open(&settings.host, id, message),
+            Ok(()) => guard.mark_read(host, item.id),
+            Err(message) => guard.fail_open(host, item.id, message),
         }
     }
     emit_refresh(app);
     update_tray(app).await;
+}
+
+async fn open_notification_by_id(app: &AppHandle, id: u64) {
+    let (host, item) = {
+        let state = app.state::<SharedState>();
+        let guard = state.lock().await;
+        (
+            guard.settings.host.clone(),
+            guard.recent.iter().find(|item| item.id == id).cloned(),
+        )
+    };
+    match item {
+        Some(item) => open_item(app, &host, &item).await,
+        // 押した直後に一覧から外れていれば開くものはなく、表示だけを合わせる。
+        None => {
+            emit_refresh(app);
+            update_tray(app).await;
+        }
+    }
+}
+
+fn open_click_target(app: &AppHandle, target: ClickTarget) {
+    match target {
+        ClickTarget::Inbox => show_main_window(app, "inbox"),
+        ClickTarget::Item { host, item } => {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { open_item(&app, &host, &item).await });
+        }
+    }
 }
 
 #[tauri::command]
@@ -654,9 +679,7 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                 };
             }
 
-            for (title, body) in build_os_notifications(&outcome.new_notifications) {
-                let _ = app.notification().builder().title(title).body(body).show();
-            }
+            spawn_show(app, build_os_notifications(&settings.host, &outcome.new_notifications));
             for item in &outcome.new_notifications {
                 if let Ok(url) = notification_target_url(&settings.host, item) {
                     log::info!("new notification {} -> {}", item.id, url);
@@ -677,6 +700,18 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
 
     emit_refresh(app);
     update_tray(app).await;
+}
+
+/// 初めての通知は利用者が許可に答えるまで終わらないので、確認の処理を待たせない。
+fn spawn_show(app: &AppHandle, notifications: Vec<OsNotification>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        for notification in &notifications {
+            if let Err(err) = os_notification::show(&app, notification).await {
+                log::error!("通知を出せません: {err}");
+            }
+        }
+    });
 }
 
 fn spawn_manual_check(app: &AppHandle) {
@@ -821,7 +856,6 @@ pub fn run() {
     });
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
@@ -855,12 +889,8 @@ pub fn run() {
         ])
         .setup(move |app| {
             #[cfg(target_os = "macos")]
-            {
-                app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-                if !foreground_notification::enable() {
-                    log::warn!("前面にいる間は通知バナーが出ません");
-                }
-            }
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            os_notification::init(app.handle(), open_click_target)?;
 
             app.set_theme(theme);
             setup_tray(app.handle())?;
@@ -877,7 +907,9 @@ pub fn run() {
 pub mod testing {
     pub use crate::backlog::{parse_notifications, unread_only, BacklogClient, Notification};
     pub use crate::dedup::DedupState;
-    pub use crate::poller::{build_os_notifications, load_persisted_state, poll_once, PollStatusKind};
+    pub use crate::poller::{
+        build_os_notifications, load_persisted_state, poll_once, OsNotification, PollStatusKind,
+    };
     pub use crate::settings::Settings;
     pub use crate::urls::{api_key_settings_url, issue_url, notification_target_url};
 }

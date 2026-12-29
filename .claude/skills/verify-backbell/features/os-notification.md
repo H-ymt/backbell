@@ -1,0 +1,57 @@
+# OS 通知
+
+新着を macOS の通知で知らせる。1 件の通知を押すとそのお知らせの課題が開き、まとめ通知を押すとお知らせ画面が開く。
+
+## Sub-features
+
+- `notify-front`: Backbell が前面にあるときも、バナーが出る。
+- `notify-open-one`: 1 件の通知を押すと、一覧の行を選んだときと同じ URL が開き、Backlog でも既読になる。
+- `notify-open-summary`: 新着が 3 件以上のときのまとめ通知を押すと、お知らせ画面が開く。どのお知らせも既読にならない。
+- `notify-resident`: ウィンドウを閉じて常駐しているときも、押すと同じ動作をする。
+- `notify-older`: 通知が複数残っているとき、押した通知のお知らせが開く。
+- `notify-restarted`: アプリを起動し直す前に出た通知も、押すと同じ動作をする。
+
+## How to get to it (user POV)
+
+- 新着が見つかったときに出るバナー、または通知センターに残った通知
+- 設定画面の「テスト通知を送る」。押すとお知らせ画面が開く
+
+## Driving it with control-backbell
+
+前提: [設定と接続テスト](settings-connection.md) の手順で保存まで終えていて、間隔は「5分」。利用者の通知センターとブラウザに実際に作用するので、利用者の了解を得てから行う。
+
+バナーは約 5 秒で消える。消えた後は `notifications --toggle` で通知センターを開いてから操作する。
+
+```bash
+control-backbell click "今すぐ確認"
+control-backbell capture-notification "PROJ-3" os-notification/front-one
+control-backbell mock many
+control-backbell click "今すぐ確認"
+control-backbell capture-notification "新着お知らせ 4 件" os-notification/front-summary
+control-backbell mock many-new
+control-backbell click "今すぐ確認"
+control-backbell capture-notification "MANY-1101" os-notification/front-newest
+control-backbell close
+control-backbell notifications --toggle
+control-backbell click-notification "PROJ-3"             # 残っている中で一番古い通知
+control-backbell notifications --toggle
+control-backbell click-notification "新着お知らせ 4 件"
+control-backbell capture os-notification/summary-opened  # お知らせ画面が開き、4 件とも残る
+control-backbell restart
+control-backbell notifications --toggle
+control-backbell click-notification "MANY-1101"
+control-backbell tray "お知らせを開く"
+control-backbell capture os-notification/restarted       # MANY-1101 が消え、未読数が 3 になる
+```
+
+合格の条件:
+
+- `restarted.mock.log` の POST は `12/markAsRead`、`1101/markAsRead` の順の 2 件だけ。
+- ブラウザで `https://example.backlog.jp/view/PROJ-3` と `https://example.backlog.jp/view/MANY-1101` が開く。未ログインならログイン画面に移り、URL の `url=` に同じ行き先が入る。
+
+## Gotchas
+
+- 通知の許可は `/Applications` の Backbell と共通。許可されていなければ「テスト通知を送る」が理由を出すので、利用者に頼む。
+- 通知は Backbell の識別子ごとに並ぶ。利用者の Backbell が出した通知も `notifications` に出るので、検証用の課題キーで選ぶ。
+- 利用者の Backbell も動いていると、通知を押したときに macOS がそちらを前面にすることがある。押した後にお知らせ画面が前面に来るかは、利用者に Backbell を終了してもらってから確かめる。
+- 一度でもこの方式で通知を扱うと、macOS は、クリックに対応する前の Backbell の通知を受け付けなくなる。利用者の Backbell がその版なら、検証の前に伝える。

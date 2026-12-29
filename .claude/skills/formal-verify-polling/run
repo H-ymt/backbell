@@ -61,8 +61,11 @@ covered() {
   item "$1" $lib "fn spawn_manual_check"
   item "$1" $lib "fn check_now"
   item "$1" $lib "fn spawn_poll_loop"
+  item "$1" $lib "fn spawn_show"
   item "$1" $lib "fn open_and_mark_as_read"
+  item "$1" $lib "fn open_item"
   item "$1" $lib "fn open_notification_by_id"
+  item "$1" $lib "fn open_click_target"
   item "$1" $backlog "fn mark_as_read"
   item "$1" $poller "fn poll_once"
   item "$1" $poller "fn new"
@@ -74,7 +77,7 @@ covered() {
   item "$1" $dedup "struct DedupState"
   item "$1" $dedup "fn apply"
   echo "== 確認の開始と、dedup、一覧、既読の記録の読み書き（ファイル全体）"
-  source_at "$1" $lib | grep -E 'run_poll_cycle\(|\.dedup|\.persisted = |\.recent|\.read_ids|\.mark_read\(|\.list_unread\(' || true
+  source_at "$1" $lib | grep -E 'run_poll_cycle\(|spawn_show\(|\.dedup|\.persisted = |\.recent|\.read_ids|\.mark_read\(|\.list_unread\(' || true
 }
 
 DRIFT=0
