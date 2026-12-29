@@ -51,7 +51,8 @@ control-backbell wait-text "検証ユーザー" --timeout 8  # 画面に文字�
 control-backbell close                              # ウィンドウの閉じるボタン
 control-backbell tray                               # メニューバーの項目を一覧
 control-backbell tray "お知らせを開く"                # メニューバーの項目を選ぶ
-control-backbell mock 429                           # 以後の API 応答を ok / 401 / 429 / drop に変える
+control-backbell mock 429                           # 以後の API 応答を ok / many / many-new / 401 / 429 / drop に変える
+control-backbell restart                            # データを残してアプリだけ起動し直す（ウィンドウは tray で開く）
 ```
 
 名前は画面の表示と同じ文字列で指定する。完全一致を優先し、なければ部分一致で探す。1 件に決まらなければ操作せず、候補を出して失敗する。
