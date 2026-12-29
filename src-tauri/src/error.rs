@@ -5,7 +5,7 @@ use thiserror::Error;
 pub enum ApiError {
     #[error("APIキーが設定されていません")]
     MissingApiKey,
-    #[error("スペースホストが不正です")]
+    #[error("スペースホストは example.backlog.jp の形で入力してください（backlog.jp / backlog.com / backlogtool.com）")]
     InvalidHost,
     #[error("キーチェーンを利用できません: {0}")]
     Keychain(String),

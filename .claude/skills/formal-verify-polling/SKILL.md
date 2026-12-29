@@ -1,6 +1,6 @@
 ---
 name: formal-verify-polling
-description: Backbell が同じ Backlog お知らせを二度通知しないかを、TLA+ のモデル検査で全順序について調べる。run_poll_cycle、save_settings、check_now、spawn_poll_loop、poll_once、DedupState、state.json の読み書きを変えるとき、または確認の開始元を増やすときに使う。
+description: Backbell が同じ Backlog お知らせを二度通知しないかを、TLA+ のモデル検査で全順序について調べる。run_poll_cycle、set_host、set_poll_interval、check_now、spawn_poll_loop、poll_once、DedupState、state.json の読み書きを変えるとき、または確認の開始元を増やすときに使う。
 ---
 
 # 重複通知の形式検証
@@ -36,12 +36,12 @@ description: Backbell が同じ Backlog お知らせを二度通知しないか�
 
 | `Polling.tla` のアクション | コード |
 | --- | --- |
-| `Start` | `src-tauri/src/lib.rs` `run_poll_cycle` の `PollControl.running` の取得と最初のロック区間。`running` は関数の終わりまで持つ。開始元は `spawn_poll_loop`、`check_now`、`save_settings`、`setup_tray` の `"check"` |
+| `Start` | `src-tauri/src/lib.rs` `run_poll_cycle` の `PollControl.running` の取得と最初のロック区間。`running` は関数の終わりまで持つ。開始元は `spawn_poll_loop`、`check_now`、`spawn_manual_check`（`set_host`、`set_api_key`、`setup_tray` の `"check"`） |
 | `CopyDedup` | `run_poll_cycle` の `guard.persisted.dedup.clone()` |
 | `FetchOk` / `FetchErr` | `src-tauri/src/poller.rs` `poll_once` と、その中の `src-tauri/src/dedup.rs` `DedupState::apply` |
 | `Store` | `run_poll_cycle` の `Ok` 分岐のロック区間（`guard.persisted.dedup = dedup` と `save_persisted_state`） |
 | `Show` | `run_poll_cycle` の `for item in &outcome.new_notifications` の 1 回分 |
-| `SaveSettings` | `save_settings` が `PollControl.running` を持つ区間と、その中の `src-tauri/src/poller.rs` `replace_settings`。スペースが同じなら `persisted.dedup` に触れない |
+| `SaveSettings` | `set_host` が `PollControl.running` を持つ区間と、その中の `src-tauri/src/poller.rs` `replace_settings`。スペースが同じなら `persisted.dedup` に触れない。`set_poll_interval` も `replace_settings` を呼ぶが、スペースを変えない |
 | `Restart` | 終了と再起動。`RuntimeState::new` が `load_persisted_state` で読み戻す |
 
 ## 対象コードを変えたとき

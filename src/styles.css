@@ -364,17 +364,6 @@ input[type="number"] {
   font-variant-numeric: tabular-nums;
 }
 
-.save-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-#save-settings.dirty {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 28%, transparent);
-}
-
 .setting-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
