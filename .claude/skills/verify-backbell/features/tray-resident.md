@@ -6,7 +6,7 @@
 
 - `tray-close-hides`: 閉じてもプロセスが残る。
 - `tray-reopen`: 「お知らせを開く」と「設定...」が、それぞれの画面を開く。
-- `tray-pause`: 「一時停止」と「再開」が画面の表示と揃う。
+- `tray-pause`: 「再開するまで」と「自動確認を再開」が画面の表示と揃う。
 - `tray-snooze`: 30 分または 1 時間だけ止める。再開する時刻を画面とメニューバーに出し、時刻が来ると自動で再開する。
 - `tray-recent`: 未読を新しい順に 5 件までメニューに出し、選ぶとブラウザで開き、Backlog でも既読にしてメニューと未読数から外す。既読にできなければ項目を残し、その下に理由を出す。未読数をアイコンの横に出す。
 - `tray-quit`: 「終了」でプロセスが終わる。
@@ -25,12 +25,12 @@
 control-backbell click "お知らせ"
 control-backbell tray
 control-backbell click "時間指定で一時停止"
-control-backbell click "30分一時停止"
+control-backbell click "30分"
 control-backbell wait-text "自動確認を一時停止しています（"
 control-backbell capture tray-resident/snoozed
-control-backbell tray                    # 「一時停止中（HH:MM まで）」と「再開」が出る
+control-backbell tray                    # 「一時停止中（HH:MM まで）」と「自動確認を再開」が出る
 control-backbell click "再開"
-control-backbell wait-text "稼働中"
+control-backbell wait-text "自動確認はオン"
 control-backbell close
 control-backbell capture tray-resident/closed   # 「表示中のウィンドウがない」で失敗する
 control-backbell doctor
@@ -40,17 +40,17 @@ control-backbell close
 control-backbell tray "設定..."
 control-backbell wait-text "Backlog スペースホスト"
 control-backbell capture tray-resident/reopened
-control-backbell tray "一時停止"
+control-backbell tray "再開するまで"
 control-backbell wait-text "自動確認を一時停止しています"
 control-backbell capture tray-resident/paused
-control-backbell tray "再開"
-control-backbell wait-text "稼働中"
+control-backbell tray "自動確認を再開"
+control-backbell wait-text "自動確認はオン"
 control-backbell tray "終了"
 sleep 2
 control-backbell doctor
 ```
 
-合格の条件: 時間指定で止めている間は `state.json` の `pausedUntil` に時刻が入り、「一時停止」では `null` になる。閉じた後の `doctor` は通り、「終了」の後の `doctor` は `appPid のプロセスがない` で失敗する。
+合格の条件: 時間指定で止めている間は `state.json` の `pausedUntil` に時刻が入り、「再開するまで」では `null` になる。閉じた後の `doctor` は通り、「終了」の後の `doctor` は `appPid のプロセスがない` で失敗する。
 
 ## Gotchas
 

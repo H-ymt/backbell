@@ -117,7 +117,7 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .tray { gap: 4px; height: 24px; padding: 0 8px; border-radius: 7px; background: rgb(12 42 31 / .14); font-weight: 700; }
 .tray svg { fill: currentColor; }
 .clock { gap: 8px; }
-.menu { mask-image: linear-gradient(#000 calc(100% - 44px), transparent); max-height: 198px; margin-top: 6px; overflow: hidden; padding: 5px; border-radius: 12px; background: #fff; box-shadow: var(--floating); }
+.menu { mask-image: linear-gradient(#000 calc(100% - 44px), transparent); max-height: 229px; margin-top: 6px; overflow: hidden; padding: 5px; border-radius: 12px; background: #fff; box-shadow: var(--floating); }
 .menu p { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 10px; border-radius: 6px; }
 .menu .name { color: #66776f; }
 .menu hr { margin: 3px 10px; border: 0; border-top: 1px solid #dfe7e3; }
@@ -125,7 +125,7 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .menu kbd { margin-left: auto; font: inherit; color: #5b6e66; }
 .menu .chosen { background: var(--green); color: #fff; }
 .pointer { position: absolute; width: 20px; height: 24px; transform-origin: 2px 2px; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .3)); }
-.pausing .pointer { left: 150px; top: 158px; }
+.pausing .pointer { left: 150px; top: 165px; }
 
 /* 通知を押した先の課題。Backlog の画面は真似ず、開いた先が分かる最小限にする */
 .opening { gap: 14px; }
@@ -156,7 +156,7 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .figure:has(.nap) { height: 320px; }
 /* 狭い絵では、メニューの下におばけの丘を置く */
 @media (max-width: 579.98px) {
-  .figure:has(.nap) { height: 420px; }
+  .figure:has(.nap) { height: 451px; }
   .nap { top: auto; height: 240px; }
   .pausing .art { justify-content: flex-start; padding-top: 24px; }
 }

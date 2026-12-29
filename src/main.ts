@@ -103,8 +103,8 @@ function renderShell(): void {
               <button type="button" class="secondary" id="toggle-pause">一時停止</button>
               <button type="button" class="secondary snooze-trigger" id="snooze-trigger" title="時間指定で一時停止" aria-label="時間指定で一時停止" aria-haspopup="menu" aria-expanded="false">${icon("chevron-down", 12)}</button>
               <div class="snooze-menu" id="snooze-menu" role="menu" hidden>
-                <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="30">30分一時停止</button>
-                <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="60">1時間一時停止</button>
+                <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="30">30分</button>
+                <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="60">1時間</button>
               </div>
             </div>
           </div>
@@ -240,7 +240,7 @@ function monitorLabel(status: AppStatus): string {
   }
   switch (status.kind) {
     case "ok":
-      return "稼働中";
+      return "自動確認はオン";
     case "polling":
       return "確認中";
     case "idle":

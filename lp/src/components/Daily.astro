@@ -54,7 +54,7 @@ import inbox from "../assets/app-window.png";
 
       <article class="feature">
         <figure class="figure">
-          <div class="pausing" role="img" aria-label="丘でおばけが眠っている。メニューから、一時停止、30 分一時停止、1 時間一時停止を選べる">
+          <div class="pausing" role="img" aria-label="丘でおばけが眠っている。メニューから、自動確認を 30 分、1 時間、または再開するまで一時停止できる">
             <svg class="nap" viewBox="0 0 620 340" preserveAspectRatio="xMinYMax slice"><defs><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#b9edda"/><stop offset="1" stop-color="#e8f7f1"/></linearGradient></defs><circle cx="238" cy="128" r="24" fill="#ffd84d"/><path d="M0 190C90 130 200 116 320 150C440 184 540 190 620 160V340H0Z" fill="#93e6c8"/><g transform="translate(48 130) scale(1.5)"><path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100V130H10V100C11 88 13.5 77 17 69C19.5 63.5 21.5 57 22 50C23 36 32 24 48 24Z" fill="#fff"/><path d="M44.5 46q4 4 8 0M59.5 46q4 4 8 0" fill="none" stroke="#24473b" stroke-width="2.6" stroke-linecap="round"/></g><path d="M0 284C140 252 300 256 420 274C500 286 570 282 620 268V341H0Z" fill="url(#ground)"/></svg>
             <div class="art">
               <div class="desk">
@@ -64,11 +64,13 @@ import inbox from "../assets/app-window.png";
                   <hr>
                   <p><svg><use href="#inbox"/></svg>お知らせを開く<kbd>⌘O</kbd></p>
                   <p><svg><use href="#refresh"/></svg>今すぐ確認<kbd>⌘R</kbd></p>
-                  <p><svg><use href="#pause"/></svg>一時停止</p>
-                  <p class="chosen">30分一時停止</p>
-                  <p>1時間一時停止</p>
                   <hr>
-                  <p class="name">稼働中</p>
+                  <p class="name">自動確認を一時停止</p>
+                  <p class="chosen">30分</p>
+                  <p>1時間</p>
+                  <p>再開するまで</p>
+                  <hr>
+                  <p class="name">自動確認はオン</p>
                 </div>
                 <svg class="pointer"><use href="#arrow"/></svg>
               </div>
