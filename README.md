@@ -83,7 +83,8 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-GitHub Actions は PR と `main` への push のたびに同じ検査を実行し、続けて macOS と Windows でビルドします。
+GitHub Actions は PR と `main` への push のたびに同じ検査を実行し、`main` への push では続けて macOS と Windows でビルドします。
+PR ではこのビルドを実行しないため、OS に固有のコードを変更したときは、マージの前に GitHub Actions の `Build` をそのブランチで手動実行してください。
 テストには `test-api-key-not-real` のようなダミーの値を使用し、API キーの実値をリポジトリに含めないでください。
 実際の画面の動作は [`verify-backbell`](.claude/skills/verify-backbell/SKILL.md)（macOS 専用）、同じお知らせを二度通知しないことは [`formal-verify-polling`](.claude/skills/formal-verify-polling/SKILL.md) の手順で確認することができます。
 
