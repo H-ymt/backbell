@@ -3,6 +3,9 @@
 Backbell をソースコードから起動、ビルド、リリースする手順です。
 アプリの使い方は [README](README.md) を参照してください。
 
+不具合の報告や提案は Issue で、修正は PR で受け付けています。
+個人で開発しているため、返信や PR の取り込みは約束できません。
+
 ## 起動手順（開発）
 
 Rust 1.97 以降、Node.js 26 以上、pnpm が必要です。
@@ -66,6 +69,12 @@ Windows で `XDG_CONFIG_HOME` と `HOME` のどちらも設定していないと
 
 公開すると、導入済みのアプリに更新が表示されます。
 Release が下書きの間と、リポジトリが非公開の間は、更新は表示されません。
+
+### ライブラリのライセンス表示
+
+使用しているライブラリのライセンスは、`Release` の実行時にアプリの `Contents/Resources/licenses/` に入ります。
+Rust のライブラリは [`about.toml`](src-tauri/about.toml) の設定で自動的に一覧にします。許可していないライセンスが見つかると失敗するため、内容を確認してから `accepted` に追加してください。
+フロントエンドのライブラリや素材を追加したときは、[`tauri.release.conf.json`](src-tauri/tauri.release.conf.json) の `resources` にライセンスのファイルを追加してください。
 
 ### 必要な Secrets
 

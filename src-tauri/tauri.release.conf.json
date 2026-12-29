@@ -2,6 +2,12 @@
   "$schema": "https://schema.tauri.app/config/2",
   "bundle": {
     "createUpdaterArtifacts": true,
+    "resources": {
+      "target/licenses/rust-crates.txt": "licenses/rust-crates.txt",
+      "../public/licenses/keyline-icons.txt": "licenses/keyline-icons.txt",
+      "../node_modules/@fontsource-variable/inter/LICENSE": "licenses/inter.txt",
+      "../node_modules/@tauri-apps/api/LICENSE-MIT": "licenses/tauri-api.txt"
+    },
     "macOS": {
       "signingIdentity": null
     }

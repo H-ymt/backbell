@@ -47,6 +47,12 @@ jobs:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
+      - name: Generate Rust license list
+        working-directory: src-tauri
+        run: |
+          cargo install --locked cargo-about@0.9.3 --features cli
+          mkdir -p target/licenses
+          cargo about generate --locked --fail about.hbs -o target/licenses/rust-crates.txt
       - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
