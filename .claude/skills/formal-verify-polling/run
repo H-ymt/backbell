@@ -118,7 +118,7 @@ PROPS="ShownAtMostOnce BaselineNeverShown"
   check fault-known knownCheckRemoved ShownAtMostOnce "故障を検出: 既知 id の判定を外す" ShownAtMostOnce
   check fault-baseline baselineCheckRemoved BaselineNeverShown "故障を検出: 初回ベースラインの判定を外す" BaselineNeverShown
   check fault-order showBeforeStore ShownAtMostOnce "故障を検出: dedup の保存より先に通知する" ShownAtMostOnce
-  check fault-save saveClearsKnownIds ShownAtMostOnce "故障を検出: 設定保存で known_ids を消す" ShownAtMostOnce
+  check fault-save saveClearsSeenIds ShownAtMostOnce "故障を検出: 設定保存で seen_ids を消す" ShownAtMostOnce
   check fault-overlap overlap ShownAtMostOnce "故障を検出: 確認の直列化を外す" ShownAtMostOnce
 }
 

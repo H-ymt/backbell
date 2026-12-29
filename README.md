@@ -165,7 +165,7 @@ API キーは OS のキーチェーン（macOS Keychain / Windows Credential Man
 ### 共通
 
 - Backlog API キーは個人設定から発行する。リポジトリやログに残さない
-- ポーリングは `GET /api/v2/notifications?count=20` のみ。レート制限（429）時は状態表示して次の周期を待つ
+- ポーリングは `GET /api/v2/notifications?count=100` のみ。一覧と未読件数に出るのは、既読も含む最新 100 件にある未読だけ。レート制限（429）時は状態表示して次の周期を待つ
 - 接続先は `backlog.jp`、`backlog.com`、`backlogtool.com` のスペースに限る。打ち間違えたホストへ API キーを送らないため
 - 課題 URL は `https://<host>/view/<issueKey>`。課題が無いお知らせは `https://<host>/` にフォールバックする
 
@@ -195,7 +195,7 @@ Linux では Tauri のトレイクリックイベントが飛ばないため、�
 - 複数スペース対応
 - Windows 版の配布時期とコード署名
 - 本番でのポーリング間隔の最小値（PoC 実装のガードは 15 秒）
-- 未読が 20 件を超える場合の取得方針（API の `count` 上限は 100）
+- 最新 100 件（API の `count` の上限）より古い未読の取得方針
 - 通知音、バッジ、Dock / タスクバー表示の正式仕様
 - プロキシ、SSO、IP 制限下での接続要件
 - ログの保存期間と個人情報の扱い
