@@ -98,7 +98,6 @@ pub struct NotificationItem {
     pub created: Option<String>,
     pub sender_name: Option<String>,
     pub body: Option<String>,
-    pub opened: bool,
 }
 
 pub fn parse_notifications(body: &str) -> Result<Vec<Notification>, ApiError> {
@@ -180,6 +179,24 @@ impl BacklogClient {
             return Err(ApiError::from_status(status.as_u16()));
         }
         parse_notifications(&body)
+    }
+
+    pub async fn mark_as_read(&self, host: &str, api_key: &str, id: u64) -> Result<(), ApiError> {
+        if api_key.trim().is_empty() {
+            return Err(ApiError::MissingApiKey);
+        }
+        let url = self.endpoint(host, &format!("/api/v2/notifications/{id}/markAsRead"))?;
+        let status = self
+            .http
+            .post(url)
+            .query(&[("apiKey", api_key)])
+            .send()
+            .await?
+            .status();
+        if !status.is_success() {
+            return Err(ApiError::from_status(status.as_u16()));
+        }
+        Ok(())
     }
 }
 

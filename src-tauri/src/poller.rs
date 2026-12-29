@@ -150,13 +150,11 @@ pub fn now_label() -> String {
     Local::now().format("%m/%d %H:%M").to_string()
 }
 
-pub fn to_items(
+fn to_items<'a>(
     host: &str,
-    notifications: &[Notification],
-    opened_ids: &HashSet<u64>,
+    notifications: impl Iterator<Item = &'a Notification>,
 ) -> Vec<NotificationItem> {
     notifications
-        .iter()
         .map(|item| NotificationItem {
             id: item.id,
             already_read: item.already_read,
@@ -173,7 +171,6 @@ pub fn to_items(
                 .and_then(|comment| comment.content.clone())
                 .filter(|content| !content.is_empty())
                 .map(|content| content.chars().take(120).collect()),
-            opened: opened_ids.contains(&item.id),
         })
         .collect()
 }
@@ -201,12 +198,20 @@ pub async fn poll_once(
     })
 }
 
+struct OpenError {
+    id: u64,
+    message: String,
+}
+
 pub struct RuntimeState {
     pub settings: Settings,
     pub persisted: PersistedState,
     pub status: AppStatus,
     pub recent: Vec<NotificationItem>,
-    pub opened_ids: HashSet<u64>,
+    /// このアプリで既読にした id。進行中の確認は、これらをまだ未読として返すことがある。
+    /// Backlog では未読に戻せないので、スペースが変わるまで持ち続けてよい。
+    read_ids: HashSet<u64>,
+    open_error: Option<OpenError>,
     pub client: BacklogClient,
     pub data_dir: std::path::PathBuf,
 }
@@ -236,7 +241,8 @@ impl RuntimeState {
             persisted,
             status,
             recent: Vec::new(),
-            opened_ids: HashSet::new(),
+            read_ids: HashSet::new(),
+            open_error: None,
             client,
             data_dir,
         })
@@ -249,12 +255,51 @@ impl RuntimeState {
         if next.host != self.settings.host {
             self.persisted.dedup = DedupState::default();
             self.recent.clear();
-            self.opened_ids.clear();
+            self.read_ids.clear();
+            self.open_error = None;
             self.status.unread_count = 0;
             let _ = save_persisted_state(&self.data_dir, &self.persisted);
         }
         self.settings = next;
         Ok(())
+    }
+
+    pub fn list_unread(&mut self, unread: &[Notification]) {
+        self.recent = to_items(
+            &self.settings.host,
+            unread
+                .iter()
+                .filter(|item| !self.read_ids.contains(&item.id)),
+        );
+    }
+
+    /// `host` は既読にしたお知らせのスペース。id はスペースごとのものなので、
+    /// 応答を待つ間にスペースが変わっていれば何もしない。
+    pub fn mark_read(&mut self, host: &str, id: u64) {
+        if host != self.settings.host {
+            return;
+        }
+        self.read_ids.insert(id);
+        self.recent.retain(|item| item.id != id);
+        self.status.unread_count = self.recent.len();
+    }
+
+    pub fn clear_open_error(&mut self) {
+        self.open_error = None;
+    }
+
+    pub fn fail_open(&mut self, host: &str, id: u64, message: String) {
+        if host == self.settings.host {
+            self.open_error = Some(OpenError { id, message });
+        }
+    }
+
+    /// 最後に開いたお知らせの失敗。ほかの端末で既読にするなどして一覧から消えたら、もう見せない。
+    pub fn open_error(&self) -> Option<&str> {
+        self.open_error
+            .as_ref()
+            .filter(|error| self.recent.iter().any(|item| item.id == error.id))
+            .map(|error| error.message.as_str())
     }
 }
 
@@ -425,6 +470,72 @@ mod tests {
     #[test]
     fn saving_same_space_still_notifies_new_unread() {
         assert_eq!(notified_after_saving_host("a.backlog.jp"), vec![2]);
+    }
+
+    fn runtime_on(dir: &Path, host: &str) -> RuntimeState {
+        let settings = Settings {
+            host: host.into(),
+            ..Settings::default()
+        };
+        save_settings(dir, &settings).unwrap();
+        RuntimeState::new(dir.to_path_buf()).unwrap()
+    }
+
+    fn listed_ids(runtime: &RuntimeState) -> Vec<u64> {
+        runtime.recent.iter().map(|item| item.id).collect()
+    }
+
+    #[test]
+    fn stale_response_does_not_bring_back_read_notification() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut runtime = runtime_on(dir.path(), "a.backlog.jp");
+        let response = [
+            sample_notification(1, "PROJ-1", None, None),
+            sample_notification(2, "PROJ-2", None, None),
+            sample_notification(3, "PROJ-3", None, None),
+        ];
+        runtime.list_unread(&response);
+
+        runtime.mark_read("a.backlog.jp", 2);
+        assert_eq!(listed_ids(&runtime), vec![1, 3]);
+        assert_eq!(runtime.status.unread_count, 2);
+
+        runtime.list_unread(&response);
+        assert_eq!(listed_ids(&runtime), vec![1, 3]);
+    }
+
+    #[test]
+    fn open_error_is_shown_only_while_its_notification_is_unread() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut runtime = runtime_on(dir.path(), "a.backlog.jp");
+        let first = sample_notification(1, "PROJ-1", None, None);
+        let second = sample_notification(2, "PROJ-2", None, None);
+        runtime.list_unread(&[first, second.clone()]);
+
+        runtime.fail_open("a.backlog.jp", 1, "失敗".into());
+        assert_eq!(runtime.open_error(), Some("失敗"));
+
+        runtime.list_unread(&[second]);
+        assert_eq!(runtime.open_error(), None);
+    }
+
+    #[test]
+    fn marking_read_in_previous_space_keeps_same_id_in_new_space() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut runtime = runtime_on(dir.path(), "a.backlog.jp");
+        let next = Settings {
+            host: "b.backlog.jp".into(),
+            ..runtime.settings.clone()
+        };
+        runtime.mark_read("a.backlog.jp", 1);
+        runtime.replace_settings(next).unwrap();
+        runtime.mark_read("a.backlog.jp", 2);
+
+        runtime.list_unread(&[
+            sample_notification(1, "OTHER-1", None, None),
+            sample_notification(2, "OTHER-2", None, None),
+        ]);
+        assert_eq!(listed_ids(&runtime), vec![1, 2]);
     }
 
     #[test]

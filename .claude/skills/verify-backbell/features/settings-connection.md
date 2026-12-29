@@ -40,7 +40,7 @@ control-backbell capture settings-connection/interval-14   # settings.json の�
 control-backbell click "5分"
 control-backbell wait-text "value=300"
 control-backbell wait-text "保存済み（変更する場合のみ入力）"
-control-backbell wait-text "次の新着から通知します（未読 1 件）"
+control-backbell wait-text "次の新着から通知します"
 control-backbell capture settings-connection/after
 control-backbell click "ライト"
 control-backbell capture settings-connection/light

@@ -11,12 +11,12 @@ mod settings;
 mod updater;
 mod urls;
 
-use crate::backlog::NotificationItem;
+use crate::backlog::{BacklogClient, NotificationItem};
 use crate::error::{ApiError, ConnectionTestResult};
 use crate::poller::{
     build_os_notifications, format_paused_until, is_snooze_expired, now_label, paused_message,
-    paused_tray_label, poll_once, save_persisted_state, status_from_error, to_items,
-    AppStatus, PollStatusKind, RuntimeState, SharedState,
+    paused_tray_label, poll_once, save_persisted_state, status_from_error, AppStatus,
+    PollStatusKind, RuntimeState, SharedState,
 };
 use crate::settings::{
     data_dir, resolve_api_key, save_settings as persist_settings, validate_poll_interval,
@@ -24,7 +24,6 @@ use crate::settings::{
 };
 use crate::urls::{api_key_settings_url, normalize_host, notification_target_url};
 use chrono::Utc;
-use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -40,12 +39,16 @@ use tokio::sync::{Mutex, Notify};
 
 const MAX_TRAY_NOTIFICATIONS: usize = 5;
 const MAX_TRAY_ITEM_CHARS: usize = 42;
+const MAX_TRAY_ERROR_CHARS: usize = 60;
+const MAX_ERROR_SUBJECT_CHARS: usize = 20;
 
 struct PollControl {
     wake: Notify,
     poll_immediately: AtomicBool,
     /// 確認を一度に 1 つだけ進める。重なると同じお知らせを二度通知する。
     running: Mutex<()>,
+    /// 状態の読み取りからメニューの差し替えまでを一続きにする。重なると古いメニューが後から残る。
+    tray: Mutex<()>,
 }
 
 fn load_png_icon(bytes: &[u8]) -> tauri::Result<Image<'static>> {
@@ -76,12 +79,11 @@ fn truncate_chars(text: &str, max_chars: usize) -> String {
 }
 
 fn format_tray_notification_label(item: &NotificationItem) -> String {
-    let prefix = if item.opened { "✓ " } else { "" };
-    let body = match &item.issue_key {
+    let label = match &item.issue_key {
         Some(key) => format!("{key} {}", item.summary),
         None => item.summary.clone(),
     };
-    truncate_chars(&format!("{prefix}{body}"), MAX_TRAY_ITEM_CHARS)
+    truncate_chars(&label, MAX_TRAY_ITEM_CHARS)
 }
 
 fn build_tray_menu(
@@ -89,22 +91,28 @@ fn build_tray_menu(
     paused: bool,
     tray_label: &str,
     recent: &[NotificationItem],
+    open_error: Option<&str>,
 ) -> tauri::Result<Menu<tauri::Wry>> {
     let app_label = MenuItem::with_id(app, "app-label", "Backbell", false, None::<&str>)?;
     let mut builder = MenuBuilder::new(app).item(&app_label).separator();
 
-    if !recent.is_empty() {
-        for item in recent.iter().take(MAX_TRAY_NOTIFICATIONS) {
-            let label = format_tray_notification_label(item);
-            let menu_item = MenuItem::with_id(
-                app,
-                format!("notif-{}", item.id),
-                label,
-                true,
-                None::<&str>,
-            )?;
-            builder = builder.item(&menu_item);
-        }
+    for item in recent.iter().take(MAX_TRAY_NOTIFICATIONS) {
+        let label = format_tray_notification_label(item);
+        let menu_item = MenuItem::with_id(
+            app,
+            format!("notif-{}", item.id),
+            label,
+            true,
+            None::<&str>,
+        )?;
+        builder = builder.item(&menu_item);
+    }
+    if let Some(error) = open_error {
+        let text = truncate_chars(error, MAX_TRAY_ERROR_CHARS);
+        let error_i = MenuItem::with_id(app, "open-error", text, false, None::<&str>)?;
+        builder = builder.item(&error_i);
+    }
+    if !recent.is_empty() || open_error.is_some() {
         builder = builder.separator();
     }
 
@@ -277,6 +285,11 @@ async fn get_recent_notifications(
 }
 
 #[tauri::command]
+async fn get_open_error(state: tauri::State<'_, SharedState>) -> Result<Option<String>, String> {
+    Ok(state.lock().await.open_error().map(str::to_owned))
+}
+
+#[tauri::command]
 async fn test_connection(
     state: tauri::State<'_, SharedState>,
     host: String,
@@ -372,37 +385,54 @@ fn hide_window(app: AppHandle) {
     }
 }
 
-async fn open_notification_by_id(app: &AppHandle, id: u64) -> Result<String, String> {
-    let Some(state) = app.try_state::<SharedState>() else {
-        return Err("アプリ状態を取得できません".into());
-    };
-    let url = {
-        let mut guard = state.lock().await;
-        let item_url = guard
-            .recent
-            .iter()
-            .find(|item| item.id == id)
-            .map(|item| item.url.clone())
-            .ok_or_else(|| "お知らせが見つかりません".to_string())?;
-        guard.opened_ids.insert(id);
-        for item in &mut guard.recent {
-            if item.id == id {
-                item.opened = true;
-            }
-        }
-        item_url
+/// 既読にできなくても課題は読めるように、先にブラウザで開く。
+async fn open_and_mark_as_read(
+    app: &AppHandle,
+    client: &BacklogClient,
+    settings: &Settings,
+    item: &NotificationItem,
+) -> Result<(), String> {
+    let subject = match &item.issue_key {
+        Some(key) => key.clone(),
+        None => truncate_chars(&item.summary, MAX_ERROR_SUBJECT_CHARS),
     };
     app.opener()
-        .open_url(&url, None::<&str>)
-        .map_err(|err| err.to_string())?;
+        .open_url(&item.url, None::<&str>)
+        .map_err(|err| format!("{subject} を開けませんでした: {err}"))?;
+    client
+        .mark_as_read(&settings.host, &settings.api_key, item.id)
+        .await
+        .map_err(|err| format!("{subject} を既読にできませんでした: {err}"))
+}
+
+async fn open_notification_by_id(app: &AppHandle, id: u64) {
+    let state = app.state::<SharedState>();
+    let (client, settings, item) = {
+        let mut guard = state.lock().await;
+        guard.clear_open_error();
+        (
+            guard.client.clone(),
+            guard.settings.clone(),
+            guard.recent.iter().find(|item| item.id == id).cloned(),
+        )
+    };
+    emit_refresh(app);
+    // 押した直後に一覧から外れていれば開くものはなく、表示だけを合わせる。
+    if let Some(item) = item {
+        let result = open_and_mark_as_read(app, &client, &settings, &item).await;
+        let mut guard = state.lock().await;
+        match result {
+            Ok(()) => guard.mark_read(&settings.host, id),
+            Err(message) => guard.fail_open(&settings.host, id, message),
+        }
+    }
     emit_refresh(app);
     update_tray(app).await;
-    Ok(url)
 }
 
 #[tauri::command]
-async fn open_notification(app: AppHandle, id: u64) -> Result<String, String> {
-    open_notification_by_id(&app, id).await
+async fn open_notification(app: AppHandle, id: u64) {
+    open_notification_by_id(&app, id).await;
 }
 
 fn emit_refresh(app: &AppHandle) {
@@ -413,12 +443,15 @@ async fn update_tray(app: &AppHandle) {
     let Some(state) = app.try_state::<SharedState>() else {
         return;
     };
-    let (paused, tray_label, recent) = {
+    let control = app.state::<Arc<PollControl>>();
+    let _tray = control.tray.lock().await;
+    let (paused, tray_label, recent, open_error) = {
         let guard = state.lock().await;
         (
             guard.persisted.paused,
             guard.status.tray_label.clone(),
             guard.recent.clone(),
+            guard.open_error().map(str::to_owned),
         )
     };
     let unread_count = recent.len();
@@ -438,7 +471,9 @@ async fn update_tray(app: &AppHandle) {
             };
             let _ = tray.set_title(Some(&title));
         }
-        if let Ok(menu) = build_tray_menu(app, paused, &tray_label, &recent) {
+        if let Ok(menu) =
+            build_tray_menu(app, paused, &tray_label, &recent, open_error.as_deref())
+        {
             let _ = tray.set_menu(Some(menu));
         }
     }
@@ -594,19 +629,16 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                 // 応答を待つ間に一時停止や再開があるので、ここで読む。
                 let paused = guard.persisted.paused;
                 let paused_until = guard.persisted.paused_until;
-                let active_ids: HashSet<u64> = outcome.unread.iter().map(|item| item.id).collect();
-                guard.opened_ids.retain(|id| active_ids.contains(id));
-                let items = to_items(&settings.host, &outcome.unread, &guard.opened_ids);
-                let unread_count = items.len();
                 guard.persisted.dedup = dedup;
                 let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
-                guard.recent = items;
+                guard.list_unread(&outcome.unread);
+                let unread_count = guard.recent.len();
                 guard.status = AppStatus {
                     kind: if paused { PollStatusKind::Paused } else { PollStatusKind::Ok },
                     message: if outcome.baseline_recorded {
-                        format!("次の新着から通知します（未読 {unread_count} 件）")
+                        "次の新着から通知します".into()
                     } else if outcome.new_notifications.is_empty() {
-                        format!("新着なし（未読 {unread_count} 件）")
+                        "新着なし".into()
                     } else {
                         format!("新着 {} 件を検知しました", outcome.new_notifications.len())
                     },
@@ -637,7 +669,6 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
             let paused_until = guard.persisted.paused_until;
             if matches!(err, ApiError::MissingApiKey) {
                 guard.recent.clear();
-                guard.opened_ids.clear();
             }
             let unread_count = guard.recent.len();
             guard.status = status_from_error(&err, paused, paused_until, unread_count);
@@ -656,7 +687,7 @@ fn spawn_manual_check(app: &AppHandle) {
 }
 
 fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
-    let menu = build_tray_menu(app, false, "待機中", &[])?;
+    let menu = build_tray_menu(app, false, "待機中", &[], None)?;
     let tray_icon = load_png_icon(include_bytes!("../icons/menu/tray.png"))?;
 
     TrayIconBuilder::with_id("main-tray")
@@ -670,7 +701,7 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
                 if let Ok(notif_id) = raw_id.parse::<u64>() {
                     let handle = app.clone();
                     tauri::async_runtime::spawn(async move {
-                        let _ = open_notification_by_id(&handle, notif_id).await;
+                        open_notification_by_id(&handle, notif_id).await;
                     });
                 }
                 return;
@@ -786,6 +817,7 @@ pub fn run() {
         wake: Notify::new(),
         poll_immediately: AtomicBool::new(false),
         running: Mutex::new(()),
+        tray: Mutex::new(()),
     });
 
     tauri::Builder::default()
@@ -807,6 +839,7 @@ pub fn run() {
             set_appearance,
             get_status,
             get_recent_notifications,
+            get_open_error,
             test_connection,
             send_test_notification,
             open_api_key_page,
