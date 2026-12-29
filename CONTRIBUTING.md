@@ -67,6 +67,12 @@ Windows で `XDG_CONFIG_HOME` と `HOME` のどちらも設定していないと
 公開すると、導入済みのアプリに更新が表示されます。
 Release が下書きの間と、リポジトリが非公開の間は、更新は表示されません。
 
+### ライブラリのライセンス表示
+
+使用しているライブラリのライセンスは、`Release` の実行時にアプリの `Contents/Resources/licenses/` に入ります。
+Rust のライブラリは [`about.toml`](src-tauri/about.toml) の設定で自動的に一覧にします。許可していないライセンスが見つかると失敗するため、内容を確認してから `accepted` に追加してください。
+フロントエンドのライブラリや素材を追加したときは、[`tauri.release.conf.json`](src-tauri/tauri.release.conf.json) の `resources` にライセンスのファイルを追加してください。
+
 ### 必要な Secrets
 
 リリースでは署名と公証を行うため、Apple Developer Program への登録が必要です。

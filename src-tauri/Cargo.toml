@@ -5,6 +5,7 @@ description = "Backbell, unofficial desktop notifier for Backlog"
 authors = ["yamato-handai-dev"]
 edition = "2021"
 rust-version = "1.97"
+publish = false
 
 [lib]
 name = "backbell_lib"

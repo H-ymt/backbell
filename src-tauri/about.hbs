@@ -1,0 +1,14 @@
+Backbell includes the following Rust crates.
+The source code of each crate is available at the URL next to its name.
+
+{{#each licenses}}
+================================================================================
+{{{name}}} ({{{id}}})
+
+{{#each used_by}}
+- {{{crate.name}}} {{{crate.version}}}: https://crates.io/crates/{{{crate.name}}}/{{{crate.version}}}
+{{/each}}
+
+{{{text}}}
+
+{{/each}}
