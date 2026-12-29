@@ -15,8 +15,8 @@ const SCENES: Record<Scheme, SceneParts> = {
     lights: `<circle cx="32" cy="27" r="11" fill="#FFD84D" />`,
     eyes: `
       <g fill="#24473B">
-        <ellipse cx="49" cy="43" rx="3.5" ry="4.7" />
-        <ellipse cx="64" cy="43" rx="3.5" ry="4.7" />
+        <ellipse cx="49" cy="43" rx="3.7" ry="5" />
+        <ellipse cx="64" cy="43" rx="3.7" ry="5" />
       </g>`,
   },
   dark: {
@@ -42,7 +42,7 @@ export function appearanceScene(scheme: Scheme): string {
       <rect width="160" height="100" fill="${sky}" />
       ${lights}
       <g transform="translate(17 16) rotate(14 48 52) scale(1.1)">
-        <path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100H4C6 82 11 72 16 65C19 61 21.5 57 22 50C23 36 32 24 48 24Z" fill="${body}" />
+        <path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100H10C11 88 13.5 77 17 69C19.5 63.5 21.5 57 22 50C23 36 32 24 48 24Z" fill="${body}" />
         ${eyes}
       </g>
     </svg>`;

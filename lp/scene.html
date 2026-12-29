@@ -103,10 +103,10 @@ const put = (selector, transform, opacity = 1) => {
 
 // 体の輪郭と目はアプリアイコンのおばけと同じ。飛ぶときだけ裾がある
 const EYES = '<g class="eyes" fill="#24473b"><ellipse cx="49" cy="43" rx="3.7" ry="5"/><ellipse cx="64" cy="43" rx="3.7" ry="5"/></g>';
-const ghost = (hem) => `<path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100${hem}C6 82 11 72 16 65C19 61 21.5 57 22 50C23 36 32 24 48 24Z" fill="#fff"/>${EYES}`;
-const FLYING = ghost("Q90 113 80 108Q72 101 63 108Q55 115 46 108Q37 101 28 108Q19 115 12 108Q3 112 4 100");
-const SITTING = `<g transform="translate(-1 -3) rotate(10 48 52) scale(1.04)">${ghost("V130H4V100")}</g>`;
-const SUN_DOT = '<circle class="dot" cx="81" cy="19" r="11" fill="#ffd84d"/>';
+const ghost = (hem) => `<path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100${hem}C11 88 13.5 77 17 69C19.5 63.5 21.5 57 22 50C23 36 32 24 48 24Z" fill="#fff"/>${EYES}`;
+const FLYING = ghost("Q90 113 80 108Q70 102 59 108Q49 114 39 108Q28 102 18 108Q8 113 10 100");
+const SITTING = `<g transform="translate(1.7 13.3) rotate(14 48 52) scale(1.1)">${ghost("V130H10V100")}</g>`;
+const SUN_DOT = '<circle class="dot" cx="82" cy="18" r="11.65" fill="#ffd84d"/>';
 
 // 用件を送った同僚と、受け取る自分。自分の顔は、お知らせの宛先と返事の両方に出る
 const face = (back, hair, clothes, extra) => `<g clip-path="url(#round)"><rect width="100" height="100" fill="${back}"/>${extra}<path d="M14 104C14 78 32 70 50 70S86 78 86 104Z" fill="${clothes}"/><rect x="42" y="58" width="16" height="18" rx="8" fill="#eebb94"/><ellipse cx="50" cy="47" rx="20" ry="22" fill="#f8cfae"/><path d="M28 48C25 24 38 18 51 18C67 18 76 28 72 48C68 37 60 34 51 34C41 34 33 37 28 48Z" fill="${hair}"/><g fill="#2a2f3a"><circle cx="42" cy="50" r="2.8"/><circle cx="58" cy="50" r="2.8"/></g><path d="M44 58Q50 63 56 58" fill="none" stroke="#2a2f3a" stroke-width="2.6" stroke-linecap="round"/></g>`;
@@ -322,7 +322,7 @@ function layoutDelivery(t) {
   $("#mine .resident").style.display = delivered >= 0 ? "" : "none";
   // 開いた1枚からは、未読の印が消える
   const badge = Math.max(0, pop(span(delivered, 0, 0.45))) * (1 - enter(span(t, CUT.click, 0.3)));
-  set($("#mine .dot"), { transform: `translate(81 19) scale(${badge}) translate(-81 -19)` });
+  set($("#mine .dot"), { transform: `translate(82 18) scale(${badge}) translate(-82 -18)` });
 
 
   [...$("#rings").children].forEach((ring, i) => {
@@ -382,7 +382,7 @@ function layoutCover(t) {
   const since = t - CUT.zoom[1];
   // 開いた通知で消えた黄色い丸が、太陽のように戻ってくる
   const risen = pop(span(since, -0.35, 0.5));
-  set($("#cover .dot"), { transform: `translate(81 ${19 + 40 * (1 - risen)}) scale(${Math.max(0, risen)}) translate(-81 -19)` });
+  set($("#cover .dot"), { transform: `translate(82 ${18 + 40 * (1 - risen)}) scale(${Math.max(0, risen)}) translate(-82 -18)` });
   set($("#cover .sway"), { transform: `rotate(${4 * wobble(since - 0.1)} 50 100)` });
   const blink = 0.9 * (pulse(span(since, 0.42, 0.16)) + pulse(span(t, CUT.icon[1] + 0.3, 0.16)));
   set($("#cover .eyes"), { transform: `translate(0 ${43 * blink}) scale(1 ${1 - blink})` });
