@@ -14,6 +14,7 @@
 - [未読一覧](unread-list.md)
 - [エラー表示](error-states.md)
 - [メニューバー常駐](tray-resident.md)
+- [OS 通知](os-notification.md)
 
 ## 書式
 
