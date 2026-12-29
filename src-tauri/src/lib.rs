@@ -345,16 +345,6 @@ async fn check_now(app: AppHandle, state: tauri::State<'_, SharedState>) -> Resu
 }
 
 #[tauri::command]
-async fn toggle_pause(
-    app: AppHandle,
-    state: tauri::State<'_, SharedState>,
-) -> Result<AppStatus, String> {
-    toggle_pause_state(&app).await;
-    let guard = state.lock().await;
-    Ok(guard.status.clone())
-}
-
-#[tauri::command]
 async fn pause_for(
     app: AppHandle,
     state: tauri::State<'_, SharedState>,
@@ -823,7 +813,6 @@ pub fn run() {
             get_autostart,
             set_autostart,
             check_now,
-            toggle_pause,
             pause_for,
             resume_polling,
             hide_window,

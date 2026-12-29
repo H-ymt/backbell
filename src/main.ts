@@ -104,7 +104,6 @@ function renderShell(): void {
               <div class="snooze-menu" id="snooze-menu" role="menu" hidden>
                 <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="30">30分一時停止</button>
                 <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="60">1時間一時停止</button>
-                <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="0">無期限で一時停止</button>
               </div>
             </div>
           </div>
@@ -723,7 +722,7 @@ async function togglePause(): Promise<void> {
   }
 }
 
-async function pauseFor(minutes: number | null): Promise<void> {
+async function pauseFor(minutes: number): Promise<void> {
   closeSnoozeMenu();
   setError("");
   const button = el<HTMLButtonElement>("toggle-pause");
@@ -917,8 +916,7 @@ async function main(): Promise<void> {
   });
   for (const option of document.querySelectorAll<HTMLButtonElement>(".snooze-option")) {
     option.addEventListener("click", () => {
-      const mins = Number(option.dataset.snoozeMinutes);
-      void pauseFor(mins > 0 ? mins : null);
+      void pauseFor(Number(option.dataset.snoozeMinutes));
     });
   }
   document.addEventListener("click", (event) => {
