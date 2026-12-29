@@ -81,6 +81,7 @@ Windows で `XDG_CONFIG_HOME` と `HOME` のどちらも設定していないと
 1. `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json` の `version` を同じ値に変更し、`main` にマージします。
 2. GitHub Actions の `Release` を `main` で手動実行し、macOS 版を含む Release の下書きを作成します。
 3. 下書きのアプリを実機で確認してから公開します。
+4. [`lp/src/changelog.ts`](lp/src/changelog.ts) に変更点と公開日を書き、[LP](#lp) を公開します。
 
 Apple Developer Program には登録していないため、配布版も簡易署名だけで、Apple の公証は受けていません。
 利用者には、README の「[初めて開くとき](README.md#初めて開くとき)」の手順で起動を許可してもらいます。

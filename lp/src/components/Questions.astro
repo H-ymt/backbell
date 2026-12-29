@@ -1,0 +1,13 @@
+---
+import type { Question } from "../faq";
+
+interface Props {
+  questions: Question[];
+}
+
+const { questions } = Astro.props;
+---
+
+<div class="questions">
+  {questions.map(({ question, answer }) => <details><summary>{question}</summary><p set:html={answer} /></details>)}
+</div>
