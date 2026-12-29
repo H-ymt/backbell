@@ -54,21 +54,27 @@ item() { # item <sync|now> <path> <fn または struct の宣言>
 
 covered() {
   local lib=src-tauri/src/lib.rs poller=src-tauri/src/poller.rs dedup=src-tauri/src/dedup.rs
+  local backlog=src-tauri/src/backlog.rs
   item "$1" $lib "fn run_poll_cycle"
   item "$1" $lib "fn set_host"
   item "$1" $lib "fn set_poll_interval"
   item "$1" $lib "fn spawn_manual_check"
   item "$1" $lib "fn check_now"
   item "$1" $lib "fn spawn_poll_loop"
+  item "$1" $lib "fn open_and_mark_as_read"
+  item "$1" $lib "fn open_notification_by_id"
+  item "$1" $backlog "fn mark_as_read"
   item "$1" $poller "fn poll_once"
   item "$1" $poller "fn new"
   item "$1" $poller "fn replace_settings"
+  item "$1" $poller "fn list_unread"
+  item "$1" $poller "fn mark_read"
   item "$1" $poller "fn load_persisted_state"
   item "$1" $poller "fn save_persisted_state"
   item "$1" $dedup "struct DedupState"
   item "$1" $dedup "fn apply"
-  echo "== 確認の開始と dedup の読み書き（ファイル全体）"
-  source_at "$1" $lib | grep -E 'run_poll_cycle\(|\.dedup|\.persisted = ' || true
+  echo "== 確認の開始と、dedup、一覧、既読の記録の読み書き（ファイル全体）"
+  source_at "$1" $lib | grep -E 'run_poll_cycle\(|\.dedup|\.persisted = |\.recent|\.read_ids|\.mark_read\(|\.list_unread\(' || true
 }
 
 DRIFT=0
@@ -110,15 +116,17 @@ check() { # check <名前> <Fault> <期待: pass または破れる不変条件>
   fi
 }
 
-PROPS="ShownAtMostOnce BaselineNeverShown"
+PROPS="ShownAtMostOnce BaselineNeverShown ReadNeverListed"
 # shellcheck disable=SC2086
 {
-  check serial none pass "重複通知もベースラインの通知も起きない" $PROPS
+  check serial none pass "重複通知もベースラインの通知も、既読にしたお知らせが一覧に戻ることも起きない" $PROPS
   check reachable none NothingEverShown "モデルは通知に到達できる" NothingEverShown
+  check reachable-read none NothingEverRemoved "モデルは既読化の成功に到達できる" NothingEverRemoved
   check fault-known knownCheckRemoved ShownAtMostOnce "故障を検出: 既知 id の判定を外す" ShownAtMostOnce
   check fault-baseline baselineCheckRemoved BaselineNeverShown "故障を検出: 初回ベースラインの判定を外す" BaselineNeverShown
   check fault-order showBeforeStore ShownAtMostOnce "故障を検出: dedup の保存より先に通知する" ShownAtMostOnce
   check fault-save saveClearsSeenIds ShownAtMostOnce "故障を検出: 設定保存で seen_ids を消す" ShownAtMostOnce
+  check fault-stale readIdsIgnored ReadNeverListed "故障を検出: 古い応答から既読にした id を除かない" ReadNeverListed
   check fault-overlap overlap ShownAtMostOnce "故障を検出: 確認の直列化を外す" ShownAtMostOnce
 }
 

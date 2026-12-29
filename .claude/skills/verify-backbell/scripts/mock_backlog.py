@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Read-only mock of Backlog GET endpoints used by the PoC."""
+"""Mock of the Backlog endpoints used by the PoC. The only write is markAsRead."""
 from __future__ import annotations
 
 import argparse
 import json
+import re
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -59,11 +61,16 @@ def many(newest_id: int) -> list[dict]:
 
 
 MANY = {"many": many(1100), "many-new": many(1101)}
+# GET は成功する応答の変種。slow は未読一覧を先に決めてから遅れて返し、mark-500 は既読化だけ失敗させる。
+GET_OK = {"ok", "slow", "mark-500", *MANY}
+SLOW_SECONDS = 8
+MARK_AS_READ = re.compile(r"/api/v2/notifications/(\d+)/markAsRead")
 
 
 class Handler(BaseHTTPRequestHandler):
     poll_count = 0
     mode = "ok"
+    read_ids: set[int] = set()
     log_path: Path | None = None
 
     def log_message(self, fmt: str, *args) -> None:
@@ -84,10 +91,21 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _rejected(self, query: dict) -> bool:
+        if Handler.mode == "drop":
+            self.log_message("%s", f"dropped {self.command} {self.path}")
+            self.close_connection = True
+        elif Handler.mode not in GET_OK:
+            self._send(int(Handler.mode), {"errors": [{"message": f"mock {Handler.mode}"}]})
+        elif not (query.get("apiKey") or [""])[0]:
+            self._send(401, {"errors": [{"message": "Authentication failure."}]})
+        else:
+            return False
+        return True
+
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         query = parse_qs(parsed.query)
-        api_key = (query.get("apiKey") or [""])[0]
         if parsed.path == "/health":
             self._send(200, {"ok": True, "pollCount": Handler.poll_count})
             return
@@ -95,15 +113,7 @@ class Handler(BaseHTTPRequestHandler):
             Handler.mode = query["mode"][0]
             self._send(200, {"mode": Handler.mode})
             return
-        if Handler.mode == "drop":
-            self.log_message("%s", f"dropped GET {self.path}")
-            self.close_connection = True
-            return
-        if Handler.mode != "ok" and Handler.mode not in MANY:
-            self._send(int(Handler.mode), {"errors": [{"message": f"mock {Handler.mode}"}]})
-            return
-        if not api_key:
-            self._send(401, {"errors": [{"message": "Authentication failure."}]})
+        if self._rejected(query):
             return
         if parsed.path == "/api/v2/users/myself":
             self._send(200, MYSELF)
@@ -112,12 +122,30 @@ class Handler(BaseHTTPRequestHandler):
             Handler.poll_count += 1
             payload = MANY.get(Handler.mode) or (BASELINE if Handler.poll_count == 1 else WITH_NEW)
             count = int((query.get("count") or ["20"])[0])
-            self._send(200, payload[:count])
+            page = [
+                {**item, "alreadyRead": item["alreadyRead"] or item["id"] in Handler.read_ids}
+                for item in payload[:count]
+            ]
+            self.log_message("未読: %s", [item["id"] for item in page if not item["alreadyRead"]])
+            if Handler.mode == "slow":
+                time.sleep(SLOW_SECONDS)
+            self._send(200, page)
             return
         self._send(404, {"errors": [{"message": "not found"}]})
 
     def do_POST(self) -> None:  # noqa: N802
-        self._send(405, {"errors": [{"message": "read-only mock"}]})
+        parsed = urlparse(self.path)
+        if self._rejected(parse_qs(parsed.query)):
+            return
+        target = MARK_AS_READ.fullmatch(parsed.path)
+        if target is None:
+            self._send(404, {"errors": [{"message": "not found"}]})
+        elif Handler.mode == "mark-500":
+            self._send(500, {"errors": [{"message": "mock mark-500"}]})
+        else:
+            Handler.read_ids.add(int(target[1]))
+            self.send_response(204)
+            self.end_headers()
 
 
 def main() -> None:

@@ -183,6 +183,53 @@ async fn auth_and_rate_limit_errors_are_classified() {
 }
 
 #[tokio::test]
+async fn mark_as_read_posts_once_to_that_notification_only() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(204))
+        .mount(&server)
+        .await;
+    let client = BacklogClient::new(Some(server.uri())).unwrap();
+
+    client
+        .mark_as_read("example.backlog.jp", "test-api-key-not-real", 12)
+        .await
+        .unwrap();
+
+    let requests: Vec<String> = server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .map(|request| {
+            let query = request.url.query().unwrap_or_default();
+            format!("{} {}?{query}", request.method, request.url.path())
+        })
+        .collect();
+    assert_eq!(
+        requests,
+        ["POST /api/v2/notifications/12/markAsRead?apiKey=test-api-key-not-real"]
+    );
+}
+
+#[tokio::test]
+async fn mark_as_read_classifies_auth_error() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(401))
+        .mount(&server)
+        .await;
+    let client = BacklogClient::new(Some(server.uri())).unwrap();
+
+    let err = client
+        .mark_as_read("example.backlog.jp", "test-api-key-not-real", 12)
+        .await
+        .unwrap_err();
+
+    assert_eq!(err.kind(), PollStatusKind::AuthError);
+}
+
+#[tokio::test]
 async fn missing_api_key_does_not_call_network() {
     let client = BacklogClient::new(Some("http://127.0.0.1:9".into())).unwrap();
     let mut settings = settings_for("example.backlog.jp");

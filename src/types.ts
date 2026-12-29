@@ -45,7 +45,6 @@ export interface NotificationItem {
   created: string | null;
   senderName: string | null;
   body: string | null;
-  opened: boolean;
 }
 
 export interface ConnectionTestResult {

@@ -647,12 +647,14 @@ button:disabled {
   opacity: 0.6;
 }
 
-#error-message {
+#error-message,
+#open-error {
   margin: 0 0 16px;
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
-#error-message:empty {
+#error-message:empty,
+#open-error:empty {
   margin: 0;
 }
 .error-text {
@@ -681,10 +683,6 @@ ul.notifications button.item {
   padding: 10px 12px;
 }
 
-ul.notifications button.item.opened {
-  opacity: 0.62;
-}
-
 ul.notifications button.item:focus-visible {
   outline: none;
   border-color: color-mix(in srgb, var(--ink) 28%, transparent);
@@ -695,7 +693,6 @@ ul.notifications button.item:focus-visible {
   ul.notifications button.item:hover {
     border-color: color-mix(in srgb, var(--ink) 18%, transparent);
     background: var(--card-hover);
-    opacity: 1;
   }
 }
 
@@ -725,14 +722,6 @@ ul.notifications button.item:focus-visible {
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink) 8%, transparent);
   color: var(--muted);
-  font-size: 0.6875rem;
-}
-
-.item-opened-badge {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ok) 12%, transparent);
-  color: var(--ok);
   font-size: 0.6875rem;
 }
 
