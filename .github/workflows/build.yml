@@ -20,6 +20,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
       - name: Install Linux Tauri dependencies
         run: |
           sudo apt-get update
@@ -36,10 +38,11 @@ jobs:
         run: pnpm install
       - name: Frontend lint, format check, typecheck and build
         run: pnpm lint && pnpm fmt:check && pnpm typecheck && pnpm build
-      - name: Rust check and tests
+      - name: Rust check, lint, and tests
         working-directory: src-tauri
         run: |
           cargo check
+          cargo clippy --all-targets -- -D warnings
           cargo test
 
   build:

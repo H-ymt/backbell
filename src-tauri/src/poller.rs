@@ -14,7 +14,7 @@ use tokio::sync::Mutex;
 /// 一度の確認で個別に OS 通知を出す最大件数。これを超えたらまとめ通知にする。
 pub const MAX_INDIVIDUAL_NOTIFICATIONS: usize = 2;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PersistedState {
     #[serde(default)]
@@ -25,12 +25,32 @@ pub struct PersistedState {
     pub paused_until: Option<i64>,
 }
 
-impl Default for PersistedState {
-    fn default() -> Self {
-        Self {
-            dedup: DedupState::default(),
-            paused: false,
-            paused_until: None,
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PollStatusKind {
+    Idle,
+    Polling,
+    Paused,
+    MissingKey,
+    AuthError,
+    NetworkError,
+    RateLimited,
+    Ok,
+    Error,
+}
+
+impl PollStatusKind {
+    pub fn tray_label(self) -> &'static str {
+        match self {
+            Self::Idle => "待機中",
+            Self::Polling => "確認中",
+            Self::Paused => "一時停止中",
+            Self::MissingKey => "APIキー未設定",
+            Self::AuthError => "認証エラー",
+            Self::NetworkError => "ネットワークエラー",
+            Self::RateLimited => "レート制限",
+            Self::Ok => "稼働中",
+            Self::Error => "エラー",
         }
     }
 }
@@ -38,7 +58,7 @@ impl Default for PersistedState {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppStatus {
-    pub kind: String,
+    pub kind: PollStatusKind,
     pub message: String,
     pub paused: bool,
     pub paused_until: Option<String>,
@@ -50,12 +70,12 @@ pub struct AppStatus {
 impl Default for AppStatus {
     fn default() -> Self {
         Self {
-            kind: "idle".into(),
+            kind: PollStatusKind::Idle,
             message: "待機中".into(),
             paused: false,
             paused_until: None,
             last_checked_at: None,
-            tray_label: "待機中".into(),
+            tray_label: PollStatusKind::Idle.tray_label().into(),
             unread_count: 0,
         }
     }
@@ -112,7 +132,7 @@ pub fn paused_tray_label(paused_until: Option<i64>) -> String {
 
 pub fn status_from_error(error: &ApiError, paused: bool, paused_until: Option<i64>, unread_count: usize) -> AppStatus {
     AppStatus {
-        kind: error.kind().into(),
+        kind: error.kind(),
         message: error.to_string(),
         paused,
         paused_until: paused_until.and_then(format_paused_until),
@@ -120,25 +140,9 @@ pub fn status_from_error(error: &ApiError, paused: bool, paused_until: Option<i6
         tray_label: if paused {
             paused_tray_label(paused_until)
         } else {
-            tray_label_for(error.kind(), false)
+            error.kind().tray_label().into()
         },
         unread_count,
-    }
-}
-
-pub fn tray_label_for(kind: &str, paused: bool) -> String {
-    if paused {
-        return "一時停止中".into();
-    }
-    match kind {
-        "ok" => "稼働中".into(),
-        "polling" => "確認中".into(),
-        "missing_key" => "APIキー未設定".into(),
-        "auth_error" => "認証エラー".into(),
-        "network_error" => "ネットワークエラー".into(),
-        "rate_limited" => "レート制限".into(),
-        "error" => "エラー".into(),
-        _ => "待機中".into(),
     }
 }
 
@@ -217,11 +221,13 @@ impl RuntimeState {
             let _ = save_persisted_state(&data_dir, &persisted);
         }
         let client = BacklogClient::new(api_base_override())?;
-        let mut status = AppStatus::default();
-        status.paused = persisted.paused;
-        status.paused_until = persisted.paused_until.and_then(format_paused_until);
+        let mut status = AppStatus {
+            paused: persisted.paused,
+            paused_until: persisted.paused_until.and_then(format_paused_until),
+            ..AppStatus::default()
+        };
         if persisted.paused {
-            status.kind = "paused".into();
+            status.kind = PollStatusKind::Paused;
             status.message = paused_message(persisted.paused_until);
             status.tray_label = paused_tray_label(persisted.paused_until);
         }
@@ -314,6 +320,33 @@ mod tests {
     use super::*;
     use crate::backlog::{Comment, Issue, Sender};
 
+    #[test]
+    fn poll_status_kind_matches_typescript_union() {
+        let source = include_str!("../../src/types.ts");
+        let union = source
+            .split_once("export type PollStatusKind =")
+            .and_then(|(_, rest)| rest.split_once(';'))
+            .expect("src/types.ts の PollStatusKind")
+            .0;
+        let ts_kinds: HashSet<String> =
+            union.split('"').skip(1).step_by(2).map(str::to_owned).collect();
+        let rust_kinds: HashSet<String> = [
+            PollStatusKind::Idle,
+            PollStatusKind::Polling,
+            PollStatusKind::Paused,
+            PollStatusKind::MissingKey,
+            PollStatusKind::AuthError,
+            PollStatusKind::NetworkError,
+            PollStatusKind::RateLimited,
+            PollStatusKind::Ok,
+            PollStatusKind::Error,
+        ]
+        .into_iter()
+        .map(|kind| serde_json::from_value(serde_json::to_value(kind).unwrap()).unwrap())
+        .collect();
+        assert_eq!(rust_kinds, ts_kinds);
+    }
+
     fn sample_notification(id: u64, key: &str, sender: Option<&str>, comment: Option<&str>) -> Notification {
         Notification {
             id,
@@ -368,7 +401,7 @@ mod tests {
         let mut runtime = RuntimeState::new(dir.path().to_path_buf()).unwrap();
         let first = sample_notification(1, "PROJ-1", None, None);
         let second = sample_notification(2, "PROJ-2", None, None);
-        runtime.persisted.dedup.apply(&[first.clone()]);
+        runtime.persisted.dedup.apply(std::slice::from_ref(&first));
         save_persisted_state(dir.path(), &runtime.persisted).unwrap();
 
         runtime

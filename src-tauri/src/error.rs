@@ -1,3 +1,4 @@
+use crate::poller::PollStatusKind;
 use serde::Serialize;
 use thiserror::Error;
 
@@ -22,14 +23,14 @@ pub enum ApiError {
 }
 
 impl ApiError {
-    pub fn kind(&self) -> &'static str {
+    pub fn kind(&self) -> PollStatusKind {
         match self {
-            Self::MissingApiKey => "missing_key",
-            Self::InvalidHost => "error",
-            Self::Auth { .. } => "auth_error",
-            Self::RateLimited => "rate_limited",
-            Self::Network(_) => "network_error",
-            Self::Http { .. } | Self::Parse(_) | Self::Keychain(_) => "error",
+            Self::MissingApiKey => PollStatusKind::MissingKey,
+            Self::InvalidHost => PollStatusKind::Error,
+            Self::Auth { .. } => PollStatusKind::AuthError,
+            Self::RateLimited => PollStatusKind::RateLimited,
+            Self::Network(_) => PollStatusKind::NetworkError,
+            Self::Http { .. } | Self::Parse(_) | Self::Keychain(_) => PollStatusKind::Error,
         }
     }
 

@@ -16,7 +16,7 @@ use crate::error::{ApiError, ConnectionTestResult};
 use crate::poller::{
     build_os_notifications, format_paused_until, is_snooze_expired, now_label, paused_message,
     paused_tray_label, poll_once, save_persisted_state, status_from_error, to_items,
-    tray_label_for, AppStatus, RuntimeState, SharedState,
+    AppStatus, PollStatusKind, RuntimeState, SharedState,
 };
 use crate::settings::{
     data_dir, resolve_api_key, save_settings as persist_settings, validate_poll_interval,
@@ -506,7 +506,7 @@ async fn set_pause_state(app: &AppHandle, paused: bool, minutes: Option<u64>) {
         guard.persisted.paused = paused;
         guard.persisted.paused_until = paused_until;
         if paused {
-            guard.status.kind = "paused".into();
+            guard.status.kind = PollStatusKind::Paused;
             guard.status.message = paused_message(paused_until);
             guard.status.paused = true;
             guard.status.paused_until = paused_until.and_then(format_paused_until);
@@ -514,9 +514,9 @@ async fn set_pause_state(app: &AppHandle, paused: bool, minutes: Option<u64>) {
         } else {
             guard.status.paused = false;
             guard.status.paused_until = None;
-            guard.status.kind = "idle".into();
+            guard.status.kind = PollStatusKind::Idle;
             guard.status.message = "自動確認を再開しました".into();
-            guard.status.tray_label = tray_label_for("idle", false);
+            guard.status.tray_label = PollStatusKind::Idle.tray_label().into();
         }
         let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
     }
@@ -574,14 +574,14 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
         if guard.persisted.paused && !manual {
             return;
         }
-        guard.status.kind = "polling".into();
+        guard.status.kind = PollStatusKind::Polling;
         guard.status.message = "お知らせを確認しています".into();
         guard.status.paused = guard.persisted.paused;
         guard.status.paused_until = guard.persisted.paused_until.and_then(format_paused_until);
         guard.status.tray_label = if guard.persisted.paused {
             paused_tray_label(guard.persisted.paused_until)
         } else {
-            tray_label_for("polling", false)
+            PollStatusKind::Polling.tray_label().into()
         };
         (guard.client.clone(), guard.settings.clone())
     };
@@ -612,7 +612,7 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                 let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
                 guard.recent = items;
                 guard.status = AppStatus {
-                    kind: if paused { "paused".into() } else { "ok".into() },
+                    kind: if paused { PollStatusKind::Paused } else { PollStatusKind::Ok },
                     message: if outcome.baseline_recorded {
                         format!("次の新着から通知します（未読 {unread_count} 件）")
                     } else if outcome.new_notifications.is_empty() {
@@ -626,7 +626,7 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                     tray_label: if paused {
                         paused_tray_label(paused_until)
                     } else {
-                        tray_label_for("ok", false)
+                        PollStatusKind::Ok.tray_label().into()
                     },
                     unread_count,
                 };
@@ -855,7 +855,7 @@ pub fn run() {
 pub mod testing {
     pub use crate::backlog::{parse_notifications, unread_only, BacklogClient, Notification};
     pub use crate::dedup::DedupState;
-    pub use crate::poller::{build_os_notifications, load_persisted_state, poll_once};
+    pub use crate::poller::{build_os_notifications, load_persisted_state, poll_once, PollStatusKind};
     pub use crate::settings::Settings;
     pub use crate::urls::{api_key_settings_url, issue_url, notification_target_url};
 }
