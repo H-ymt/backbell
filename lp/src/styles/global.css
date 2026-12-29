@@ -98,10 +98,14 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .art p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (min-width: 720px) { .feature:first-child .figure { --scale: 1.2; height: 340px; } }
 @media (min-width: 1080px) {
-  .features { grid-template-columns: repeat(3, 1fr); }
-  .feature:first-child { grid-column: 1 / -1; }
+  .features { grid-template-columns: repeat(2, 1fr); row-gap: 64px; }
+  .feature:first-child, .feature:last-child { grid-column: 1 / -1; }
   .feature:first-child .figure { --scale: 1.65; height: 480px; }
-  .feature:not(:first-child) .figure { height: 350px; }
+  .feature:nth-child(2) .figure { --scale: 1.15; height: 320px; }
+  /* 一覧は説明を左、画面を右に置く */
+  .feature:last-child { display: grid; grid-template: 1fr 1fr / 1fr 700px; column-gap: 40px; }
+  .feature:last-child .figure { grid-area: 1 / 2 / 3 / 3; }
+  .feature:last-child h3 { align-self: end; margin-top: 0; }
 }
 
 /* メニューバーと、アイコンの真下に開くメニュー */
@@ -150,15 +154,10 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .pausing .art { align-items: flex-end; max-width: none; }
 .figure:has(.nap) { height: 320px; }
 /* 狭い絵では、メニューの下におばけの丘を置く */
-@media (max-width: 579.98px) { .figure:has(.nap) { height: 420px; } }
-@media (max-width: 579.98px), (min-width: 1080px) {
+@media (max-width: 579.98px) {
+  .figure:has(.nap) { height: 420px; }
   .nap { top: auto; height: 240px; }
   .pausing .art { justify-content: flex-start; padding-top: 24px; }
-}
-@media (min-width: 1080px) {
-  .nap { height: 200px; overflow: visible; }
-  /* メニューと重なるので、左の空いた空へ移す */
-  .nap circle { cx: 66px; cy: -110px; }
 }
 
 /* 動きがないときは、どの絵も最後の場面が見えている */
@@ -175,21 +174,15 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 }
 @keyframes launch { from { opacity: 0; transform: scale(.94); } }
 
-/* 実アプリの画面。続きがあると分かるよう、下端を面で切る */
-.real-menu { width: 280px; margin: 28px auto 0; border-radius: 14px; box-shadow: var(--floating); }
-.inbox { margin: 44px 0 0; }
-.inbox-frame { overflow: hidden; aspect-ratio: 4 / 5; padding: 28px 0 0 28px; border-radius: var(--panel); background: var(--mint-wash); }
-/* 狭い画面では縮めず、右端も切って文字を読める大きさに保つ */
-.inbox-frame img { width: max(640px, 100%); max-width: none; filter: drop-shadow(0 12px 28px rgb(8 60 42 / .16)); }
-.inbox figcaption { margin-top: 14px; font-size: 15px; color: var(--ink-soft); }
-@media (min-width: 720px) { .inbox-frame { aspect-ratio: 1080 / 640; padding: 48px 7.4% 0; } }
-
-/* 補足なので、機能の見出しより小さい文字で並べる */
-.extras { display: grid; gap: 20px 24px; margin: 64px 0 0; font-size: 14px; }
-.extras dt { font-weight: 700; }
-.extras dd { margin: 0; color: var(--ink-soft); }
-@media (min-width: 720px) { .extras { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1080px) { .extras { grid-template-columns: repeat(4, 1fr); } }
+/* 実アプリの一覧。縮めずに右端と下端を面で切り、文字を読める大きさに保つ */
+.inbox { height: 340px; padding: 28px 0 0 28px; }
+.inbox img { width: 640px; max-width: none; filter: drop-shadow(0 12px 28px rgb(8 60 42 / .16)); }
+/* 切った画面の白がページの地に溶けないよう、面の縁を見せる */
+.inbox::after { content: ""; position: absolute; inset: 0; border: 1px solid rgb(8 60 42 / .12); border-radius: inherit; }
+@media (min-width: 720px) {
+  .inbox { height: 440px; padding: 40px 0 0 40px; }
+  .inbox img { width: 880px; }
+}
 
 /* 4. データの扱いと安全性。自分宛ての 1 枚と同じ緑の、丸い 1 枚の面 */
 .trust { margin-inline: clamp(8px, 1.6vw, 24px); padding-block: clamp(64px, 8vw, 112px); border-radius: clamp(32px, 4.6vw, 64px); background: var(--green); color: #fff; }

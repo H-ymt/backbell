@@ -1,6 +1,5 @@
 ---
 import { Image } from "astro:assets";
-import menu from "../assets/app-menu.png";
 import inbox from "../assets/app-window.png";
 ---
 
@@ -50,15 +49,7 @@ import inbox from "../assets/app-window.png";
           </div>
         </figure>
         <h3>ブラウザを閉じていても届く</h3>
-        <p>メニューバーに常駐し、既定では 1&nbsp;分ごとに新着を確認します</p>
-      </article>
-
-      <article class="feature">
-        <figure class="figure">
-          <Image class="real-menu" src={menu} width={582} alt="メニューバーの Backbell を開いた実際の画面。未読のお知らせ 5 件と「お知らせを開く」「今すぐ確認」「一時停止」が並ぶ" />
-        </figure>
-        <h3>見逃しても、あとから開ける</h3>
-        <p>メニューバーで未読件数と最新 5&nbsp;件を確かめられ、選ぶだけで課題を開けます。お知らせの一覧からも開けます</p>
+        <p>メニューバーに常駐し、既定では 1&nbsp;分ごとに新着を確認します。確認の間隔や、ログイン時の自動起動も設定できます</p>
       </article>
 
       <article class="feature">
@@ -87,17 +78,15 @@ import inbox from "../assets/app-window.png";
         <h3>集中したいときは、通知を抑えられる</h3>
         <p>自動確認を 30&nbsp;分、1&nbsp;時間、または再開するまで止められます。一度に 3&nbsp;件以上届いたときは、1&nbsp;通にまとめます</p>
       </article>
+
+      <article class="feature">
+        <figure class="figure inbox">
+          <Image src={inbox} widths={[880, 1760]} sizes="(min-width: 720px) 880px, 640px" alt="お知らせの一覧の実際の画面。課題のキー、お知らせの種類、件名、送った人と本文が 1 件ずつ並ぶ" />
+        </figure>
+        <h3>見逃しても、あとから開ける</h3>
+        <p>未読のお知らせは一覧に並び、選ぶだけで課題を開けます。メニューバーでも未読件数が分かり、最新 5&nbsp;件を開けます</p>
+      </article>
     </div>
-    <figure class="inbox">
-      <div class="inbox-frame"><Image src={inbox} widths={[920, 1840]} sizes="(min-width: 1080px) 920px, max(640px, 86vw)" alt="お知らせの一覧の実際の画面。課題のキー、お知らせの種類、件名、送った人と本文、届いた時刻が 1 件ずつ並ぶ" /></div>
-      <figcaption>お知らせの一覧</figcaption>
-    </figure>
-    <dl class="extras">
-      <div><dt>確認間隔を変えられる</dt><dd>30&nbsp;秒・1&nbsp;分・3&nbsp;分・5&nbsp;分から選択。手入力もできます</dd></div>
-      <div><dt>外観を選べる</dt><dd>ライト・ダーク・システムの 3&nbsp;つ</dd></div>
-      <div><dt>自動で起動できる</dt><dd>パソコンにログインしたときに起動します</dd></div>
-      <div><dt>アプリ内で更新できる</dt><dd>「更新して再起動」を押すだけです</dd></div>
-    </dl>
   </div>
 </section>
 
