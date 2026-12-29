@@ -39,7 +39,8 @@ h3 { font-size: 19px; line-height: 1.5; font-feature-settings: "palt"; }
 .button { padding: 14px 29px; border: 1px solid transparent; border-radius: 999px; background: var(--green); color: #fff; font-weight: 700; line-height: 1.5; text-decoration: none; transition: background-color .15s, scale .15s; -webkit-tap-highlight-color: transparent; }
 .button:active { scale: .97; }
 @media (hover: hover) { .button:hover { background: var(--green-deep); } }
-.requirements { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; margin-top: 14px; font-size: 13px; color: var(--ink-soft); }
+.requirements { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 14px; font-size: 13px; color: var(--ink-soft); }
+.requirements li:not(:last-child)::after { content: "・" / ""; margin-inline: 4px; }
 
 /* Mac の通知。3 段目と 5 段目で使う */
 .banner { display: flex; align-items: center; gap: 9px; min-height: 84px; padding: 8px 12px; border-radius: 20px; background: #fff; box-shadow: var(--floating); }
