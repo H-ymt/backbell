@@ -855,7 +855,7 @@ pub fn run() {
 pub mod testing {
     pub use crate::backlog::{parse_notifications, unread_only, BacklogClient, Notification};
     pub use crate::dedup::DedupState;
-    pub use crate::poller::{build_os_notifications, poll_once};
+    pub use crate::poller::{build_os_notifications, load_persisted_state, poll_once};
     pub use crate::settings::Settings;
     pub use crate::urls::{api_key_settings_url, issue_url, notification_target_url};
 }
