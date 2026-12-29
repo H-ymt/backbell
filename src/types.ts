@@ -40,7 +40,7 @@ export interface NotificationItem {
   reason: number;
   reasonLabel: string;
   summary: string;
-  issueKey: string | null;
+  key: string | null;
   url: string;
   created: string | null;
   senderName: string | null;

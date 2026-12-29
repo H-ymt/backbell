@@ -470,8 +470,8 @@ function renderNotifications(items: NotificationItem[]): void {
     const timeEl = button.querySelector<HTMLTimeElement>(".item-time");
 
     if (keyEl) {
-      keyEl.textContent = item.issueKey ?? "";
-      keyEl.hidden = !item.issueKey;
+      keyEl.textContent = item.key ?? "";
+      keyEl.hidden = !item.key;
     }
     if (reasonEl) {
       reasonEl.textContent = item.reasonLabel;
