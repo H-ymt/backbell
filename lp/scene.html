@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LP 素材</title>
+<!-- アプリ画面は実物のスタイルで描く -->
+<link rel="stylesheet" href="../node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="../src/styles.css">
+<style>
+body { background: #e9eaed; }
+#world { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; overflow: hidden; background: #e9eaed; color: #1d2422; }
+.wallpaper { position: absolute; inset: 0; width: 100%; height: 100%; }
+.menubar { position: absolute; inset: 0 0 auto; height: 28px; padding: 0 16px; display: flex; justify-content: flex-end; align-items: center; gap: 16px; background: rgb(255 255 255 / .62); font: 500 13px -apple-system, "Hiragino Sans", sans-serif; font-variant-numeric: tabular-nums; }
+.menubar img { height: 16px; }
+.window { position: absolute; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgb(24 28 38 / .1), 0 4px 10px rgb(24 28 38 / .06), 0 24px 52px rgb(24 28 38 / .18); }
+.lights { position: absolute; z-index: 1; left: 14px; top: 14px; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #dcdce0; }
+
+.chat { left: 150px; top: 96px; width: 900px; height: 576px; display: grid; grid-template-columns: 200px 1fr; background: #fff; }
+.channels { padding: 56px 18px; display: grid; gap: 15px; align-content: start; background: #f6f6f8; border-right: 1px solid #e9e9ec; }
+.channels i { height: 8px; border-radius: 4px; background: #e1e2e6; }
+.room { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.room header { flex: none; height: 54px; padding: 0 24px; display: flex; align-items: center; font-size: 15px; font-weight: 650; border-bottom: 1px solid #e9e9ec; }
+.log { position: relative; flex: 1; overflow: hidden; mask-image: linear-gradient(transparent, #000 64px); }
+.post { position: absolute; left: 12px; right: 12px; height: 60px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border-radius: 10px; color: #5b6462; }
+.avatar { width: 40px; height: 40px; flex: none; border-radius: 10px; }
+.swing { transform-origin: 50px 100px; }
+.who { display: flex; gap: 8px; align-items: baseline; font-size: 13px; font-weight: 600; color: #3a4341; }
+.who time { font-size: 11px; font-weight: 400; color: #737c79; }
+.what { margin-top: 3px; font-size: 14px; white-space: nowrap; }
+.mine { background: #e2f7ee; color: #14201c; }
+.mine .who { color: #14201c; }
+.mine .what { font-weight: 600; }
+.mine mark { margin-left: auto; background: none; color: #0b7551; font-size: 12px; font-weight: 600; }
+
+.banner { position: absolute; right: 14px; top: 40px; width: 364px; padding: 13px 15px 13px 13px; display: flex; gap: 12px; align-items: center; border-radius: 20px; background: rgb(255 255 255 / .84); backdrop-filter: blur(30px) saturate(1.5); box-shadow: 0 0 0 .5px rgb(24 28 38 / .16), 0 3px 8px rgb(24 28 38 / .07), 0 18px 42px rgb(24 28 38 / .2); font: 13px/1.42 -apple-system, "Hiragino Sans", sans-serif; }
+.banner img { width: 44px; margin: -3px; flex: none; }
+.banner div { flex: 1; }
+.banner strong { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
+.banner small { font-size: 11px; font-weight: 400; color: #66706d; }
+
+.app { left: 260px; top: 132px; width: 920px; height: 560px; color-scheme: only light; background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px rgb(24 28 38 / .12), 0 6px 14px rgb(24 28 38 / .08), 0 34px 72px rgb(24 28 38 / .3); }
+.app-icon { fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.cursor { position: absolute; width: 21px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .45)); transform-origin: 3px 3px; }
+#veil { position: fixed; inset: 0; background: #e9eaed; }
+</style>
+</head>
+<body>
+<div id="world">
+  <!-- 壁紙はアイコンのおばけの輪郭を大きく引き伸ばした白い紙の重なり。色を持たせず、緑は自分宛てのお知らせに譲る -->
+  <svg class="wallpaper" viewBox="0 0 1440 900" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="wall" x2="1" y2="1"><stop stop-color="#f3f4f6"/><stop offset="1" stop-color="#dcdee3"/></linearGradient>
+      <linearGradient id="fold" x2=".7" y2="1"><stop stop-color="#fbfbfc"/><stop offset="1" stop-color="#dfe1e6"/></linearGradient>
+      <filter id="lift" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="-10" dy="-6" stdDeviation="26" flood-color="#1c2230" flood-opacity=".13"/></filter>
+    </defs>
+    <rect width="1440" height="900" fill="url(#wall)"/>
+    <path d="M560 960C700 700 640 180 1040 150C1400 124 1500 420 1500 420V960Z" fill="url(#fold)" filter="url(#lift)"/>
+    <path d="M800 960C900 760 880 420 1140 400C1360 384 1500 560 1500 560V960Z" fill="url(#fold)" filter="url(#lift)"/>
+  </svg>
+  <div class="window chat">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="channels"></div>
+    <div class="room"><header># サイトリニューアル</header><div class="log"></div></div>
+  </div>
+  <div class="window app">
+    <div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="sidebar-brand"><h1>Backbell</h1><p>Backlog 非公式</p></div>
+        <nav class="nav">
+          <button class="nav-item" aria-current="page"><svg class="app-icon" viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" stroke="none" d="M12 2C15.3137 2 18 4.68629 18 8C18 10.3517 18.4669 11.6977 18.8944 12.5528C19.1215 13.007 19.3311 13.3166 19.545 13.673C19.7216 13.9674 20 14.4387 20 15C20 16.1046 19.1046 17 18 17H6C4.8954 17 4 16.1046 4 15C4 14.4387 4.2784 13.9674 4.455 13.673C4.6689 13.3166 4.8785 13.007 5.1056 12.5528C5.5331 11.6977 6 10.3517 6 8C6 4.68629 8.68629 2 12 2Z"/><path d="M10.2679 20C10.6252 20.6188 11.2855 21 12 21C12.7145 21 13.3748 20.6188 13.7321 20"/></svg><span class="nav-label">お知らせ</span><span class="nav-badge">4</span></button>
+          <button class="nav-item"><svg class="app-icon" viewBox="0 0 24 24" width="16" height="16"><path d="M6 7C6 5.3431 7.3431 4 9 4L11 4C12.6569 4 14 5.3431 14 7C14 8.6569 12.6569 10 11 10L9 10C7.3431 10 6 8.6569 6 7ZM10 17C10 15.3431 11.3431 14 13 14L15 14C16.6569 14 18 15.3431 18 17C18 18.6569 16.6569 20 15 20L13 20C11.3431 20 10 18.6569 10 17ZM3 7H6M14 7H21M3 17H10M18 17H21"/></svg><span class="nav-label">設定</span></button>
+        </nav>
+        <div class="monitor"><span class="monitor-dot ok"></span><div><p class="monitor-label">稼働中</p><small>最終確認: 04/15 14:03</small></div></div>
+      </aside>
+      <div class="main">
+        <header class="topbar"><h2>お知らせ</h2><div class="quick-actions"><button>今すぐ確認</button><div class="pause-group"><button class="secondary" id="toggle-pause">一時停止</button><button class="secondary snooze-trigger"><svg class="app-icon" viewBox="0 0 24 24" width="12" height="12" style="stroke-width:3"><path d="M6 9L12 15L18 9"/></svg></button></div></div></header>
+        <div class="status-bar"><p class="status-line">新着 1 件を検知しました</p></div>
+        <ul class="notifications"></ul>
+      </div>
+    </div>
+  </div>
+  <div class="menubar"><img src="../src-tauri/icons/menu/tray.svg" alt=""><span id="clock"></span></div>
+  <div class="banner"><img src="../src-tauri/icons/icon.svg" alt=""><div><strong>Backlog: SITE-42（コメント）<small>今</small></strong>トップページの文言修正<br>鈴木: 確認をお願いします</div></div>
+  <svg class="cursor" viewBox="0 0 21 28"><path d="M2 2v20l5-4.6 3.4 7.8 3.6-1.6-3.4-7.6H18Z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+</div>
+<div id="veil"></div>
+<script>
+const DURATION = 14;
+const POSTER_AT = 7;
+const FIGURE_AT = 4.3;
+const POST_PITCH = 64;
+
+// 内容はすべて架空。at は投稿が現れる秒数で、負の値は最初から表示されている投稿。
+const POSTS = [
+  { who: "鳴海", time: "13:55", what: "トップの構成案はどれが最新ですか？", at: -1 },
+  { who: "鈴木", time: "13:56", what: "構成案、午前中に更新しておきました", at: -1 },
+  { who: "鐘江", time: "13:57", what: "ありがとうございます。確認します", at: -1 },
+  { who: "Backlog", time: "13:58", what: "SITE-38 バナー画像の差し替え", at: -1 },
+  { who: "鳴海", time: "13:59", what: "今日の定例は15時からに変更です", at: -1 },
+  { who: "鐘江", time: "14:00", what: "了解しました", at: -1 },
+  { who: "Backlog", time: "14:01", what: "SITE-40 フォームの項目を追加", at: -1 },
+  { who: "音羽", time: "14:01", what: "議事録のリンクを貼っておきます", at: -1 },
+  { who: "Backlog", time: "14:02", what: "SITE-42 トップページの文言修正", at: 0.9, mine: true },
+  { who: "鳴海", time: "14:02", what: "資料はどのフォルダにありますか？", at: 1.8 },
+  { who: "鐘江", time: "14:02", what: "共有フォルダの「0415」です", at: 2.25 },
+  { who: "Backlog", time: "14:02", what: "SITE-35 フッターのリンク修正", at: 2.65 },
+  { who: "鳴海", time: "14:02", what: "見つかりました、助かります", at: 3.0 },
+  { who: "音羽", time: "14:02", what: "スマホの表示も見てもらえますか？", at: 3.35 },
+  { who: "Backlog", time: "14:02", what: "SITE-44 スマホ表示の確認", at: 3.7 },
+  { who: "鐘江", time: "14:02", what: "このあと見ておきます", at: 4.05 },
+  { who: "鈴木", time: "14:02", what: "では定例で確認しましょう", at: 4.35 },
+];
+
+const INBOX = [
+  { key: "SITE-42", reason: "コメント", time: "1分前", title: "トップページの文言修正", sender: "鈴木", body: "確認をお願いします" },
+  { key: "SITE-31", reason: "担当者に設定", time: "2時間前", title: "お問い合わせフォームの入力チェック", sender: "鳴海", body: "こちらの対応をお願いします" },
+  { key: "SITE-27", reason: "コメント", time: "昨日", title: "採用ページの写真差し替え", sender: "鐘江", body: "候補を3点アップしました" },
+  { key: "SITE-19", reason: "課題を更新", time: "2日前", title: "公開前チェックリスト", sender: "音羽", body: "期限を金曜日に変更しました" },
+];
+
+// カメラ: 画面の中心に置く座標と倍率。dip はカットの途中で引く量
+const CAMERA = [
+  { t: 0, x: 604, y: 384, z: 1.4 },
+  { t: 4.7, x: 612, y: 382, z: 1.48 },
+  { t: 6, x: 1220, y: 128, z: 3.2, dip: 0.3 },
+  { t: 8.5, x: 1224, y: 124, z: 3.32 },
+  { t: 10, x: 722, y: 416, z: 1.32, dip: 0.12 },
+  { t: 13.4, x: 728, y: 412, z: 1.42 },
+];
+
+const clamp = (v) => Math.min(1, Math.max(0, v));
+const mix = (a, b, p) => a + (b - a) * p;
+const span = (t, start, duration) => clamp((t - start) / duration);
+const enter = (p) => 1 - (1 - p) ** 4;
+const exit = (p) => p ** 3;
+const move = (p) => (p < 0.5 ? 8 * p ** 4 : 1 - (-2 * p + 2) ** 4 / 2);
+const drift = (p) => (1 - Math.cos(p * Math.PI)) / 2;
+const $ = (selector) => document.querySelector(selector);
+
+// 体はアプリアイコンのおばけと同じ形。名前は鈴や音にちなむ苗字で、持ち物もその名に合わせる。
+// 座標はアプリアイコンの体に合わせてあり、y で上下の位置だけを変える
+const GHOST = '<path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100V130H4V100C6 82 11 72 16 65C19 61 21.5 57 22 50C23 36 32 24 48 24Z" fill="#fff"/><g fill="#24473b"><ellipse cx="49" cy="43" rx="3.7" ry="5"/><ellipse cx="64" cy="43" rx="3.7" ry="5"/></g>';
+const FACES = {
+  鈴木: {
+    tile: "#ef8375", y: -5,
+    front: `<path d="M18.6 61.5C34 71 63 71 77.4 61.5L82 67.6C64 79 32 79 14 67.6Z" fill="#b23a35"/>
+      <circle cx="55" cy="82" r="13" fill="#ffd3b8"/><path d="M42 81H68M55 88V94.6" stroke="#b23a35" stroke-width="3"/><circle cx="55" cy="87.5" r="2.8" fill="#b23a35"/>`,
+  },
+  鳴海: {
+    tile: "#5e9ce4", y: 2,
+    front: `<path d="M19 46C17 7 79 7 77 46" fill="none" stroke="#173a6b" stroke-width="6.5"/>
+      <rect x="70.5" y="36" width="12" height="25" rx="6" fill="#173a6b"/><rect x="11" y="34" width="17" height="29" rx="8.5" fill="#173a6b"/><rect x="15.5" y="41" width="5" height="15" rx="2.5" fill="#8fc0f5"/>`,
+  },
+  音羽: {
+    tile: "#8f7fd6", y: 9,
+    front: '<path d="M22 5L36 9C38 7 41 6.5 44 6C45 0 50 -4 56 -3C62 -2 65 3 64.5 9C64 20 56 27 46 27C36 27 30 20 28 13Z" fill="#40308c"/><path d="M36 12H51C51 19 46 22 42 21C38 20 36 16 36 12Z" fill="#b9aaf2"/><path d="M63.5 0.5L72 4.5L64 8Z" fill="#ffd3b8"/><circle cx="57.5" cy="3.5" r="1.9" fill="#fff"/>',
+  },
+  鐘江: {
+    tile: "#e8924a", y: 13,
+    front: `<circle cx="48" cy="-7" r="4.4" fill="none" stroke="#8a4212" stroke-width="3.6"/>
+      <path d="M48 -4C62 -4 65 5 66 14C67 21 69 24 73 27H23C27 24 29 21 30 14C31 5 34 -4 48 -4Z" fill="#8a4212"/>
+      <path d="M29 19.5H67" stroke="#f0ab6c" stroke-width="2.6"/><rect x="20" y="25" width="56" height="8" rx="4" fill="#8a4212"/>`,
+  },
+};
+
+const sheet = (paper, line) => `<rect width="46" height="60" rx="6" fill="${paper}"/><circle cx="11" cy="13" r="4.5" fill="${line}"/><path d="M21 13H37M9 27H37M9 38H27" stroke="${line}" stroke-width="5" stroke-linecap="round"/>`;
+const TICKET = {
+  tile: "#a8b8b1",
+  art: `<rect x="37" y="17" width="46" height="60" rx="6" fill="#7f938a" transform="rotate(14 60 47)"/><g transform="translate(20 23) rotate(-4 23 30)">${sheet("#fff", "#7f938a")}</g>`,
+};
+// 自分宛ての課題票だけ、Backbell のおばけが抱えている。黄色い丸はアプリアイコンの「お知らせ」の印
+const MINE = {
+  tile: "#4fd1a1", y: -3,
+  front: `<g transform="translate(28 62)">${sheet("#0b7551", "#fff")}</g>`,
+  mark: '<circle cx="81" cy="19" r="11" fill="#ffd84d"/>',
+};
+
+function avatar({ who, mine }) {
+  const { tile, y, front = "", mark = "", art } = mine ? MINE : (FACES[who] ?? TICKET);
+  const figure = art ?? `<g transform="translate(-1 ${y}) rotate(10 48 52) scale(1.04)">${GHOST}${front}</g>`;
+  return `<svg class="avatar" viewBox="0 0 100 100"><rect width="100" height="100" fill="${tile}"/><g class="swing">${figure}</g>${mark}</svg>`;
+}
+
+$(".channels").innerHTML = [92, 120, 76, 134, 104, 88, 126, 70].map((w) => `<i style="width:${w}px"></i>`).join("");
+$(".log").innerHTML = POSTS.map((p) => `
+  <div class="post ${p.mine ? "mine" : ""}">${avatar(p)}
+    <div><div class="who">${p.who}<time>${p.time}</time></div><div class="what">${p.what}</div></div>${p.mine ? "<mark>自分宛て</mark>" : ""}</div>`).join("");
+$(".notifications").innerHTML = INBOX.map((n) => `
+  <li><button class="item"><div class="item-copy"><div class="item-meta"><span class="item-key">${n.key}</span><span class="item-reason">${n.reason}</span><time class="item-time">${n.time}</time></div>
+    <div class="item-title">${n.title}</div><div class="item-body"><span class="item-sender">${n.sender}: </span>${n.body}</div></div>
+    <span class="open-icon"><svg class="app-icon" viewBox="0 0 24 24" width="16" height="16"><path d="M6 6H17.5C17.77614 6 18 6.22386 18 6.5V18M7.2 16.8L17.4 6.6"/></svg></span></button></li>`).join("");
+
+function placeCamera({ x, y, z }) {
+  const scale = z * Math.max(innerWidth / 1440, innerHeight / 900);
+  // 机の外が映らないように止める
+  const halfW = innerWidth / scale / 2;
+  const halfH = innerHeight / scale / 2;
+  const cx = Math.min(1440 - halfW, Math.max(halfW, x));
+  const cy = Math.min(900 - halfH, Math.max(halfH, y));
+  $("#world").style.transform = `translate(${innerWidth / 2 - cx * scale}px, ${innerHeight / 2 - cy * scale}px) scale(${scale})`;
+}
+
+function cameraAt(t) {
+  const next = CAMERA.findIndex((k) => k.t > t);
+  if (next === -1) return CAMERA.at(-1);
+  const a = CAMERA[next - 1];
+  const b = CAMERA[next];
+  const raw = (t - a.t) / (b.t - a.t);
+  const p = b.dip ? move(raw) : drift(raw);
+  const z = Math.exp(mix(Math.log(a.z), Math.log(b.z), p)) * (1 - (b.dip ?? 0) * Math.sin(p * Math.PI));
+  return { x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), z };
+}
+
+function layoutPosts(t) {
+  const log = $(".log");
+  let top = log.clientHeight - 14;
+  for (let i = POSTS.length - 1; i >= 0; i--) {
+    const p = enter(span(t, POSTS[i].at, 0.55));
+    top -= POST_PITCH * p;
+    log.children[i].style.top = `${top}px`;
+    log.children[i].style.opacity = p;
+    // 届いた瞬間に鳴り、すぐに収まる
+    const since = Math.max(0, t - POSTS[i].at - 0.12);
+    const swing = POSTS[i].at < 0 ? 0 : 13 * Math.exp(-3.6 * since) * Math.sin(since * 15);
+    log.children[i].querySelector(".swing").style.transform = `rotate(${swing}deg)`;
+  }
+}
+
+window.renderAt = (time) => {
+  // 最後の 0.3 秒は壁紙の色で覆ったまま最初の画面に戻し、ループの継ぎ目をなくす
+  const wrapped = time >= DURATION - 0.3;
+  const t = wrapped ? 0 : time;
+  $("#veil").style.opacity = wrapped ? 1 - drift(span(time, DURATION - 0.3, 0.3)) : drift(span(time, DURATION - 0.7, 0.4));
+
+  placeCamera(cameraAt(t));
+  layoutPosts(t);
+  $("#clock").textContent = `4月15日(木) ${t >= 5.2 ? "14:03" : "14:02"}`;
+
+  const away = drift(span(t, 4.7, 0.9));
+  $(".chat").style.filter = away ? `blur(${away * 7}px) opacity(${1 - away * 0.4})` : "";
+
+  const arrive = enter(span(t, 5.45, 0.75));
+  const leave = exit(span(t, 8.45, 0.4));
+  $(".banner").style.transform = `translateX(${(1 - arrive + leave) * 400}px)`;
+
+  const open = enter(span(t, 9.0, 0.9));
+  $(".app").style.visibility = open ? "visible" : "hidden";
+  $(".app").style.opacity = clamp(open * 1.6);
+  $(".app").style.transform = `translateY(${(1 - open) * 56}px) scale(${mix(0.965, 1, open)})`;
+
+  const glide = move(span(t, 10.4, 1.1));
+  const press = Math.sin(span(t, 12.2, 0.26) * Math.PI);
+  const item = $(".item");
+  item.style.borderColor = `color-mix(in srgb, var(--ink) ${18 * span(t, 11.05, 0.15)}%, transparent)`;
+  item.style.background = t >= 11.05 ? "var(--card-hover)" : "";
+  item.style.transform = `scale(${1 - press * 0.012})`;
+  const cursor = $(".cursor");
+  cursor.style.opacity = span(t, 10.3, 0.25);
+  // 直線で動くと機械的に見えるので、少し弧を描かせる
+  cursor.style.left = `${mix(1090, 890, glide)}px`;
+  cursor.style.top = `${mix(640, 296, glide) + Math.sin(glide * Math.PI) * 24}px`;
+  cursor.style.transform = `scale(${1 - press * 0.12})`;
+};
+
+window.renderFigure = () => {
+  window.renderAt(FIGURE_AT);
+  placeCamera({ x: 712, y: 384, z: 1.5 });
+};
+
+// 書き出し時は時刻を外から与える
+if (location.search === "?export") {
+  window.renderAt(0);
+} else {
+  const tick = (now) => { window.renderAt((now / 1000) % DURATION); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

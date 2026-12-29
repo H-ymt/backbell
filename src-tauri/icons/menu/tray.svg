@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="13 9 79 79">
+  <mask id="eyes" maskUnits="userSpaceOnUse" x="13" y="9" width="79" height="79">
+    <rect x="13" y="9" width="79" height="79" fill="#fff"/>
+    <ellipse cx="47.7" cy="65.1" rx="5.5" ry="7.15" transform="rotate(14 47.7 65.1)" fill="#000"/>
+    <ellipse cx="64.2" cy="69.2" rx="5.5" ry="7.15" transform="rotate(14 64.2 69.2)" fill="#000"/>
+  </mask>
+  <path d="M54.9 45.3C71.9 49.6 78.3 64.8 75.7 80C75.2 82.7 74.7 85.4 74.3 88H19C14.3 88 12.4 84.2 14.8 79.5C16.6 76 18.2 72.3 20.2 66.2C25 51.5 37.8 41.1 54.9 45.3Z" mask="url(#eyes)"/>
+  <circle cx="79" cy="22" r="13"/>
+</svg>
