@@ -8,7 +8,10 @@
 - `list-baseline`: 最初の取得では既存の未読を記録するだけで、通知しない。
 - `list-new`: 次の取得で増えた未読が一覧に出て、OS 通知が出る。新着が 3 件以上なら 1 件にまとめる。
 - `list-count`: 未読数がサイドバーの「お知らせ」の横に出る。
-- `list-open`: 行を選ぶと `https://<host>/view/<issueKey>` を開き、行に「開封済み」と出る。コメントのお知らせは `#comment-<id>` まで開く。
+- `list-open`: 行を選ぶと `https://<host>/view/<issueKey>` を開き、Backlog でも既読にして、行と未読数からすぐに外す。コメントのお知らせは `#comment-<id>` まで開く。
+
+- `list-open-failed`: 既読にできなくても課題は開く。行は残り、「〜を既読にできませんでした」と理由が出る。次にお知らせを開くか、そのお知らせが一覧から消えると、表示も消える。
+- `list-open-race`: 開く前に始まった確認が古い応答を返しても、開いた行は戻らない。
 
 ## How to get to it (user POV)
 
@@ -30,8 +33,30 @@ control-backbell wait-text "新着 1 件を検知しました"
 control-backbell wait-text "PROJ-3"
 control-backbell capture unread-list/new
 control-backbell click "今すぐ確認"
-control-backbell wait-text "新着なし（未読 2 件）"
+control-backbell wait-text "新着なし"
 ```
+
+開く動作は、利用者の了解を得てから確かめる。`PROJ-1` は id 10、`PROJ-3` は id 12。
+
+```bash
+control-backbell mock mark-500
+control-backbell click "PROJ-3"
+control-backbell wait-text "PROJ-3 を既読にできませんでした: Backlog API エラー (HTTP 500)"
+control-backbell capture unread-list/open-failed    # PROJ-3 と未読数 2 が残る
+control-backbell mock slow                          # 未読一覧を決めてから 8 秒遅れて返す
+control-backbell click "今すぐ確認"
+control-backbell click "PROJ-3"
+control-backbell capture unread-list/race-opened    # 「確認中」のまま PROJ-3 が消え、未読数が 1 になる
+control-backbell wait-text "新着なし" --timeout 12
+control-backbell capture unread-list/race-settled   # PROJ-3 は戻らない
+control-backbell mock ok
+control-backbell restart
+control-backbell tray "お知らせを開く"
+control-backbell wait-text "新着なし"
+control-backbell capture unread-list/open-restarted # PROJ-3 は戻らない
+```
+
+`race-settled.mock.log` は `未読: [12, 10]`、`POST /api/v2/notifications/12/markAsRead`、`GET /api/v2/notifications` の順に並ぶ。この順でなければ、確認と既読化が重なっていないのでやり直す。
 
 100 件までの未読と再起動後の記録を確かめるときは、続けて次を行う。
 
@@ -42,7 +67,7 @@ control-backbell wait-text "新着 4 件を検知しました"
 control-backbell capture unread-list/many
 control-backbell restart
 control-backbell tray "お知らせを開く"
-control-backbell wait-text "新着なし（未読 4 件）"
+control-backbell wait-text "新着なし"
 control-backbell mock many-new
 control-backbell click "今すぐ確認"
 control-backbell wait-text "新着 1 件を検知しました"

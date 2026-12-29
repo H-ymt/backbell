@@ -5,7 +5,7 @@ description: macOS で Backbell の実アプリを起動し、ウィンドウと
 
 # Backbell の実機検証
 
-操作対象は Tauri のウィンドウ `Backbell` とメニューバーのメニュー。Backlog は読み取り専用のローカルモックに差し替える。対応は macOS だけで、Windows と Linux は操作できない。
+操作対象は Tauri のウィンドウ `Backbell` とメニューバーのメニュー。Backlog はローカルモックに差し替える。対応は macOS だけで、Windows と Linux は操作できない。
 
 本物の API キーは使わない。モックは空でない値なら何でも受け付けるので `verify-dummy-key-not-real` を入れる。
 
@@ -51,7 +51,7 @@ control-backbell wait-text "検証ユーザー" --timeout 8  # 画面に文字�
 control-backbell close                              # ウィンドウの閉じるボタン
 control-backbell tray                               # メニューバーの項目を一覧
 control-backbell tray "お知らせを開く"                # メニューバーの項目を選ぶ
-control-backbell mock 429                           # 以後の API 応答を ok / many / many-new / 401 / 429 / drop に変える
+control-backbell mock 429                           # 以後の API 応答を ok / slow / mark-500 / many / many-new / 401 / 429 / drop に変える
 control-backbell restart                            # データを残してアプリだけ起動し直す（ウィンドウは tray で開く）
 ```
 
@@ -69,7 +69,7 @@ control-backbell capture settings-connection/after
 
 - 操作の前と後の両方を残す。
 - 画面だけでなく副作用も確かめる。設定なら `/tmp/backbell-verify-<VERIFY_RUN_ID>/data/` の `settings.json` と `state.json` を読む。
-- `.mock.log` に GET 以外があれば失敗とする。Backbell は Backlog に書き込まない。
+- `.mock.log` に GET 以外があれば、開いたお知らせの `POST /api/v2/notifications/<id>/markAsRead` だけか確かめる。ほかの書き込みや、開いていない id があれば失敗とする。
 - Vite をブラウザで開いた画面は証拠にならない。
 
 ## Cleanup
