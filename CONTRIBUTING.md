@@ -56,7 +56,7 @@ PR ではこのビルドを実行しないため、OS に固有のコードを�
 
 ## LP
 
-[`lp/`](lp/) は Astro で作成した静的サイトです。Cloudflare Workers への公開には Cloudflare の CLI（`cf`）を使用します。構成と文言は [`docs/lp.md`](docs/lp.md) にあります。
+[`lp/`](lp/) は Astro で作成した静的サイトです。Cloudflare Workers への公開には Cloudflare の CLI（`cf`）を使用します。文言の決まりと素材の書き出し方は [`lp/README.md`](lp/README.md) にあります。
 
 ```bash
 pnpm --filter backbell-lp dev
