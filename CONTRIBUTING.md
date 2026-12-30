@@ -3,8 +3,9 @@
 Backbell をソースコードから起動、ビルド、リリースする手順です。
 アプリの使い方は [README](README.md) を参照してください。
 
-不具合の報告や提案は Issue で、修正は PR で受け付けています。
-個人で開発しているため、返信や PR の取り込みは約束できません。
+不具合の報告や提案は [Issue](https://github.com/H-ymt/backbell/issues/new/choose) で受け付けています。外部からの PR は受け付けていません。
+脆弱性は Issue に書かず、[非公開の報告窓口](https://github.com/H-ymt/backbell/security/advisories/new)から知らせてください。
+個人で開発しているため、返信や対応は約束できません。
 
 ## 起動手順（開発）
 
@@ -96,6 +97,8 @@ Rust のライブラリは [`about.toml`](src-tauri/about.toml) の設定で自�
 フロントエンドのライブラリや素材を追加したときは、[`tauri.release.conf.json`](src-tauri/tauri.release.conf.json) の `resources` にライセンスのファイルを追加してください。
 
 ### 必要な Secrets
+
+リポジトリの Environment `release` に登録します。この Environment は `main` からの実行だけで使うことができます。
 
 - `TAURI_SIGNING_PRIVATE_KEY`: 更新ファイルの署名に使用する秘密鍵の内容
 
