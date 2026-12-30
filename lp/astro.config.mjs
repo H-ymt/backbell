@@ -1,7 +1,10 @@
+import cloudflare from "@astrojs/cloudflare";
 import { defineConfig } from "astro/config";
 import { subsetFonts } from "./subset-fonts.mjs";
 
 export default defineConfig({
+  adapter: cloudflare({ imageService: "compile", prerenderEnvironment: "node" }),
+  session: false,
   integrations: [{ name: "subset-fonts", hooks: { "astro:config:setup": subsetFonts } }],
   vite: {
     build: {

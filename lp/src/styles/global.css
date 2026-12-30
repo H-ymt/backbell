@@ -336,6 +336,27 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .changelog .date { margin-bottom: 14px; font-size: 14px; color: var(--ink-soft); }
 .changelog ol ul { display: grid; gap: 6px; margin-top: 10px; padding-left: 1.3em; list-style: disc; }
 
+/* お問い合わせのページ */
+.contact { padding-block: clamp(32px, 5vw, 64px) var(--section); }
+.contact .wrap { max-width: 640px; }
+.contact form { display: grid; gap: 28px; margin-top: var(--below-heading); }
+.contact fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.contact legend, .entry label { padding: 0; font-weight: 700; }
+.kinds { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.kinds label { display: flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 999px; background: var(--mint-wash); cursor: pointer; }
+.kinds input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
+.entry label span { margin-left: 8px; font-size: 13px; font-weight: 400; color: var(--ink-soft); }
+.entry p { font-size: 14px; color: var(--ink-soft); }
+.entry input, .entry textarea { display: block; width: 100%; margin-top: 8px; padding: 12px 16px; border: 1px solid #7b9187; border-radius: 14px; background: #fff; color: inherit; font: inherit; }
+.entry textarea { resize: vertical; }
+/* バージョンは不具合の報告にだけ要る */
+.contact form:has([value="other"]:checked) .environment { display: none; }
+.trap { position: absolute; left: -9999px; }
+.contact button { font-family: inherit; font-size: inherit; cursor: pointer; }
+.contact .first-note { margin-top: -16px; }
+.contact .error { padding: 14px 20px; border-radius: 14px; background: #fbeeec; color: #9c3728; font-weight: 700; }
+.public { margin-top: 48px; font-size: 14px; color: var(--ink-soft); }
+
 /* 内容が短いページでも、画面の下端に付ける */
 footer { position: sticky; top: 100vh; padding-block: 20px 44px; background: var(--green); color: #fff; font-size: 14px; }
 footer .wrap { display: grid; justify-items: center; gap: 12px; text-align: center; }
