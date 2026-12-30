@@ -1,5 +1,3 @@
-// scene.html から LP の素材を書き出す: node lp/render.mjs（Google Chrome と ffmpeg が必要）
-// 引数に秒数を渡すと、その時点の静止画だけを指定フォルダへ書き出す: node lp/render.mjs <フォルダ> 1.5 7
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -138,7 +136,6 @@ try {
     const [code] = await encoded;
     if (code !== 0) throw new Error(`ffmpeg が終了コード ${code} で失敗しました`);
 
-    // 幅の狭い画面に配る小さい版
     execFileSync("ffmpeg", [
       "-y",
       "-loglevel",

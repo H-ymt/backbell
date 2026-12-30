@@ -1,4 +1,5 @@
 packages:
   - lp
 allowBuilds:
+  "@ast-grep/cli": true
   workerd: true

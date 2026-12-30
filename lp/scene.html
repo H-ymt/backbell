@@ -61,7 +61,6 @@
           <clipPath id="spread"><circle r="0" /></clipPath>
           <clipPath id="round"><circle cx="50" cy="50" r="50" /></clipPath>
         </defs>
-        <!-- おばけが緑の1枚を見つけると、その1枚から灰色の景色がアプリアイコンの緑に変わる -->
         <g id="grey"></g>
         <g clip-path="url(#spread)"><g id="mint"></g></g>
         <g id="menubar">
@@ -76,7 +75,6 @@
         </g>
         <g id="rings"></g>
         <circle id="halo" r="330" fill="url(#light)" />
-        <!-- おばけは山の後ろから出てくるので、山を手前に置く -->
         <g id="ghost" class="lifted"></g>
         <g id="mine" class="lifted"></g>
         <g id="pile"></g>
@@ -86,10 +84,6 @@
       const DURATION = 10;
       const POSTER_AT = 6.9;
 
-      // 物語: 文字は使わない。
-      // 緑の1枚は、同僚から自分に来た Backlog の課題のお知らせ。
-      // ほかの通知に埋もれた緑の1枚を、おばけが山から持ち上げて画面の右上へ届け、ベルが鳴る。
-      // 数字は秒。配列は [始まり, 終わり]
       const CUT = {
         land: 0.7,
         pour: [1.6, 2.85],
@@ -101,7 +95,6 @@
         leave: [9.1, 9.8],
       };
 
-      // 通知1枚が落ちるのにかかる時間
       const FALL = 0.7;
       const PILE_COUNT = 64;
 
@@ -129,14 +122,11 @@
         node.style.display = opacity > 0 ? "" : "none";
       };
 
-      // 形はアプリアイコンのおばけと同じ
       const GHOST =
         '<path d="M31 45C32 28 42 16 56 16C71 16 80 29 79 45C78 61 69 76 55 84C50 87 45 85 45 80C45 77 42 76 38 77C33 79 29 77 29 72C29 69 26 68 22 69C17 70 14 66 16 62C17 58 22 58 25 55.5C29 52 30.5 49 31 45Z" fill="#fff"/><g class="eyes"><g transform="rotate(10 61 39)" fill="#24473b"><ellipse cx="53" cy="39" rx="5.5" ry="7.8"/><ellipse cx="69" cy="39" rx="5.5" ry="7.8"/></g></g>';
-      // アプリアイコンのベル。届いた瞬間に鳴る
       const BELL =
         '<g class="bell"><circle cy="14" r="4.5" fill="#f5a62b"/><circle cy="-15" r="3" fill="#ffd84d"/><path d="M-14 11C-10 7-10 3-10-3C-10-10-6-14 0-14S10-10 10-3C10 3 10 7 14 11Q14 13 12 13H-12Q-14 13-14 11Z" fill="#ffd84d"/></g>';
 
-      // 用件を送った同僚と、受け取る自分
       const face = (back, hair, clothes, extra) =>
         `<g clip-path="url(#round)"><rect width="100" height="100" fill="${back}"/>${extra}<path d="M14 104C14 78 32 70 50 70S86 78 86 104Z" fill="${clothes}"/><rect x="42" y="58" width="16" height="18" rx="8" fill="#eebb94"/><ellipse cx="50" cy="47" rx="20" ry="22" fill="#f8cfae"/><path d="M28 48C25 24 38 18 51 18C67 18 76 28 72 48C68 37 60 34 51 34C41 34 33 37 28 48Z" fill="${hair}"/><g fill="#2a2f3a"><circle cx="42" cy="50" r="2.8"/><circle cx="58" cy="50" r="2.8"/></g><path d="M44 58Q50 63 56 58" fill="none" stroke="#2a2f3a" stroke-width="2.6" stroke-linecap="round"/></g>`;
       const COLLEAGUE = face(
@@ -149,33 +139,27 @@
       const TASK =
         '<rect width="100" height="100" rx="25" fill="#e3f6ee"/><rect x="24" y="17" width="52" height="66" rx="8" fill="#0b7551"/><path d="M33 36L38 41L46 31M33 60L38 65L46 55" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M55 37H67M55 61H67" stroke="#fff" stroke-width="5" stroke-linecap="round"/>';
 
-      // どこから届いた通知かは絵だけで表す。緑は自分宛てに、黄色はベルに譲る
       const SOURCES = [
-        // チャット
         {
           tile: "#5e9ce4",
           glyph:
             '<path d="M24 28H76Q82 28 82 34V60Q82 66 76 66H52L36 80V66H24Q18 66 18 60V34Q18 28 24 28Z" fill="#fff"/>',
         },
-        // メール
         {
           tile: "#ef8375",
           glyph:
             '<rect x="19" y="28" width="62" height="45" rx="7" fill="#fff"/><path d="M22 33L50 55L78 33" fill="none" stroke="#ef8375" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
         },
-        // 予定
         {
           tile: "#8f7fd6",
           glyph:
             '<rect x="22" y="26" width="56" height="52" rx="8" fill="#fff"/><path d="M22 43H78" stroke="#8f7fd6" stroke-width="6"/><path d="M36 19V31M64 19V31" stroke="#fff" stroke-width="7" stroke-linecap="round"/><rect x="54" y="54" width="14" height="13" rx="3" fill="#8f7fd6"/>',
         },
-        // ブラウザ
         {
           tile: "#8d99ab",
           glyph:
             '<rect x="17" y="26" width="66" height="50" rx="8" fill="#fff"/><path d="M17 42H83" stroke="#8d99ab" stroke-width="6"/><circle cx="30" cy="34" r="3.4" fill="#8d99ab"/>',
         },
-        // 写真の共有
         {
           tile: "#e8924a",
           glyph:
@@ -188,7 +172,6 @@
   <g transform="translate(-144 -30) scale(.6)"><rect width="100" height="100" rx="25" fill="${tile}"/>${glyph}</g>
   <rect x="-66" y="-19" width="${title}" height="13" rx="6.5" fill="#aeb6c0"/><rect x="-66" y="7" width="${body}" height="11" rx="5.5" fill="#dde1e6"/>`;
 
-      // 毎回同じ山になるように、乱数の種を固定する
       let seed = 7;
       const random = () => {
         seed = (seed * 16807) % 2147483647;
@@ -196,7 +179,6 @@
       };
       const PILE = Array.from({ length: PILE_COUNT }, (_, k) => {
         const p = k / (PILE_COUNT - 1);
-        // 3枚に1枚は緑の真上に落ちて、確実に隠す
         const side = k % 3 === 0 ? (random() - 0.5) * 0.25 : random() * 2 - 1;
         const x = 720 + side * mix(640, 330, p);
         return {
@@ -226,8 +208,6 @@
       $("#ghost").innerHTML = GHOST;
       $("#rings").innerHTML = '<rect fill="none" stroke="#fff" stroke-width="5"/>'.repeat(2);
 
-      // 自分宛ての1枚。落ちてくる紙から通知へ、形を変えながら最後まで残る。
-      // おばけが届けるまで、アイコンは課題票のまま
       const TILE = 62;
       const GHOST_IN_ICON = 0.93;
       $("#mine").innerHTML =
@@ -244,7 +224,6 @@
         set($("#mine .to"), { transform: `translate(${w / 2 - 70} -27) scale(.54)` });
       }
 
-      // w, h は拡大する前の大きさ。届いた1枚は、狭い画面でも読み取れるように拡大する
       const PAPER = { x: 0, y: 0, w: 352, h: 98, scale: 1 };
       const BANNER = { x: 1155, y: 121, w: 392, h: 102, scale: 1.3 };
       const morph = (a, b, p) => ({
@@ -268,11 +247,9 @@
         };
       }
 
-      // おばけが顔を出す直前に、山は真ん中から左右に割れる
       function burst(card, t) {
         const p = enter(within(t, CUT.part));
         const side = Math.sign(card.x - 720);
-        // 内側の端が一直線に揃わないように、1枚ずつずらす
         const apart = 375 + Math.abs(card.x - 720) * 0.5 + card.slip * 0.7;
         return {
           x: (720 + side * apart - card.x) * p,
@@ -282,7 +259,6 @@
       }
 
       function layoutPile(t) {
-        // 緑の1枚が離れたら、残りの山は沈んで背景に退く
         $("#pile").style.opacity = 1 - 0.55 * within(t, CUT.fly);
         const sink = 200 * move(within(t, CUT.fly)) + 560 * exit(within(t, CUT.leave));
         const nodes = $("#pile").children;
@@ -297,7 +273,6 @@
       }
 
       function layoutScenery(t) {
-        // ループの長さでちょうど一周する
         const wave = Math.sin((t / DURATION) * Math.PI * 2);
         for (const land of [$("#grey"), $("#mint")]) {
           set(land.querySelector(".far"), { transform: `translate(${wave * 16} ${wave * 7})` });
@@ -308,11 +283,9 @@
       }
 
       const GHOST_TALL = 69;
-      // x, y は裾の位置
       function ghostAt(t) {
         const fly = move(within(t, CUT.fly));
         const risen = t - CUT.rise[1] + 0.2;
-        // 出てきた勢いで伸び縮みし、飛ぶ前に一度しゃがむ
         const settle = risen > 0 ? 0.12 * Math.exp(-5 * risen) * Math.sin(risen * 15) : 0;
         const crouch = 0.09 * pulse(span(t, CUT.fly[0] - 0.22, 0.4));
         const goal = BANNER.y + (BANNER.h * BANNER.scale) / 2 - 5 + GHOST_TALL * 2.8;
@@ -330,7 +303,6 @@
         const onHead =
           carrier.y - GHOST_TALL * carrier.scale * carrier.squash - (size.h * size.scale) / 2 + 5;
         const rest = fallTo(BURIED, t, CUT.land);
-        // おばけの頭が届くまでは、埋もれた場所から動かない
         const lifted = Math.min(onHead, t < CUT.rise[1] ? rest.y : Infinity);
         const held = { ...size, x: carrier.x + carrier.lean * 4, y: lifted };
         const dive = within(t, CUT.dive);
@@ -346,7 +318,6 @@
         const dive = move(within(t, CUT.dive));
         const delivered = t - CUT.dive[1];
 
-        // 最後は Mac の通知と同じように右へ引っ込み、緑の景色も一緒に連れていく
         const away = 600 * exit(within(t, CUT.leave));
         set($("#spread circle"), {
           cx: mine.x + away,
@@ -354,14 +325,12 @@
           r: 1750 * (move(within(t, CUT.spread)) - move(within(t, CUT.leave))),
         });
 
-        // 埋もれた後も光って呼びかけるが、すき間から漏れるだけで届かない
         put(
           "#halo",
           `translate(${mine.x} ${mine.y})`,
           pulse(span(t, 0.65, 0.7)) + 0.9 * pulse(span(t, CUT.pour[1] - 0.6, 0.8)),
         );
 
-        // 届け終えたおばけは、通知のアイコンの中に収まる
         const x = mix(carrier.x, mine.x + (17 + TILE / 2 - mine.w / 2) * mine.scale, dive);
         const y = mix(carrier.y, mine.y + TILE * 0.385 * mine.scale, dive) + 70 * pulse(dive);
         const scale = mix(carrier.scale, (TILE / 100) * GHOST_IN_ICON * mine.scale, dive);
@@ -370,11 +339,9 @@
           `translate(${x} ${y}) rotate(${carrier.lean}) scale(${scale * (2 - carrier.squash)} ${scale * carrier.squash}) translate(-56 -85)`,
           t >= CUT.rise[0] && delivered < 0 ? 1 : 0,
         );
-        // 持ち上げる間は見上げ、飛ぶ間は行き先を見る
         set($("#ghost .eyes"), {
           transform: `translate(${within(t, CUT.fly)} ${t < CUT.rise[1] ? -5 : -2}) ${eyelids(blinkAt(t, CUT.rise[1] + 0.05))}`,
         });
-        // 鳴り終えたら、アイコンの中でまばたきする
         set($("#mine .resident .eyes"), { transform: eyelids(blinkAt(delivered, 1.6)) });
 
         shapeMine(mine);
@@ -394,7 +361,6 @@
         const loud = enter(span(delivered, 0.05, 0.25)) * (1 - move(span(delivered, 1.25, 0.3)));
         const ringing = Math.max(0, delivered - 0.1);
         const swing = 34 * loud * Math.exp(-1.6 * ringing) * Math.sin(ringing * 21);
-        // 鳴る間だけ大きくなり、上端を支点に揺れる
         set($("#mine .bell"), {
           transform: `translate(84 21) rotate(18) scale(${0.8 * badge * (1 + 0.9 * loud)}) rotate(${swing} 0 -15)`,
         });
@@ -425,7 +391,6 @@
         $("#stage").style.transform = `scale(${Math.min(innerWidth / 1440, innerHeight / 900)})`;
       };
       fitStage();
-      // 書き出し時は時刻を外から与える
       if (location.search === "?export") {
         window.renderAt(0);
       } else {
