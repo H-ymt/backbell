@@ -11,6 +11,10 @@ publish = false
 name = "backbell_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# 環境変数で API の接続先を差し替える。API キーを任意の宛先へ送れるため、配布版では有効にしない。
+api-base-override = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

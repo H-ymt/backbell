@@ -183,6 +183,49 @@ async fn auth_and_rate_limit_errors_are_classified() {
 }
 
 #[tokio::test]
+async fn redirect_does_not_reach_another_host() {
+    let outside = MockServer::start().await;
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(302).insert_header("Location", outside.uri()))
+        .mount(&server)
+        .await;
+    let client = BacklogClient::new(Some(server.uri())).unwrap();
+
+    let err = poll_once(
+        &client,
+        &settings_for("example.backlog.jp"),
+        &mut DedupState::default(),
+    )
+    .await
+    .unwrap_err();
+
+    assert_eq!(err.to_string(), "Backlog API エラー (HTTP 302)");
+    assert!(outside.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn oversized_response_is_rejected() {
+    let server = MockServer::start().await;
+    let body = format!("[]{}", " ".repeat(32 * 1024 * 1024));
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .mount(&server)
+        .await;
+    let client = BacklogClient::new(Some(server.uri())).unwrap();
+
+    let err = poll_once(
+        &client,
+        &settings_for("example.backlog.jp"),
+        &mut DedupState::default(),
+    )
+    .await
+    .unwrap_err();
+
+    assert_eq!(err.to_string(), "Backlog の応答が大きすぎます");
+}
+
+#[tokio::test]
 async fn mark_as_read_posts_once_to_that_notification_only() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))

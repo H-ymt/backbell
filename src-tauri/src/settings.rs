@@ -124,6 +124,9 @@ pub fn save_settings(dir: &Path, settings: &Settings) -> Result<(), String> {
 }
 
 pub fn api_base_override() -> Option<String> {
+    if !cfg!(feature = "api-base-override") {
+        return None;
+    }
     std::env::var("BACKLOG_NOTIFY_API_BASE")
         .ok()
         .map(|value| value.trim().to_string())
@@ -172,5 +175,12 @@ mod tests {
         save_settings(dir.path(), &settings).unwrap();
         let raw = fs::read_to_string(settings_path(dir.path())).unwrap();
         assert!(!raw.contains("test-api-key-not-real"));
+    }
+
+    #[cfg(not(feature = "api-base-override"))]
+    #[test]
+    fn api_base_env_is_ignored_without_feature() {
+        std::env::set_var("BACKLOG_NOTIFY_API_BASE", "http://127.0.0.1:9");
+        assert_eq!(api_base_override(), None);
     }
 }

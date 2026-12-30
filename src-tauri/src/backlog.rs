@@ -1,6 +1,6 @@
 use crate::error::ApiError;
 use crate::urls::api_origin;
-use reqwest::Client;
+use reqwest::{Client, Response};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -152,6 +152,24 @@ pub fn unread_only(notifications: Vec<Notification>) -> Vec<Notification> {
         .collect()
 }
 
+/// お知らせ 100 件に長い課題の詳細が付いても収まる大きさにする。
+const MAX_BODY_BYTES: usize = 32 * 1024 * 1024;
+
+async fn read_body(mut response: Response) -> Result<String, ApiError> {
+    let status = response.status();
+    if !status.is_success() {
+        return Err(ApiError::from_status(status.as_u16()));
+    }
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if body.len() + chunk.len() > MAX_BODY_BYTES {
+            return Err(ApiError::ResponseTooLarge);
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(String::from_utf8_lossy(&body).into_owned())
+}
+
 #[derive(Clone)]
 pub struct BacklogClient {
     http: Client,
@@ -163,6 +181,8 @@ impl BacklogClient {
         let http = Client::builder()
             .user_agent("backbell/0.1")
             .timeout(std::time::Duration::from_secs(20))
+            // 転送先は `BACKLOG_DOMAINS` で確かめていない。追うと URL の API キーが Referer で渡る。
+            .redirect(reqwest::redirect::Policy::none())
             .build()
             .map_err(ApiError::from)?;
         Ok(Self {
@@ -187,12 +207,7 @@ impl BacklogClient {
             .query(&[("apiKey", api_key)])
             .send()
             .await?;
-        let status = response.status();
-        let body = response.text().await.unwrap_or_default();
-        if !status.is_success() {
-            return Err(ApiError::from_status(status.as_u16()));
-        }
-        parse_myself(&body)
+        parse_myself(&read_body(response).await?)
     }
 
     pub async fn fetch_notifications(
@@ -210,12 +225,7 @@ impl BacklogClient {
             .query(&[("apiKey", api_key), ("count", "100")])
             .send()
             .await?;
-        let status = response.status();
-        let body = response.text().await.unwrap_or_default();
-        if !status.is_success() {
-            return Err(ApiError::from_status(status.as_u16()));
-        }
-        parse_notifications(&body)
+        parse_notifications(&read_body(response).await?)
     }
 
     pub async fn mark_as_read(&self, host: &str, api_key: &str, id: u64) -> Result<(), ApiError> {
