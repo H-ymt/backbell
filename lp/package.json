@@ -11,6 +11,7 @@
     "gen-interface-jp": "^0.8.1"
   },
   "devDependencies": {
-    "cf": "^1.4.0"
+    "cf": "^1.4.0",
+    "subset-font": "^2.10.0"
   }
 }
