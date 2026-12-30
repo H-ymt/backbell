@@ -24,7 +24,7 @@ import Layout from "../layouts/Layout.astro";
     <Closing />
   </main>
   <script>
-    for (const figure of document.querySelectorAll(".glimpse, .figure")) {
+    for (const figure of document.querySelectorAll(".glimpse, .figure, .exchange")) {
       const motions = figure.getAnimations({ subtree: true });
       motions.forEach((motion) => motion.pause());
       new IntersectionObserver(([entry], observer) => {
