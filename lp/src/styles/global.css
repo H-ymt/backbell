@@ -124,7 +124,8 @@ h3 { font-size: clamp(20px, 2vw, 22px); line-height: 1.5; font-feature-settings:
 .opening .pointer { right: 26px; bottom: 2px; width: 20px; height: 24px; }
 /* 下端は手前の丘に隠れる */
 .opened { position: absolute; inset: 66px 20% 0 14.4%; }
-.onlooker { position: absolute; bottom: 100%; left: 46px; width: 56px; }
+/* 昇ってくる画面の右で、離れて待つ。広い絵では通知の下に来る */
+.onlooker { position: absolute; top: 126px; right: 3%; width: min(88px, 16cqi); }
 .browser { position: relative; overflow: hidden; height: 100%; border-radius: 14px 14px 0 0; background: #fff; box-shadow: var(--floating); }
 .address { padding: 6px 28px; background: #edf2ef; font-size: 10px; color: var(--ink-soft); }
 .page { padding: 18px 28px; }
@@ -136,9 +137,11 @@ h3 { font-size: clamp(20px, 2vw, 22px); line-height: 1.5; font-feature-settings:
 .page .comment .line:first-child { width: 56px; background: #7fa796; }
 /* 狭い絵では、通知を課題の下に重ねる */
 @container (max-width: 539.98px) {
-  .backdrop > circle { cx: 84%; cy: 12%; }
-  .opened { inset-inline: 16px; }
+  .backdrop > circle { cy: 12%; }
+  .opened { inset-inline: 16px 22%; }
+  .onlooker { top: 90px; }
   .page { padding: 12px 20px; }
+  .page .comment { max-width: 100%; padding-right: 12px; }
   .address { padding-inline: 20px; }
   .opening .banner { top: auto; right: 12px; bottom: 16px; }
 }
@@ -170,7 +173,8 @@ h3 { font-size: clamp(20px, 2vw, 22px); line-height: 1.5; font-feature-settings:
   .opening .banner, .resident .banner { animation: arrive .5s cubic-bezier(.2, 0, 0, 1) .3s backwards; }
   .opening .pointer { animation: reach 1.1s .8s both; }
   .opened { animation: rise .6s cubic-bezier(.2, 0, 0, 1) 1.9s backwards; }
-  .asleep { animation: bob 2.8s ease-in-out infinite alternate; }
+  .asleep, .onlooker { animation: bob 2.8s ease-in-out infinite alternate; }
+  .onlooker { animation-delay: -1.4s; }
   .shade { transform-box: fill-box; transform-origin: center; animation: shrink 2.8s ease-in-out infinite alternate; }
   .snore path { animation: snore .8s ease-out .4s backwards; }
   .snore path:nth-child(2) { animation-delay: .8s; }
