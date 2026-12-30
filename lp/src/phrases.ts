@@ -5,10 +5,14 @@ const parser = loadDefaultJapaneseParser();
 const BREAK = "\u200b";
 const JAPANESE = /[^\u0000-\u00ff]/;
 
+// 属性値の中の > でタグを終わらせない。入力欄に戻す値には、利用者の書いた < や > がそのまま入る
+const REST = `(?:[^<>"']|"[^"]*"|'[^']*')*>`;
+const TAG = new RegExp(`</?[a-zA-Z!]${REST}`, "g");
+
 // h1 と h2 は、折り返す位置を HTML で決めている。figure の絵と label は、文字を flex で並べている
-const SKIPPED = /<(head|script|style|svg|textarea|h1|h2|figure|label)\b[\s\S]*?<\/\1>/;
-const RUN = /(?:[^<]|<\/?(?:a|code)\b[^>]*>)+/;
-const TOKENS = new RegExp(`${SKIPPED.source}|<!--[\\s\\S]*?-->|(?<run>${RUN.source})|<[^>]*>`, "g");
+const SKIPPED = `<(head|script|style|svg|textarea|h1|h2|figure|label)\\b${REST}[\\s\\S]*?</\\1>`;
+const RUN = `(?:[^<]|</?(?:a|code)\\b${REST})+`;
+const TOKENS = new RegExp(`${SKIPPED}|<!--[\\s\\S]*?-->|(?<run>${RUN})|${TAG.source}`, "g");
 
 /** 折り返さない塊と、その間の空白に分ける */
 function split(text: string) {
@@ -27,14 +31,14 @@ function wrapRun(run: string) {
   if (!JAPANESE.test(run)) return run;
   // 英単語に続く助詞を、次の行へ送らない
   const source = run.replaceAll("&nbsp;", "\u00a0").replace(/ (?=[ぁ-ん])/g, "\u00a0");
-  const parts = split(source.replace(/<[^>]*>/g, ""));
+  const parts = split(source.replace(TAG, ""));
   if (parts.length === 1) return source;
 
   let rest = source;
   let wrapped = "";
   let pending = "";
   for (const part of parts) {
-    const [taken] = rest.match(new RegExp(`^(?:(?:<[^>]*>)*[^<]){${part.length}}(?:</[^>]*>)*`))!;
+    const [taken] = rest.match(new RegExp(`^(?:(?:${TAG.source})*[^<]){${part.length}}(?:</${REST})*`))!;
     rest = rest.slice(taken.length);
     pending += taken;
     // リンクの途中では塊を閉じない
