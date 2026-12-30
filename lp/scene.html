@@ -20,10 +20,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9eaed; }
       <linearGradient id="mint-day" x2="0" y2="1"><stop stop-color="#4fd1a1"/><stop offset="1" stop-color="#93e6c8"/></linearGradient>
       <linearGradient id="mint-hill" x2="0" y2="1"><stop stop-color="#7fdfbb"/><stop offset="1" stop-color="#45c395"/></linearGradient>
       <radialGradient id="light"><stop stop-color="#4fd1a1" stop-opacity=".95"/><stop offset="1" stop-color="#4fd1a1" stop-opacity="0"/></radialGradient>
-      <clipPath id="spread"><circle cx="720" cy="900" r="0"/></clipPath>
+      <clipPath id="spread"><circle r="0"/></clipPath>
       <clipPath id="round"><circle cx="50" cy="50" r="50"/></clipPath>
     </defs>
-    <!-- おばけが現れると、灰色の景色がアプリアイコンの緑に変わる -->
+    <!-- おばけが緑の1枚を見つけると、その1枚から灰色の景色がアプリアイコンの緑に変わる -->
     <g id="grey"></g>
     <g clip-path="url(#spread)"><g id="mint"></g></g>
     <g id="menubar"><rect width="1440" height="36" fill="#fff" fill-opacity=".6"/><g fill="#0c2a1f" fill-opacity=".45"><rect x="24" y="13" width="54" height="10" rx="5"/><rect x="96" y="13" width="38" height="10" rx="5"/><rect x="150" y="13" width="46" height="10" rx="5"/><rect x="1330" y="13" width="82" height="10" rx="5"/></g><image href="../src-tauri/icons/menu/tray.svg" x="1290" y="7" width="22" height="22"/></g>
@@ -36,8 +36,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9eaed; }
   </svg>
 </div>
 <script>
-const DURATION = 8;
-const POSTER_AT = 5.4;
+const DURATION = 10;
+const POSTER_AT = 6.9;
 
 // 物語: 文字は使わない。
 // 緑の1枚は、同僚から自分に来た Backlog の課題のお知らせ。
@@ -45,11 +45,13 @@ const POSTER_AT = 5.4;
 // 数字は秒。配列は [始まり, 終わり]
 const CUT = {
   land: 0.7,
-  pour: [1.05, 2.3],
-  rise: [2.4, 3.1],
-  fly: [3.45, 4.5],
-  dive: [4.6, 5.05],
-  leave: [7.1, 7.8],
+  pour: [1.6, 2.85],
+  part: [3.2, 3.95],
+  rise: [3.38, 4.05],
+  spread: [3.58, 4.58],
+  fly: [4.95, 6],
+  dive: [6.1, 6.55],
+  leave: [9.1, 9.8],
 };
 
 // 通知1枚が落ちるのにかかる時間
@@ -65,6 +67,8 @@ const exit = (p) => p ** 3;
 const move = (p) => (p < 0.5 ? 8 * p ** 4 : 1 - (-2 * p + 2) ** 4 / 2);
 const pop = (p) => 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2;
 const pulse = (p) => Math.sin(p * Math.PI);
+const blinkAt = (t, start) => 0.9 * pulse(span(t, start, 0.16));
+const eyelids = (blink) => `translate(0 ${39 * blink}) scale(1 ${1 - blink})`;
 const wobble = (since) => (since > 0 ? Math.exp(-4.5 * since) * Math.sin(since * 19) : 0);
 
 const $ = (selector) => document.querySelector(selector);
@@ -157,9 +161,10 @@ function shapeMine({ w, h }) {
   set($("#mine .to"), { transform: `translate(${w / 2 - 70} -27) scale(.54)` });
 }
 
-const PAPER = { x: 0, y: 0, w: 352, h: 98 };
-const BANNER = { x: 1214, y: 106, w: 392, h: 102 };
-const morph = (a, b, p) => ({ x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), w: mix(a.w, b.w, p), h: mix(a.h, b.h, p) });
+// w, h は拡大する前の大きさ。届いた1枚は、狭い画面でも読み取れるように拡大する
+const PAPER = { x: 0, y: 0, w: 352, h: 98, scale: 1 };
+const BANNER = { x: 1155, y: 121, w: 392, h: 102, scale: 1.3 };
+const morph = (a, b, p) => ({ x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), w: mix(a.w, b.w, p), h: mix(a.h, b.h, p), scale: mix(a.scale, b.scale, p) });
 
 function fallTo(target, t, land) {
   const p = span(t, land - FALL, FALL);
@@ -172,9 +177,9 @@ function fallTo(target, t, land) {
   };
 }
 
-// おばけが出てくると、山は真ん中から左右に割れる
+// おばけが顔を出す直前に、山は真ん中から左右に割れる
 function burst(card, t) {
-  const p = enter(span(t, CUT.rise[0] + 0.08, 0.75));
+  const p = enter(within(t, CUT.part));
   const side = Math.sign(card.x - 720);
   // 内側の端が一直線に揃わないように、1枚ずつずらす
   const apart = 375 + Math.abs(card.x - 720) * 0.5 + card.slip * 0.7;
@@ -186,15 +191,15 @@ function burst(card, t) {
 }
 
 function layoutPile(t) {
-  // 緑の1枚が離れたら、残りの山は背景に退く
+  // 緑の1枚が離れたら、残りの山は沈んで背景に退く
   $("#pile").style.opacity = 1 - 0.55 * within(t, CUT.fly);
-  const sink = exit(within(t, CUT.leave));
+  const sink = 200 * move(within(t, CUT.fly)) + 560 * exit(within(t, CUT.leave));
   const nodes = $("#pile").children;
   PILE.forEach((card, k) => {
     const { falling, x, y, turn } = fallTo(card, t, card.land);
     const pushed = burst(card, t);
     nodes[k].style.display = falling ? "" : "none";
-    set(nodes[k], { transform: `translate(${x + pushed.x} ${y + pushed.y + sink * 560}) rotate(${turn + pushed.turn})` });
+    set(nodes[k], { transform: `translate(${x + pushed.x} ${y + pushed.y + sink}) rotate(${turn + pushed.turn})` });
   });
 }
 
@@ -205,7 +210,6 @@ function layoutScenery(t) {
     set(land.querySelector(".far"), { transform: `translate(${wave * 16} ${wave * 7})` });
     set(land.querySelector(".near"), { transform: `translate(${wave * -24} ${wave * 5})` });
   }
-  set($("#spread circle"), { r: 1750 * (move(span(t, CUT.rise[0], 1)) - move(within(t, CUT.leave))) });
   const bar = enter(span(t, CUT.fly[0] + 0.3, 0.6)) - exit(within(t, CUT.leave));
   put("#menubar", `translate(0 ${(1 - bar) * -40})`, bar);
 }
@@ -218,7 +222,7 @@ function ghostAt(t) {
   // 出てきた勢いで伸び縮みし、飛ぶ前に一度しゃがむ
   const settle = risen > 0 ? 0.12 * Math.exp(-5 * risen) * Math.sin(risen * 15) : 0;
   const crouch = 0.09 * pulse(span(t, CUT.fly[0] - 0.22, 0.4));
-  const goal = BANNER.y + BANNER.h / 2 - 5 + GHOST_TALL * 2.8;
+  const goal = BANNER.y + (BANNER.h * BANNER.scale) / 2 - 5 + GHOST_TALL * 2.8;
   return {
     x: mix(720, BANNER.x, fly) - 70 * pulse(fly),
     y: mix(mix(1330, 830, pop(within(t, CUT.rise))), goal, fly) + 6 * Math.sin(t * 3.4),
@@ -230,7 +234,7 @@ function ghostAt(t) {
 
 function mineAt(t, carrier) {
   const size = morph(PAPER, BANNER, move(within(t, CUT.fly)));
-  const onHead = carrier.y - GHOST_TALL * carrier.scale * carrier.squash - size.h / 2 + 5;
+  const onHead = carrier.y - GHOST_TALL * carrier.scale * carrier.squash - (size.h * size.scale) / 2 + 5;
   const rest = fallTo(BURIED, t, CUT.land);
   // おばけの頭が届くまでは、埋もれた場所から動かない
   const lifted = Math.min(onHead, t < CUT.rise[1] ? rest.y : Infinity);
@@ -248,23 +252,26 @@ function layoutDelivery(t) {
   const dive = move(within(t, CUT.dive));
   const delivered = t - CUT.dive[1];
 
+  // 最後は Mac の通知と同じように右へ引っ込み、緑の景色も一緒に連れていく
+  const away = 600 * exit(within(t, CUT.leave));
+  set($("#spread circle"), { cx: mine.x + away, cy: mine.y, r: 1750 * (move(within(t, CUT.spread)) - move(within(t, CUT.leave))) });
+
   // 埋もれた後も光って呼びかけるが、すき間から漏れるだけで届かない
-  put("#halo", `translate(${mine.x} ${mine.y})`, pulse(span(t, 0.65, 0.7)) + 0.9 * pulse(span(t, 1.7, 0.8)));
+  put("#halo", `translate(${mine.x} ${mine.y})`, pulse(span(t, 0.65, 0.7)) + 0.9 * pulse(span(t, CUT.pour[1] - 0.6, 0.8)));
 
   // 届け終えたおばけは、通知のアイコンの中に収まる
-  const x = mix(carrier.x, mine.x - mine.w / 2 + 17 + TILE / 2, dive);
-  const y = mix(carrier.y, mine.y + TILE * 0.385, dive) + 70 * pulse(dive);
-  const scale = mix(carrier.scale, (TILE / 100) * GHOST_IN_ICON, dive);
+  const x = mix(carrier.x, mine.x + (17 + TILE / 2 - mine.w / 2) * mine.scale, dive);
+  const y = mix(carrier.y, mine.y + TILE * 0.385 * mine.scale, dive) + 70 * pulse(dive);
+  const scale = mix(carrier.scale, (TILE / 100) * GHOST_IN_ICON * mine.scale, dive);
   put("#ghost", `translate(${x} ${y}) rotate(${carrier.lean}) scale(${scale * (2 - carrier.squash)} ${scale * carrier.squash}) translate(-56 -85)`, t >= CUT.rise[0] && delivered < 0 ? 1 : 0);
   // 持ち上げる間は見上げ、飛ぶ間は行き先を見る
-  const blink = 0.9 * pulse(span(t, CUT.rise[1] + 0.05, 0.16));
-  set($("#ghost .eyes"), { transform: `translate(${within(t, CUT.fly)} ${(t < CUT.rise[1] ? -5 : -2) + 39 * blink}) scale(1 ${1 - blink})` });
+  set($("#ghost .eyes"), { transform: `translate(${within(t, CUT.fly)} ${t < CUT.rise[1] ? -5 : -2}) ${eyelids(blinkAt(t, CUT.rise[1] + 0.05))}` });
+  // 鳴り終えたら、アイコンの中でまばたきする
+  set($("#mine .resident .eyes"), { transform: eyelids(blinkAt(delivered, 1.6)) });
 
   shapeMine(mine);
-  // 最後は Mac の通知と同じように、右へ引っ込む
-  const away = 460 * exit(within(t, CUT.leave));
   const tilt = 5 * wobble(t - CUT.land - 0.05) + 3.2 * wobble(delivered);
-  put("#mine", `translate(${mine.x + away} ${mine.y}) rotate(${mine.turn + tilt}) scale(${1 + 0.05 * pulse(span(delivered, 0, 0.3))})`);
+  put("#mine", `translate(${mine.x + away} ${mine.y}) rotate(${mine.turn + tilt}) scale(${mine.scale * (1 + 0.05 * pulse(span(delivered, 0, 0.3)))})`);
   const sender = pop(span(t, CUT.land + 0.05, 0.4)) * (1 - exit(span(t, CUT.fly[0] + 0.1, 0.25)));
   set($("#mine .from"), { transform: `translate(0 -54) scale(${Math.max(0, sender)}) translate(0 54)` });
   $("#mine .task").style.display = delivered < 0 ? "" : "none";
@@ -276,10 +283,12 @@ function layoutDelivery(t) {
   // 鳴る間だけ大きくなり、上端を支点に揺れる
   set($("#mine .bell"), { transform: `translate(84 21) rotate(18) scale(${0.8 * badge * (1 + 0.9 * loud)}) rotate(${swing} 0 -15)` });
 
+  const width = BANNER.w * BANNER.scale;
+  const height = BANNER.h * BANNER.scale;
   [...$("#rings").children].forEach((ring, i) => {
     const p = span(delivered, i * 0.2, 0.9);
     const grow = enter(p) * 58;
-    set(ring, { x: BANNER.x - BANNER.w / 2 - grow, y: BANNER.y - BANNER.h / 2 - grow, width: BANNER.w + grow * 2, height: BANNER.h + grow * 2, rx: 23 + grow });
+    set(ring, { x: BANNER.x - width / 2 - grow, y: BANNER.y - height / 2 - grow, width: width + grow * 2, height: height + grow * 2, rx: 23 * BANNER.scale + grow });
     ring.style.opacity = p > 0 ? 0.85 * (1 - p) : 0;
   });
 }
