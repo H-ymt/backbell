@@ -1,5 +1,6 @@
 ---
 import { releases } from "../changelog";
+import PageTitle from "../components/PageTitle.astro";
 import Layout from "../layouts/Layout.astro";
 
 const formatDate = (date: string) => {
@@ -18,7 +19,7 @@ const formatDate = (date: string) => {
   </header>
   <main class="changelog">
     <div class="wrap">
-      <h1>更新履歴</h1>
+      <PageTitle>更新履歴</PageTitle>
       <ol>
         {releases.map(({ version, date, summary, changes }) => (
           <li>
