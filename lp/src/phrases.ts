@@ -21,6 +21,7 @@ function split(text: string) {
     )
     .replace(/(?<=[」』）])\u200b(?=[ぁ-ん])|(?<=[「『（])\u200b/g, "")
     .replace(/(?<=[^\s\u200b「『（])(?=[「『（])/g, BREAK)
+    .replace(/(?<=[、。])(?=[^\s\u200b」』）])/g, BREAK)
     .replace(/・\u200b?/g, `・${BREAK}`)
     .split(/\u200b|([ \n]+)/)
     .filter(Boolean);
