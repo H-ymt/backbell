@@ -18,7 +18,7 @@
 * { box-sizing: border-box; }
 body { min-height: 100vh; margin: 0; background: #fff; color: var(--ink); font-size: 16px; line-height: 1.6; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, ul, ol { margin: 0; }
-p, li, dt, dd, summary { word-break: auto-phrase; text-wrap: pretty; }
+p, li, dt, dd, summary { line-break: strict; text-wrap: pretty; }
 ul, ol { padding: 0; list-style: none; }
 img, video { display: block; max-width: 100%; height: auto; }
 a { color: var(--green); text-underline-offset: .2em; }
@@ -30,7 +30,7 @@ code { font: inherit; font-weight: 700; }
 
 /* 文節の途中では折り返さない。折り返す位置は HTML の wbr で決める */
 h1, h2 { font-family: "Gen Interface JP Display", "Gen Interface JP", "Hiragino Sans", "Yu Gothic UI", sans-serif; font-weight: 700; font-feature-settings: "palt"; text-align: center; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
-/* 1 行に収まる幅では、まとまりの途中で折り返さない */
+/* 1 行に収まる幅では、まとまりの途中で折り返さない。本文は phrases.ts が文節ごとに包む */
 .phrase { display: inline-block; }
 h1 { font-size: clamp(29px, 4.4vw, 50px); line-height: 1.36; }
 h2 { font-size: clamp(26px, 3.6vw, 42px); line-height: 1.42; }
@@ -75,7 +75,7 @@ h3 { font-size: clamp(20px, 2vw, 22px); line-height: 1.5; font-feature-settings:
 /* 2. 気づいて、開いて、邪魔しない */
 .daily { padding-block: var(--section); }
 .features { display: grid; gap: 44px 24px; margin-top: var(--below-heading); }
-.feature h3 { margin: 22px 0 4px; word-break: auto-phrase; text-wrap: balance; }
+.feature h3 { margin: 22px 0 4px; text-wrap: balance; }
 .feature > p { font-size: 15px; color: var(--ink-soft); }
 
 /* 機能の絵。面は絵だけに付け、実アプリの部品を浮かべる */
