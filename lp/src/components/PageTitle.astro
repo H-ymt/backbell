@@ -7,7 +7,7 @@ const files = import.meta.glob<string>("/fonts/w/display/700/*.woff2", {
   eager: true,
 });
 const heading = await Astro.slots.render("default");
-const characters = [...heading.replace(/<[^>]*>|&nbsp;|\s/g, "")].map((character) =>
+const characters = [...heading.replace(/<[^>]*>|\s/g, "")].map((character) =>
   character.codePointAt(0)!,
 );
 const fonts = [...css.matchAll(/url\("\.(.+?)"\).+?unicode-range:([^;}]+)/g)]
