@@ -26,7 +26,7 @@ control-backbell build
 control-backbell launch
 ```
 
-配布版と同じ `.app` の形でビルドする。`.app` から起動しないと、macOS は通知を出さない。ビルド先は `src-tauri/target/verify`。通常の `src-tauri/target/debug/backbell` は `cargo test` などが画面の空なバイナリで上書きするので使わない。Rust 1.97 以上が要る。既定の toolchain が古い場合は、入っている新しいものを `RUSTUP_TOOLCHAIN=<version>` で指定する。
+配布版と同じ `.app` の形で、接続先をモックへ差し替える feature `api-base-override` を付けてビルドする。配布版はこの差し替えを受け付けない。`.app` から起動しないと、macOS は通知を出さない。ビルド先は `src-tauri/target/verify`。通常の `src-tauri/target/debug/backbell` は `cargo test` などが画面の空なバイナリで上書きするので使わない。Rust 1.97 以上が要る。既定の toolchain が古い場合は、入っている新しいものを `RUSTUP_TOOLCHAIN=<version>` で指定する。
 
 `{"ready": true, ...}` が出たら操作できる。空のデータディレクトリで始まり、起動直後の確認が画面に出るまで待つ。ソースがバイナリより新しいと起動を断る。
 

@@ -91,7 +91,7 @@ def stale_sources() -> list[str]:
 
 def cmd_build(_: argparse.Namespace) -> None:
     subprocess.check_call(
-        ["pnpm", "tauri", "build", "--bundles", "app"],
+        ["pnpm", "tauri", "build", "--bundles", "app", "--features", "api-base-override"],
         cwd=ROOT,
         env={**os.environ, "CARGO_TARGET_DIR": str(TARGET_DIR)},
     )

@@ -18,6 +18,8 @@ pub enum ApiError {
     Network(String),
     #[error("Backlog API エラー (HTTP {status})")]
     Http { status: u16 },
+    #[error("Backlog の応答が大きすぎます")]
+    ResponseTooLarge,
     #[error("応答の解析に失敗しました: {0}")]
     Parse(String),
 }
@@ -30,7 +32,9 @@ impl ApiError {
             Self::Auth { .. } => PollStatusKind::AuthError,
             Self::RateLimited => PollStatusKind::RateLimited,
             Self::Network(_) => PollStatusKind::NetworkError,
-            Self::Http { .. } | Self::Parse(_) | Self::Keychain(_) => PollStatusKind::Error,
+            Self::Http { .. } | Self::ResponseTooLarge | Self::Parse(_) | Self::Keychain(_) => {
+                PollStatusKind::Error
+            }
         }
     }
 
