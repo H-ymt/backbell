@@ -43,6 +43,7 @@ function wrapRun(run: string) {
     pending += taken;
     const open = (pending.match(/<\w/g)?.length ?? 0) - (pending.match(/<\//g)?.length ?? 0);
     if (open !== 0) continue;
+    if (pending === source) return source;
     wrapped += /^[ \n]+$/.test(pending) ? pending : `<span class="phrase">${pending}</span>`;
     pending = "";
   }
