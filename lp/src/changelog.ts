@@ -10,6 +10,7 @@ type Release = {
 export const releases: Release[] = [
   {
     version: "0.1.0",
+    date: "2026-12-30",
     summary: "最初のバージョンです",
     changes: [
       "Backlog の自分宛てのお知らせを、Mac の通知で受け取れます",
