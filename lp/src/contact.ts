@@ -5,7 +5,6 @@ const FROM = { name: "Backbell お問い合わせ", email: "noreply@backbell.h-y
 export const KINDS = { bug: "不具合の報告", other: "質問・要望" } as const;
 export const LIMITS = { message: 5000, environment: 200, email: 254 } as const;
 
-/** 送信に失敗したとき、フォームに書き戻す値 */
 export interface Fields {
   kind: keyof typeof KINDS;
   message: string;
@@ -45,7 +44,6 @@ function findError({ message, environment, email }: Fields) {
 }
 
 export async function submit(form: FormData, ip: string): Promise<Result> {
-  // 人には見えない欄。埋まっていれば自動送信なので、成功したように見せて捨てる
   if (form.get("website")) return { sent: true };
 
   const fields = read(form);

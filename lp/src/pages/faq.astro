@@ -1,6 +1,7 @@
 ---
 import PageTitle from "../components/PageTitle.astro";
 import Questions from "../components/Questions.astro";
+import SiteHeader from "../components/SiteHeader.astro";
 import { FAQ } from "../faq";
 import Layout from "../layouts/Layout.astro";
 import { DOWNLOAD } from "../links";
@@ -11,17 +12,8 @@ import { DOWNLOAD } from "../links";
   ogTitle="よくある質問: Backbell"
   description="Backbell の導入前の疑問、通知の届き方、アプリの画面、困ったときの対処についての質問に答えます。"
 >
-  <header class="site-header">
-    <div class="wrap">
-      <a href="/">
-        <svg aria-hidden="true">
-          <use href="#app-icon" />
-        </svg>
-        Backbell
-      </a>
-    </div>
-  </header>
-  <main class="faq faq-page">
+  <SiteHeader />
+  <main>
     <div class="wrap">
       <PageTitle>よくある質問</PageTitle>
       {FAQ.map(({ title, id, questions }) => (
@@ -50,3 +42,23 @@ import { DOWNLOAD } from "../links";
     </div>
   </main>
 </Layout>
+
+<style>
+  main {
+    padding-block: clamp(32px, 5vw, 64px) var(--section);
+  }
+  .wrap {
+    max-width: 760px;
+  }
+  section {
+    margin-top: clamp(44px, 5vw, 64px);
+  }
+  h2 {
+    margin-bottom: 16px;
+    font-size: 22px;
+    text-align: left;
+  }
+  .actions {
+    margin-top: clamp(56px, 6vw, 80px);
+  }
+</style>

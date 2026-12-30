@@ -1,4 +1,3 @@
-// gen-interface-jp から、LP の文章に出てくる文字だけのフォントを fonts/ に作る
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,11 +8,8 @@ const PACKAGE = fileURLToPath(new URL("node_modules/gen-interface-jp/", import.m
 const OUT = fileURLToPath(new URL("fonts/", import.meta.url));
 const STYLES = ["400.css", "700.css", "display-700.css"];
 
-// 半角の英数字と記号は、文字参照や組み立てた文字列でも現れるので、いつも入れる。
-// U+00A0 は入れない。U+0020 と別のファイルに分かれていて、Safari では全角の幅になる。OS のフォントに任せる
 const ALWAYS = String.fromCodePoint(...Array.from({ length: 95 }, (_, index) => 0x20 + index));
 
-// ブラウザが既定で使う機能と、CSS で指定している palt・tnum だけを残す
 const FEATURES = [
   "calt",
   "ccmp",

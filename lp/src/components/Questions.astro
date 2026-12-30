@@ -18,3 +18,55 @@ const { questions } = Astro.props;
     </details>
   ))}
 </div>
+
+<style>
+  .questions {
+    display: grid;
+    gap: 10px;
+  }
+  details {
+    scroll-margin-top: 24px;
+    border-radius: 24px;
+    background: var(--mint-wash);
+  }
+  details > :not(summary) {
+    padding: 0 28px 24px;
+    color: var(--ink-soft);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 17px 28px;
+    border-radius: 24px;
+    font-weight: 700;
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: "";
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border: solid var(--green);
+    border-width: 0 2.5px 2.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  details[open] > summary::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+  @media (hover: hover) {
+    summary:hover {
+      color: var(--green);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    summary::after {
+      transition: transform 0.2s;
+    }
+  }
+</style>
