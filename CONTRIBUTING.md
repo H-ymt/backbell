@@ -85,7 +85,7 @@ Windows で `XDG_CONFIG_HOME` と `HOME` のどちらも設定していないと
 4. [`lp/src/changelog.ts`](lp/src/changelog.ts) に変更点と公開日を書き、[LP](#lp) を公開します。
 
 Apple Developer Program には登録していないため、配布版も簡易署名だけで、Apple の公証は受けていません。
-利用者には、README の「[初めて開くとき](README.md#初めて開くとき)」の手順で起動を許可してもらいます。
+利用者には、LP の「[初めて開くときの手順](https://backbell.h-ymt.dev/#first-open)」で起動を許可してもらいます。
 
 公開すると、導入済みのアプリに更新が表示されます。
 Release が下書きの間と、リポジトリが非公開の間は、更新は表示されません。
