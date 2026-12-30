@@ -5,11 +5,44 @@ import inbox from "../assets/app-window.png";
 
 <section class="daily" aria-labelledby="daily-title">
   <div class="wrap">
-    <h2 id="daily-title"><span class="phrase">気づいてから<wbr>課題を開くまで、</span><wbr>ワンクリック</h2>
+    <h2 id="daily-title"><span class="phrase">Backlog&nbsp;を<wbr>開いていなくても、</span><wbr><span class="phrase">通知に気づける</span></h2>
     <div class="features">
       <article class="feature">
         <figure class="figure">
-          <div class="art opening" role="img" aria-label="Mac の通知を押すと、ブラウザで課題が開く">
+          <div class="art resident" role="img" aria-label="おばけが見張る Mac のデスクトップ。ブラウザを閉じていても、メニューバーの Backbell から通知が届く">
+            <svg class="lookout"><defs><linearGradient id="meadow" x2="0" y2="1"><stop stop-color="#a9e7cf"/><stop offset="1" stop-color="#c9f0e1"/></linearGradient></defs><circle cx="10%" cy="25%" r="17" fill="#ffd84d"/><svg viewBox="0 0 528 320" preserveAspectRatio="none"><path d="M0 200C90 145 190 165 290 192S450 205 528 160V320H0Z" fill="#93e6c8"/></svg><svg x="9%" y="43%" height="38%" viewBox="10 24 120 106" preserveAspectRatio="xMinYMin"><path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100V130H10V100C11 88 13.5 77 17 69C19.5 63.5 21.5 57 22 50C23 36 32 24 48 24Z" fill="#fff"/><ellipse cx="50" cy="45" rx="3.2" ry="4.4" fill="#24473b"/><g transform="rotate(-12 64 45)"><path d="M62 41H84V49H62Z" fill="#0b7551"/><path d="M82 39H104V51H82Z" fill="#095f42"/><path d="M102 36.500H109V53.500H102Z" fill="#ffd84d"/></g><path d="M68 74C71 62 76 50 83 48C90 46 93 53 89 58C85 64 85 74 82 84Z" fill="#fff"/><path d="M70 68C73 58 77 50 83 48C87 47 90 49 90.500 52" fill="none" stroke="#b5dccd" stroke-width="1.6" stroke-linecap="round"/></svg><svg viewBox="0 0 528 320" preserveAspectRatio="none"><path d="M0 238C120 208 250 226 350 240S480 246 528 230V320H0Z" fill="url(#meadow)"/></svg></svg>
+            <div class="bar"><div class="app-menu"><b>Finder</b><span>ファイル</span><span>編集</span><span>表示</span></div><div class="tray"><svg><use href="#tray-icon"/></svg>1</div><div class="clock"><svg><use href="#wifi"/></svg><svg style="width:22px"><use href="#battery"/></svg>10:30</div></div>
+            <div class="banner">
+              <svg><use href="#app-icon"/></svg>
+              <div>
+                <p class="title"><strong>Backlog: WEB-7（コメント）</strong><span>今</span></p>
+                <p>採用ページの公開日</p>
+                <p>田中: 月曜でお願いします</p>
+              </div>
+            </div>
+            <svg class="dock" viewBox="0 0 199 50"><rect width="199" height="50" rx="15" fill="#fff" fill-opacity=".72"/><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(9 6)"><rect width="34" height="34" rx="9" fill="#6fb6e8" stroke="none"/><path d="M8 11h7l2 3h9v10H8Z"/></g><g transform="translate(58 6)"><rect width="34" height="34" rx="9" fill="#f3a978" stroke="none"/><path d="M8 11h18v13H8ZM8 12l9 7 9-7"/></g><g transform="translate(107 6)"><rect width="34" height="34" rx="9" fill="#8fa8e0" stroke="none"/><path d="M10 8h14v18H10ZM14 13h6M14 17h6M14 21h3"/></g><g transform="translate(156 6)" stroke="#84958d" stroke-width="1.7"><rect width="34" height="34" rx="9" fill="#e3e9e6" stroke="none"/><circle cx="17" cy="17" r="9"/><ellipse cx="17" cy="17" rx="4" ry="9"/><path d="M8 17h18"/></g></g><g fill="#0c2a1f"><circle cx="26" cy="45" r="1.7"/><circle cx="75" cy="45" r="1.7"/><circle cx="124" cy="45" r="1.7"/></g></svg>
+          </div>
+        </figure>
+        <h3>自分宛てのお知らせだけが届く</h3>
+        <p>メニューバーに常駐し、既定では 1&nbsp;分ごとに新着を確認します。確認の間隔や、ログイン時の自動起動も設定できます</p>
+      </article>
+
+      <article class="feature">
+        <figure class="figure">
+          <div class="art opening" role="img" aria-label="Mac の通知を押すと、ブラウザで課題が開く。丘に立つ画面の後ろから、おばけがのぞく">
+            <svg class="backdrop"><circle cx="9%" cy="20%" r="20" fill="#ffd84d"/><svg viewBox="0 0 640 291" preserveAspectRatio="none"><path d="M0 120C90 60 200 50 330 100S520 130 640 90V291H0Z" fill="#b4e8d6"/><path d="M0 196C110 130 220 150 340 184S550 190 640 140V291H0Z" fill="#74d9b4"/></svg></svg>
+            <div class="opened">
+              <svg class="onlooker" viewBox="10 24 78 66"><path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100H10C11 88 13.5 77 17 69C19.5 63.5 21.5 57 22 50C23 36 32 24 48 24Z" fill="#fff"/><g fill="#24473b"><ellipse cx="50" cy="45" rx="3.2" ry="4.4"/><ellipse cx="65" cy="45" rx="3.2" ry="4.4"/></g></svg>
+              <div class="browser">
+                <p class="address">example.backlog.jp/view/DEMO-12</p>
+                <div class="page">
+                  <p class="key">DEMO-12</p>
+                  <p class="subject">ログイン画面の修正</p>
+                  <div class="comment"><i>田</i><div><p><b>田中</b></p><p>確認をお願いします</p></div></div>
+                </div>
+              </div>
+            </div>
+            <svg class="backdrop" viewBox="0 0 640 291" preserveAspectRatio="none"><defs><linearGradient id="foreground" x2="0" y2="1"><stop stop-color="#a9e7cf"/><stop offset="1" stop-color="#c9f0e1"/></linearGradient></defs><path d="M0 258C140 230 300 246 420 258S570 262 640 246V291H0Z" fill="url(#foreground)"/></svg>
             <div class="banner">
               <svg><use href="#app-icon"/></svg>
               <div>
@@ -19,37 +52,10 @@ import inbox from "../assets/app-window.png";
               </div>
               <svg class="pointer"><use href="#arrow"/></svg>
             </div>
-            <div class="browser">
-              <p class="address">example.backlog.jp/view/DEMO-12</p>
-              <div class="page">
-                <p class="key">DEMO-12</p>
-                <p class="subject">ログイン画面の修正</p>
-                <p class="comment"><b>田中</b>確認をお願いします</p>
-              </div>
-            </div>
           </div>
         </figure>
         <h3>通知を押せば、課題がすぐ開く</h3>
         <p>課題やプルリクエストがブラウザで開き、Backlog&nbsp;でも既読になります</p>
-      </article>
-
-      <article class="feature">
-        <figure class="figure">
-          <div class="art resident" role="img" aria-label="ブラウザを閉じていても、メニューバーの Backbell から Mac の通知が届く">
-            <div class="bar"><div class="tray"><svg><use href="#tray-icon"/></svg>1</div><div class="clock"><svg><use href="#wifi"/></svg><svg style="width:22px"><use href="#battery"/></svg>10:30</div></div>
-            <div class="banner">
-              <svg><use href="#app-icon"/></svg>
-              <div>
-                <p class="title"><strong>Backlog: WEB-7（コメント）</strong><span>今</span></p>
-                <p>採用ページの公開日</p>
-                <p>田中: 月曜でお願いします</p>
-              </div>
-            </div>
-            <p class="closed">ブラウザは閉じたまま</p>
-          </div>
-        </figure>
-        <h3>ブラウザを閉じていても届く</h3>
-        <p>メニューバーに常駐し、既定では 1&nbsp;分ごとに新着を確認します。確認の間隔や、ログイン時の自動起動も設定できます</p>
       </article>
 
       <article class="feature">

@@ -1,8 +1,8 @@
 ---
 // 見出しの文字に要るフォントだけを、CSS を待たずに読み込む
-import css from "gen-interface-jp/display-700.css?raw";
+import css from "../../fonts/display-700.css?raw";
 
-const files = import.meta.glob<string>("/node_modules/gen-interface-jp/w/display/700/*.woff2", {
+const files = import.meta.glob<string>("/fonts/w/display/700/*.woff2", {
   query: "?url",
   import: "default",
   eager: true,
@@ -16,7 +16,7 @@ const fonts = [...css.matchAll(/url\("\.(.+?)"\).+?unicode-range:([^;}]+)/g)]
       return characters.some((character) => first <= character && character <= last);
     }),
   )
-  .map(([, path]) => files[`/node_modules/gen-interface-jp${path}`]);
+  .map(([, path]) => files[`/fonts${path}`]);
 ---
 
 {fonts.map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin>)}

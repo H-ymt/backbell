@@ -1,6 +1,6 @@
 // scene.html から LP の素材を書き出す: node lp/render.mjs（Google Chrome と ffmpeg が必要）
 // 引数に秒数を渡すと、その時点の静止画だけを指定フォルダへ書き出す: node lp/render.mjs <フォルダ> 1.5 7
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -89,6 +89,11 @@ try {
     ffmpeg.stdin.end();
     const [code] = await encoded;
     if (code !== 0) throw new Error(`ffmpeg が終了コード ${code} で失敗しました`);
+
+    // 幅の狭い画面に配る小さい版
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", out("solution.mp4"), "-vf", "scale=1088:680:flags=lanczos",
+      "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+      "-c:v", "libx264", "-crf", "20", "-preset", "veryslow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out("solution-small.mp4")]);
   }
   socket.close();
 } finally {

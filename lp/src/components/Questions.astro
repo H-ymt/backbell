@@ -9,5 +9,5 @@ const { questions } = Astro.props;
 ---
 
 <div class="questions">
-  {questions.map(({ question, answer }) => <details><summary>{question}</summary><p set:html={answer} /></details>)}
+  {questions.map(({ id, question, answer }) => <details id={id} open={id !== undefined}><summary>{question}</summary><p set:html={answer} /></details>)}
 </div>

@@ -47,7 +47,7 @@ jobs:
       - name: Frontend lint, format check, typecheck and build
         run: pnpm lint && pnpm fmt:check && pnpm typecheck && pnpm build
       - name: Build landing page
-        run: pnpm --filter backbell-lp build
+        run: pnpm --filter lp build
       - name: Rust check, lint, and tests
         working-directory: src-tauri
         run: |

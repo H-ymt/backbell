@@ -1,9 +1,9 @@
 ---
 import Footer from "../components/Footer.astro";
 import Icons from "../components/Icons.astro";
-import "gen-interface-jp/400.css";
-import "gen-interface-jp/700.css";
-import "gen-interface-jp/display-700.css";
+import "../../fonts/400.css";
+import "../../fonts/700.css";
+import "../../fonts/display-700.css";
 import { SITE } from "../links";
 import "../styles/global.css";
 
@@ -14,6 +14,7 @@ interface Props {
 }
 
 const { title, ogTitle, description } = Astro.props;
+const url = `${SITE}${Astro.url.pathname}`;
 ---
 
 <!DOCTYPE html>
@@ -23,12 +24,13 @@ const { title, ogTitle, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{title}</title>
     <meta name="description" content={description}>
+    <link rel="canonical" href={url}>
     <meta name="theme-color" content="#ffffff">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="ja_JP">
     <meta property="og:title" content={ogTitle}>
     <meta property="og:description" content={description}>
-    <meta property="og:url" content={`${SITE}${Astro.url.pathname}`}>
+    <meta property="og:url" content={url}>
     <meta property="og:image" content={`${SITE}/ogp.png`}>
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">

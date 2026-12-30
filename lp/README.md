@@ -12,13 +12,17 @@
 - よくある質問は [`src/faq.ts`](src/faq.ts) だけに書く。`top` を付けたものはトップにも載る
 - 更新履歴は [`src/changelog.ts`](src/changelog.ts) に、使う人にとって何が変わったかを日常語で書く
 
+## フォント
+
+[`subset-fonts.mjs`](subset-fonts.mjs) が、`src/` に出てくる文字だけのフォントを起動時とビルド時に `fonts/` へ作ります。開発中に新しい文字を足して字形が変わったときは、開発サーバーを起動し直してください。
+
 ## 素材を書き出し直す
 
 コマンドはリポジトリのルートで実行します。
 
 ### 動画
 
-[`scene.html`](scene.html) を変えたら書き出し直します。Google Chrome と ffmpeg が必要です。`scene.html` をブラウザで開くと、そのまま再生できます。
+[`scene.html`](scene.html) を変えたら書き出し直します。幅の狭い画面に配る小さい版も一緒に書き出します。Google Chrome と ffmpeg が必要です。`scene.html` をブラウザで開くと、そのまま再生できます。
 
 ```bash
 node lp/render.mjs
