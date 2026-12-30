@@ -59,14 +59,14 @@ PR ではこのビルドを実行しないため、OS に固有のコードを�
 [`lp/`](lp/) は Astro で作成した静的サイトです。Cloudflare Workers への公開には Cloudflare の CLI（`cf`）を使用します。文言の決まりと素材の書き出し方は [`lp/README.md`](lp/README.md) にあります。
 
 ```bash
-pnpm --filter backbell-lp dev
-pnpm --filter backbell-lp build
+pnpm --filter lp dev
+pnpm --filter lp build
 ```
 
-公開するときは、`pnpm --filter backbell-lp exec cf auth login` でログインし、公開先のアカウント ID を指定して実行します。
+公開するときは、`pnpm --filter lp exec cf auth login` でログインし、公開先のアカウント ID を指定して実行します。
 
 ```bash
-CLOUDFLARE_ACCOUNT_ID=<アカウント ID> pnpm --filter backbell-lp run deploy
+CLOUDFLARE_ACCOUNT_ID=<アカウント ID> pnpm --filter lp run deploy
 ```
 
 ## 設定の保存場所
