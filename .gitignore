@@ -9,6 +9,8 @@ pnpm-debug.log*
 node_modules
 dist
 dist-ssr
+.astro
+.cloudflare
 *.local
 
 # Editor

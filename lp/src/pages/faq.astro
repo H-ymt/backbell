@@ -1,0 +1,29 @@
+---
+import Questions from "../components/Questions.astro";
+import { FAQ } from "../faq";
+import Layout from "../layouts/Layout.astro";
+import { DOWNLOAD } from "../links";
+---
+
+<Layout
+  title="よくある質問 | Backbell"
+  ogTitle="よくある質問 | Backbell"
+  description="Backbell の導入前の疑問、通知の届き方、アプリの画面、困ったときの対処についての質問に答えます。"
+>
+  <header class="site-header">
+    <div class="wrap"><a href="/"><svg aria-hidden="true"><use href="#app-icon"/></svg>Backbell</a></div>
+  </header>
+  <main class="faq faq-page">
+    <div class="wrap">
+      <h1>よくある質問</h1>
+      {FAQ.map(({ title, questions }) => (
+        <section>
+          <h2>{title}</h2>
+          <Questions questions={questions} />
+        </section>
+      ))}
+      <div class="actions"><a class="button" href={DOWNLOAD}>Mac 版をダウンロード</a></div>
+      <ul class="requirements"><li>無料（登録不要）</li><li>macOS 26 以降</li></ul>
+    </div>
+  </main>
+</Layout>

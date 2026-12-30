@@ -55,9 +55,9 @@ try {
   const resize = (width, height, scale) =>
     send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
   const shoot = async () => Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64");
-  const out = (name) => new URL(name, import.meta.url).pathname;
+  const out = (name) => new URL(`src/assets/${name}`, import.meta.url).pathname;
 
-  await resize(1440, 900, 4 / 3);
+  await resize(1440, 900, 3 / 2);
   await send("Page.navigate", { url: new URL("scene.html?export", import.meta.url).href });
   await evaluate(`new Promise((ok) => {
     const wait = () => document.readyState === "complete" && window.renderAt ? ok() : setTimeout(wait, 50);
@@ -77,7 +77,7 @@ try {
       "ffmpeg",
       ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "png", "-i", "-",
         "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-        "-c:v", "libx264", "-crf", "22", "-preset", "veryslow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out("solution.mp4")],
+        "-c:v", "libx264", "-crf", "16", "-preset", "veryslow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out("solution.mp4")],
       { stdio: ["pipe", "inherit", "inherit"] },
     );
     const encoded = once(ffmpeg, "close");
@@ -89,10 +89,6 @@ try {
     ffmpeg.stdin.end();
     const [code] = await encoded;
     if (code !== 0) throw new Error(`ffmpeg が終了コード ${code} で失敗しました`);
-
-    await resize(960, 720, 2);
-    await evaluate("renderFigure()");
-    await writeFile(out("problem.png"), await shoot());
   }
   socket.close();
 } finally {

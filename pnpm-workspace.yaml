@@ -1,0 +1,4 @@
+packages:
+  - lp
+allowBuilds:
+  workerd: true

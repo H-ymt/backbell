@@ -135,22 +135,22 @@ fn build_tray_menu(
         let resume_i = templated_icon_item(
             app,
             "pause",
-            "再開",
+            "自動確認を再開",
             include_bytes!("../icons/menu/play.png"),
             None,
         )?;
         builder = builder.item(&resume_i);
     } else {
-        let pause_i = templated_icon_item(
-            app,
-            "pause",
-            "一時停止",
-            include_bytes!("../icons/menu/pause.png"),
-            None,
-        )?;
-        let snooze_30 = MenuItem::with_id(app, "snooze-30", "30分一時停止", true, None::<&str>)?;
-        let snooze_60 = MenuItem::with_id(app, "snooze-60", "1時間一時停止", true, None::<&str>)?;
-        builder = builder.item(&pause_i).item(&snooze_30).item(&snooze_60);
+        let heading = MenuItem::with_id(app, "pause-heading", "自動確認を一時停止", false, None::<&str>)?;
+        let snooze_30 = MenuItem::with_id(app, "snooze-30", "30分", true, None::<&str>)?;
+        let snooze_60 = MenuItem::with_id(app, "snooze-60", "1時間", true, None::<&str>)?;
+        let pause_i = MenuItem::with_id(app, "pause", "再開するまで", true, None::<&str>)?;
+        builder = builder
+            .separator()
+            .item(&heading)
+            .item(&snooze_30)
+            .item(&snooze_60)
+            .item(&pause_i);
     }
 
     let status_text = if recent.is_empty() {

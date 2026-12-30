@@ -1,0 +1,28 @@
+---
+import { REPOSITORY } from "../links";
+---
+
+<section class="start" aria-labelledby="start-title">
+  <div class="wrap">
+    <h2 id="start-title">設定は 2&nbsp;ステップで<wbr>終わる</h2>
+    <ol>
+      <li>
+        <div class="shot" role="img" aria-label="システム設定の「プライバシーとセキュリティ」にある「このまま開く」ボタン">
+          <div class="pane">
+            <p class="title">プライバシーとセキュリティ</p>
+            <div class="row"><svg><use href="#app-icon"/></svg><span>Backbell</span><span class="press">このまま開く</span></div>
+          </div>
+        </div>
+        <h3>アプリをインストール</h3><p>ダウンロードして起動します。初回は macOS の警告が出るため、システム設定の「プライバシーとセキュリティ」で「このまま開く」を選びます</p><p><a href={`${REPOSITORY}#初めて開くとき`}>初めて開くときの手順</a></p></li>
+      <li>
+        <div class="shot" role="img" aria-label="設定画面でスペースホストと API キーを入れ、接続テストで「接続できました」と表示されたところ">
+          <div class="pane">
+            <div class="row"><span>Backlog スペースホスト</span><span class="field">example.backlog.jp</span></div>
+            <div class="row"><span>Backlog API キー</span><span class="field">••••••••••••</span></div>
+            <div class="row"><span class="ok">接続できました: 田中 (tanaka)</span><span class="press">接続テスト</span></div>
+          </div>
+        </div>
+        <h3>Backlog と接続</h3><p>普段使っている Backlog のアドレス（例: <code>example.backlog.jp</code>）と、Backlog につなぐための鍵（API キー）を入力します。鍵は設定画面のリンクから発行でき、「接続テスト」で自分の名前が表示されれば完了です。最初のお知らせが届くときに通知の許可を求められたら、「許可」を選んでください</p></li>
+    </ol>
+  </div>
+</section>

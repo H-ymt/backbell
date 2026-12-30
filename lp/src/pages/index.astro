@@ -1,0 +1,38 @@
+---
+import Closing from "../components/Closing.astro";
+import Daily from "../components/Daily.astro";
+import Faq from "../components/Faq.astro";
+import Hero from "../components/Hero.astro";
+import Start from "../components/Start.astro";
+import Trust from "../components/Trust.astro";
+import Worry from "../components/Worry.astro";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="Backbell | ブラウザを閉じても Backlog の通知が届くデスクトップアプリ（Mac）"
+  ogTitle="Backbell"
+  description="チャット連携やメール転送なしで、ブラウザを閉じていても Backlog の自分宛ての新着を Mac の通知で受け取れます。"
+>
+  <Hero />
+  <main>
+    <Worry />
+    <Daily />
+    <Trust />
+    <Start />
+    <Faq />
+    <Closing />
+  </main>
+  <script>
+    // 2 段目と 3 段目の絵は、画面に入ったときに一度だけ動かす
+    for (const figure of document.querySelectorAll(".glimpse, .figure")) {
+      const motions = figure.getAnimations({ subtree: true });
+      motions.forEach((motion) => motion.pause());
+      new IntersectionObserver(([entry], observer) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        motions.forEach((motion) => motion.play());
+      }, { threshold: 0.6 }).observe(figure);
+    }
+  </script>
+</Layout>

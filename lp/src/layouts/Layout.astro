@@ -1,0 +1,37 @@
+---
+import Footer from "../components/Footer.astro";
+import Icons from "../components/Icons.astro";
+import "gen-interface-jp/400.css";
+import "gen-interface-jp/700.css";
+import "gen-interface-jp/display-700.css";
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  ogTitle: string;
+  description: string;
+}
+
+const { title, ogTitle, description } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title}</title>
+    <meta name="description" content={description}>
+    <meta name="theme-color" content="#ffffff">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:title" content={ogTitle}>
+    <meta property="og:description" content={description}>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <Icons />
+    <slot />
+    <Footer />
+  </body>
+</html>

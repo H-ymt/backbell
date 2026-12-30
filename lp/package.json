@@ -1,0 +1,17 @@
+{
+  "name": "backbell-lp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "build": "astro build",
+    "deploy": "astro build && cf deploy ./dist"
+  },
+  "dependencies": {
+    "astro": "^7.5.3",
+    "gen-interface-jp": "^0.8.1"
+  },
+  "devDependencies": {
+    "cf": "^1.4.0"
+  }
+}

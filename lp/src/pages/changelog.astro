@@ -1,0 +1,34 @@
+---
+import { releases } from "../changelog";
+import Layout from "../layouts/Layout.astro";
+
+const formatDate = (date: string) => {
+  const [year, month, day] = date.split("-").map(Number);
+  return `${year}年${month}月${day}日`;
+};
+---
+
+<Layout
+  title="更新履歴 | Backbell"
+  ogTitle="更新履歴 | Backbell"
+  description="Backbell の新しい機能や、直したところをバージョンごとにまとめています。"
+>
+  <header class="site-header">
+    <div class="wrap"><a href="/"><svg aria-hidden="true"><use href="#app-icon"/></svg>Backbell</a></div>
+  </header>
+  <main class="changelog">
+    <div class="wrap">
+      <h1>更新履歴</h1>
+      <ol>
+        {releases.map(({ version, date, summary, changes }) => (
+          <li>
+            <h2>バージョン {version}</h2>
+            <p class="date">{date ? <time datetime={date}>{formatDate(date)}</time> : "公開準備中"}</p>
+            <p>{summary}</p>
+            <ul>{changes.map((change) => <li>{change}</li>)}</ul>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </main>
+</Layout>
