@@ -1,4 +1,5 @@
 ---
+import PageTitle from "../components/PageTitle.astro";
 import Questions from "../components/Questions.astro";
 import { FAQ } from "../faq";
 import Layout from "../layouts/Layout.astro";
@@ -15,7 +16,7 @@ import { DOWNLOAD } from "../links";
   </header>
   <main class="faq faq-page">
     <div class="wrap">
-      <h1>よくある質問</h1>
+      <PageTitle>よくある質問</PageTitle>
       {FAQ.map(({ title, questions }) => (
         <section>
           <h2>{title}</h2>
