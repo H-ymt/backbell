@@ -102,10 +102,14 @@ h3 {
 .lead {
   max-width: 36em;
   margin: 18px auto 0;
-  font-size: clamp(16px, 4.4vw, 20px);
   color: var(--ink-soft);
   text-align: center;
   text-wrap: balance;
+}
+@media (min-width: 720px) {
+  .lead {
+    font-size: 20px;
+  }
 }
 
 .actions {
