@@ -2,16 +2,18 @@ mod backlog;
 mod dedup;
 mod error;
 mod keychain;
+mod logging;
 #[cfg_attr(target_os = "macos", path = "os_notification/macos.rs")]
 #[cfg_attr(not(target_os = "macos"), path = "os_notification/plugin.rs")]
 mod os_notification;
 mod poller;
 mod settings;
+mod storage;
 mod throttle;
 mod updater;
 mod urls;
 
-use crate::backlog::{BacklogClient, NotificationItem};
+use crate::backlog::{BacklogClient, Notification, NotificationItem};
 use crate::error::{ApiError, ConnectionTestResult};
 use crate::poller::{
     build_os_notifications, format_paused_until, is_snooze_expired, now_label, paused_message,
@@ -22,7 +24,7 @@ use crate::settings::{
     data_dir, resolve_api_key, save_settings as persist_settings, validate_poll_interval,
     Appearance, PublicSettings, Settings,
 };
-use crate::urls::{api_key_settings_url, normalize_host, notification_target_url};
+use crate::urls::{api_key_settings_url, normalize_host};
 use chrono::Utc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -31,7 +33,7 @@ use tauri::image::Image;
 use tauri::menu::{IconMenuItem, Menu, MenuBuilder, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::{Mutex, Notify};
@@ -413,7 +415,10 @@ async fn open_and_mark_as_read(
         Ok(()) => client.mark_as_read(host, &settings.api_key, item.id).await,
         Err(err) => Err(err),
     };
-    marked.map_err(|err| format!("{subject} を既読にできませんでした: {err}"))
+    marked.map_err(|err| {
+        log::warn!("既読化に失敗（ID: {}）: {}", item.id, err.log_label());
+        format!("{subject} を既読にできませんでした: {err}")
+    })
 }
 
 async fn open_item(app: &AppHandle, host: &str, item: &NotificationItem) {
@@ -530,8 +535,8 @@ fn show_main_window(app: &AppHandle, tab: &'static str) {
             let _ = window.show();
             let _ = window.set_focus();
             let _ = app.emit("show-tab", tab);
-        } else if let Err(err) = create_main_window(&app, tab) {
-            log::error!("ウィンドウを開けません: {err}");
+        } else if create_main_window(&app, tab).is_err() {
+            log::error!("ウィンドウを開けません");
         }
     });
 }
@@ -571,6 +576,11 @@ async fn set_pause_state(app: &AppHandle, paused: bool, minutes: Option<u64>) {
         };
         guard.persisted.paused = paused;
         guard.persisted.paused_until = paused_until;
+        match (paused, minutes) {
+            (true, Some(minutes)) => log::info!("{minutes} 分間の一時停止"),
+            (true, None) => log::info!("再開するまで一時停止"),
+            (false, _) => log::info!("一時停止から再開"),
+        }
         if paused {
             guard.status.kind = PollStatusKind::Paused;
             guard.status.message = paused_message(paused_until);
@@ -625,6 +635,11 @@ async fn ensure_api_key(state: &SharedState, settings: &mut Settings) -> Result<
     Ok(())
 }
 
+fn joined_ids(notifications: &[Notification]) -> String {
+    let ids: Vec<String> = notifications.iter().map(|item| item.id.to_string()).collect();
+    ids.join(", ")
+}
+
 async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
     let control = app.state::<Arc<PollControl>>();
     let _running = control.running.lock().await;
@@ -635,6 +650,7 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
         {
             guard.persisted.paused = false;
             guard.persisted.paused_until = None;
+            log::info!("一時停止の期限が過ぎたので再開");
             let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
         }
         if guard.persisted.paused && !manual {
@@ -678,6 +694,7 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
         Ok(outcome) => {
             let due = {
                 let mut guard = state.lock().await;
+                guard.log_check(Ok(()));
                 // 応答を待つ間に一時停止や再開があるので、ここで読む。
                 let paused = guard.persisted.paused;
                 let paused_until = guard.persisted.paused_until;
@@ -710,18 +727,24 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                     unread_count,
                 };
                 let new_notifications = outcome.map_or_else(Vec::new, |it| it.new_notifications);
+                if !new_notifications.is_empty() {
+                    log::info!(
+                        "新着 {} 件、未読 {unread_count} 件（新着の ID: {}）",
+                        new_notifications.len(),
+                        joined_ids(&new_notifications)
+                    );
+                }
                 guard.due_notifications(new_notifications)
             };
 
-            spawn_show(app, build_os_notifications(&settings.host, &due));
-            for item in &due {
-                if let Ok(url) = notification_target_url(&settings.host, item) {
-                    log::info!("new notification {} -> {}", item.id, url);
-                }
+            if !due.is_empty() {
+                log::info!("{} 件を通知（ID: {}）", due.len(), joined_ids(&due));
             }
+            spawn_show(app, build_os_notifications(&settings.host, &due));
         }
         Err(err) => {
             let mut guard = state.lock().await;
+            guard.log_check(Err(&err));
             let paused = guard.persisted.paused;
             let paused_until = guard.persisted.paused_until;
             if matches!(err, ApiError::MissingApiKey) {
@@ -751,8 +774,8 @@ fn spawn_show(app: &AppHandle, notifications: Vec<OsNotification>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         for notification in &notifications {
-            if let Err(err) = os_notification::show(&app, notification).await {
-                log::error!("通知を出せません: {err}");
+            if os_notification::show(&app, notification).await.is_err() {
+                log::error!("通知を出せません");
             }
         }
     });
@@ -825,6 +848,7 @@ fn spawn_poll_loop(app: AppHandle, state: SharedState, control: Arc<PollControl>
         if let Err(err) = ensure_api_key(&state, &mut settings).await {
             needs_setup |= matches!(err, ApiError::MissingApiKey);
             let mut guard = state.lock().await;
+            guard.log_check(Err(&err));
             let unread_count = guard.recent.len();
             guard.status = status_from_error(
                 &err,
@@ -890,10 +914,6 @@ fn spawn_poll_loop(app: AppHandle, state: SharedState, control: Arc<PollControl>
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let data_dir = data_dir();
-    let runtime = RuntimeState::new(data_dir).expect("runtime state");
-    let theme = runtime.settings.appearance.theme();
-    let shared: SharedState = Arc::new(Mutex::new(runtime));
     let control = Arc::new(PollControl {
         wake: Notify::new(),
         poll_immediately: AtomicBool::new(false),
@@ -908,7 +928,6 @@ pub fn run() {
             MacosLauncher::LaunchAgent,
             None,
         ))
-        .manage(shared.clone())
         .manage(control.clone())
         .invoke_handler(tauri::generate_handler![
             get_settings,
@@ -936,17 +955,36 @@ pub fn run() {
         .setup(move |app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            // ログのファイルを作れなくても通知はできるので、起動を続ける。
+            let _ = app.handle().plugin(logging::plugin());
+            log::info!(
+                "起動: Backbell {}（{} {}）",
+                app.package_info().version,
+                std::env::consts::OS,
+                std::env::consts::ARCH
+            );
+
+            // 設定や状態を読めなかったことも残せるように、ログの準備の後に読む。
+            let runtime = RuntimeState::new(data_dir())?;
+            let theme = runtime.settings.appearance.theme();
+            let shared: SharedState = Arc::new(Mutex::new(runtime));
+            app.manage(shared.clone());
             os_notification::init(app.handle(), open_click_target)?;
 
             app.set_theme(theme);
             setup_tray(app.handle())?;
 
             let handle = app.handle().clone();
-            spawn_poll_loop(handle, shared.clone(), control.clone());
+            spawn_poll_loop(handle, shared, control.clone());
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_, event| {
+            if matches!(event, RunEvent::Exit) {
+                log::info!("終了");
+            }
+        });
 }
 
 /// Re-exports used by integration tests. Not part of the product UI.

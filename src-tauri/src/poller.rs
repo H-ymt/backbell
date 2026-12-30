@@ -1,13 +1,13 @@
 use crate::backlog::{reason_label, unread_only, BacklogClient, Notification, NotificationItem};
 use crate::dedup::{DedupResult, DedupState};
 use crate::error::ApiError;
-use crate::settings::{api_base_override, load_settings, save_settings, state_path, Settings};
+use crate::settings::{api_base_override, load_settings, save_settings, Settings};
+use crate::storage::{read_json, write_json};
 use crate::throttle::Throttle;
 use crate::urls::notification_target_url;
 use chrono::{Local, TimeZone, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
-use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -17,6 +17,7 @@ use tokio::sync::Mutex;
 /// 1 分間に個別に出す数の上限も兼ねる。
 pub const MAX_INDIVIDUAL_NOTIFICATIONS: usize = 2;
 
+const STATE_FILE: &str = "state.json";
 const FULL_CHECK_COUNT: u8 = 100;
 /// ほかの端末で既読にしたお知らせは最新の id に表れないので、この間隔では必ず一覧ごと取得する。
 const FULL_CHECK_INTERVAL: Duration = Duration::from_secs(60);
@@ -118,16 +119,11 @@ pub struct FullCheck {
 }
 
 pub fn load_persisted_state(dir: &Path) -> PersistedState {
-    match fs::read_to_string(state_path(dir)) {
-        Ok(raw) => serde_json::from_str(&raw).unwrap_or_default(),
-        Err(_) => PersistedState::default(),
-    }
+    read_json(dir, STATE_FILE)
 }
 
 pub fn save_persisted_state(dir: &Path, state: &PersistedState) -> Result<(), String> {
-    fs::create_dir_all(dir).map_err(|err| err.to_string())?;
-    let raw = serde_json::to_string_pretty(state).map_err(|err| err.to_string())?;
-    fs::write(state_path(dir), raw).map_err(|err| err.to_string())
+    write_json(dir, STATE_FILE, state)
 }
 
 pub fn is_snooze_expired(paused_until: Option<i64>, now_ts: i64) -> bool {
@@ -261,6 +257,8 @@ pub struct RuntimeState {
     /// Backlog では未読に戻せないので、スペースが変わるまで持ち続けてよい。
     read_ids: HashSet<u64>,
     open_error: Option<OpenError>,
+    /// 最後にログへ書いた確認の結果。失敗ならその種類。
+    logged_check: Option<Result<(), String>>,
     pub client: BacklogClient,
     pub data_dir: std::path::PathBuf,
 }
@@ -272,6 +270,7 @@ impl RuntimeState {
         if persisted.paused && is_snooze_expired(persisted.paused_until, Utc::now().timestamp()) {
             persisted.paused = false;
             persisted.paused_until = None;
+            log::info!("一時停止の期限が過ぎたので再開");
             let _ = save_persisted_state(&data_dir, &persisted);
         }
         let client = BacklogClient::new(api_base_override())?;
@@ -294,6 +293,7 @@ impl RuntimeState {
             throttle: Throttle::default(),
             read_ids: HashSet::new(),
             open_error: None,
+            logged_check: None,
             client,
             data_dir,
         })
@@ -315,6 +315,19 @@ impl RuntimeState {
         }
         self.settings = next;
         Ok(())
+    }
+
+    /// 確認は短い間隔で走るので、結果が前回から変わったときだけログに書く。
+    pub fn log_check(&mut self, result: Result<(), &ApiError>) {
+        let result = result.map_err(ApiError::log_label);
+        if self.logged_check.as_ref() == Some(&result) {
+            return;
+        }
+        match &result {
+            Ok(()) => log::info!("確認に成功"),
+            Err(label) => log::warn!("確認に失敗: {label}"),
+        }
+        self.logged_check = Some(result);
     }
 
     pub fn list_unread(&mut self, unread: &[Notification]) {
