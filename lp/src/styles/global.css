@@ -53,7 +53,7 @@ h3 { font-size: clamp(20px, 2vw, 22px); line-height: 1.5; font-feature-settings:
 .banner .title span { flex: none; font-size: 11px; color: #5b6e66; }
 .banner strong { overflow: hidden; min-width: 0; font-size: 13px; font-feature-settings: "palt"; white-space: nowrap; text-overflow: ellipsis; }
 
-/* 1. ファーストビュー。白い空の下、丘に立つ Mac の画面の後ろからおばけがのぞく */
+/* 1. ファーストビュー。白い空の下、丘に Mac の画面が立つ */
 .hero { padding-top: clamp(40px, 5vw, 64px); }
 .pitch { display: grid; justify-items: center; }
 .brand { display: grid; justify-items: center; gap: 10px; font-size: 22px; font-weight: 700; line-height: 1.4; }
@@ -61,19 +61,14 @@ h3 { font-size: clamp(20px, 2vw, 22px); line-height: 1.5; font-feature-settings:
 .hero h1 { margin-top: 24px; }
 .lead { max-width: 36em; margin: 18px auto 0; color: var(--ink-soft); text-align: center; text-wrap: balance; }
 .hero .actions { margin-top: 30px; }
-.scene { position: relative; margin-top: clamp(20px, 2.4vw, 32px); padding-top: clamp(84px, 10vw, 132px); }
+.scene { position: relative; margin-top: clamp(20px, 2.4vw, 32px); padding-top: clamp(72px, 12vw, 152px); }
 .hill { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage { position: relative; }
 .screen { position: relative; padding: clamp(6px, .8vw, 10px); border-radius: clamp(18px, 2.4vw, 32px); background: rgb(255 255 255 / .55); box-shadow: 0 24px 60px rgb(8 60 42 / .2); }
 .screen video { width: 100%; border-radius: clamp(12px, 1.6vw, 22px); }
-.peek { position: absolute; left: 20%; bottom: calc(100% - 2px); width: clamp(76px, 10vw, 124px); height: auto; overflow: hidden; }
 .playback { position: absolute; right: 24px; bottom: 24px; width: 44px; height: 44px; padding: 12px; border: 0; border-radius: 50%; background: var(--green); color: #fff; cursor: pointer; }
 .playback svg { display: block; width: 20px; height: 20px; fill: currentColor; }
 .playback[data-paused] .pause, .playback:not([data-paused]) .play { display: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .peek g { animation: peek .7s cubic-bezier(.2, 1.3, .4, 1) .8s backwards; }
-}
-@keyframes peek { from { transform: translateY(100%); } }
 
 /* 2. 気づいて、開いて、邪魔しない */
 .daily { padding-block: var(--section); }
