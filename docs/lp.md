@@ -176,6 +176,12 @@ node lp/render.mjs
 
 動画の画面は実物のアプリを簡略にした絵で、`lp/scene.html` をブラウザで開くとそのまま再生できます。
 
+SNS で共有したときに出る画像（[`lp/public/ogp.png`](../lp/public/ogp.png)）は、[`lp/ogp.html`](../lp/ogp.html) を変えたら書き出し直します。
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --user-data-dir="$(mktemp -d)" --allow-file-access-from-files --hide-scrollbars --window-size=1200,630 --virtual-time-budget=5000 --screenshot="$PWD/lp/public/ogp.png" "file://$PWD/lp/ogp.html"
+```
+
 3 段目の実アプリの静止画は、`verify-backbell` スキルで検証用の Backbell を起動し、`control-backbell mock lp` で撮影用のお知らせに切り替えて撮り直します。画面は `control-backbell capture` で撮ります。
 
 ## 公開までに残っていること
@@ -183,5 +189,4 @@ node lp/render.mjs
 - Backlog 利用者 2〜3 人に LP を見せ、使うとどうなるかを説明できるかの確認
 - macOS 26 の実機か仮想マシンでの動作確認（通知の受信、通知のクリック、一覧の表示）
 - ダウンロードのリンク先になる GitHub Releases の公開（初回の警告から起動までの手順と、アプリ内更新の最終確認）
-- Cloudflare のアカウントと公開先 URL の決定と、OGP 画像（SNS シェア用）の指定。画像は絶対 URL で指定するため、公開先が決まってから入れる
 - 公開後の確認: 実際に誰がどこから来て、どの操作（ダウンロード／設定）で止まるかを見る。あわせて Windows 版の要望の多さを確認してから、配布・署名の着手を判断する
