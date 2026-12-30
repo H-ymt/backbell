@@ -22,7 +22,7 @@ VARIABLES
   marking,    \* 既読化が Backlog に届き、その応答をまだ処理していない id
   readIds,    \* guard.read_ids
   listed,     \* guard.recent の id
-  queued,     \* spawn_show に渡し、まだ送っていない通知の id ごとの数
+  queued,     \* Throttle がためているか spawn_show に渡し、まだ送っていない通知の id ごとの数
   shown,      \* 検証用: id ごとの OS 通知の回数
   baseline,   \* 検証用: 最初に保存されたベースラインに含まれていた id
   removed     \* 検証用: 既読にできて一覧から外した id
@@ -95,7 +95,9 @@ FetchOk(c, response) ==
   /\ readAtSend' = [readAtSend EXCEPT ![c] = {}]
   /\ UNCHANGED <<persisted, opening, queued, shown, baseline>>
 
-(* poll_once の失敗: Err の分岐は persisted.dedup に触れない。 *)
+(* poll_once の失敗: Err の分岐は persisted.dedup に触れない。
+   自動確認の poll_if_changed が「変化なし」を返したときも、persisted.dedup と一覧に触れず、通知も増やさない。
+   ここにある変数の変化は失敗と同じになる。変化があれば、続けて FetchOk と同じ取得をする。 *)
 FetchErr(c) ==
   /\ pc[c] = "fetch"
   /\ Finish(c)
@@ -115,7 +117,10 @@ Store(c) ==
             /\ UNCHANGED <<dedup, pending, readAtSend>>
   /\ UNCHANGED <<serverRead, marking, readIds, removed, queued, shown>>
 
-(* spawn_show(app, build_os_notifications(...))。送信は別のタスクに任せ、確認は先に終わる。 *)
+(* guard.due_notifications(...) と spawn_show(...)。Throttle は新着をすぐ返すか、ためて後の確認で返す。
+   返した分は手元に残さないので、1 件は一度しか送信に回らない。ためた分をいつ返すかは Show の遅れで、
+   既読になって捨てることは Show が起きないことで表す。送信は別のタスクに任せ、確認は先に終わる。
+   コードでは due_notifications を Store と同じロック区間で呼ぶ。ここで分けても、起こりうる順序は減らない。 *)
 Enqueue(c) ==
   /\ pc[c] = "enqueue"
   /\ queued' = [i \in Ids |-> IF i \in pending[c] THEN queued[i] + 1 ELSE queued[i]]

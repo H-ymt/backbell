@@ -1,6 +1,6 @@
 use backbell_lib::testing::{
-    issue_url, load_persisted_state, notification_target_url, parse_notifications, poll_once,
-    unread_only, BacklogClient, DedupState, PollStatusKind, Settings,
+    issue_url, load_persisted_state, notification_target_url, parse_notifications, poll_if_changed,
+    poll_once, unread_only, BacklogClient, DedupState, PollStatusKind, Settings,
 };
 use serde_json::json;
 use wiremock::matchers::{method, path};
@@ -154,6 +154,38 @@ async fn old_unread_are_not_notified_after_upgrading_from_20_item_version() {
     let client = BacklogClient::new(Some(server.uri())).unwrap();
     let next = poll_once(&client, &settings, &mut state.dedup).await.unwrap();
     assert_eq!(ids(&next.new_notifications), vec![101]);
+}
+
+#[tokio::test]
+async fn full_list_is_fetched_only_when_a_new_notification_arrives() {
+    let client_for = |server: &MockServer| BacklogClient::new(Some(server.uri())).unwrap();
+    let settings = settings_for("example.backlog.jp");
+    let mut dedup = DedupState::default();
+
+    let server = serve_notifications(notifications_down_from(100, &[100, 80])).await;
+    let client = client_for(&server);
+    let last = poll_once(&client, &settings, &mut dedup).await.unwrap().full_check;
+    let unchanged = poll_if_changed(&client, &settings, &mut dedup, last).await.unwrap();
+    assert!(unchanged.is_none());
+    let counts: Vec<String> = server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .flat_map(|request| request.url.query_pairs().into_owned().collect::<Vec<_>>())
+        .filter(|(name, _)| name == "count")
+        .map(|(_, value)| value)
+        .collect();
+    assert_eq!(counts, ["100", "1"]);
+
+    // 前回の確認から 2 件増え、1 件はほかの端末で既読になった。
+    let server = serve_notifications(notifications_down_from(102, &[102, 101, 80])).await;
+    let changed = poll_if_changed(&client_for(&server), &settings, &mut dedup, last)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(ids(&changed.new_notifications), vec![102, 101]);
+    assert_eq!(ids(&changed.unread), vec![102, 101, 80]);
 }
 
 #[tokio::test]

@@ -195,10 +195,12 @@ impl BacklogClient {
         parse_myself(&body)
     }
 
+    /// 新しい順に `count` 件まで返す。Backlog の上限は 100 件。
     pub async fn fetch_notifications(
         &self,
         host: &str,
         api_key: &str,
+        count: u8,
     ) -> Result<Vec<Notification>, ApiError> {
         if api_key.trim().is_empty() {
             return Err(ApiError::MissingApiKey);
@@ -207,7 +209,7 @@ impl BacklogClient {
         let response = self
             .http
             .get(url)
-            .query(&[("apiKey", api_key), ("count", "100")])
+            .query(&[("apiKey", api_key), ("count", &count.to_string())])
             .send()
             .await?;
         let status = response.status();

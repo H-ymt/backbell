@@ -54,7 +54,7 @@ item() { # item <sync|now> <path> <fn または struct の宣言>
 
 covered() {
   local lib=src-tauri/src/lib.rs poller=src-tauri/src/poller.rs dedup=src-tauri/src/dedup.rs
-  local backlog=src-tauri/src/backlog.rs
+  local backlog=src-tauri/src/backlog.rs throttle=src-tauri/src/throttle.rs
   item "$1" $lib "fn run_poll_cycle"
   item "$1" $lib "fn set_host"
   item "$1" $lib "fn set_poll_interval"
@@ -68,14 +68,18 @@ covered() {
   item "$1" $lib "fn open_click_target"
   item "$1" $backlog "fn mark_as_read"
   item "$1" $poller "fn poll_once"
+  item "$1" $poller "fn poll_if_changed"
   item "$1" $poller "fn new"
   item "$1" $poller "fn replace_settings"
   item "$1" $poller "fn list_unread"
   item "$1" $poller "fn mark_read"
+  item "$1" $poller "fn due_notifications"
   item "$1" $poller "fn load_persisted_state"
   item "$1" $poller "fn save_persisted_state"
   item "$1" $dedup "struct DedupState"
   item "$1" $dedup "fn apply"
+  # 同期コミットより後に加わったファイルは、同期側では空として扱う。
+  item "$1" $throttle "fn admit" 2>/dev/null || true
   echo "== 確認の開始と、dedup、一覧、既読の記録の読み書き（ファイル全体）"
   source_at "$1" $lib | grep -E 'run_poll_cycle\(|spawn_show\(|\.dedup|\.persisted = |\.recent|\.read_ids|\.mark_read\(|\.list_unread\(' || true
 }

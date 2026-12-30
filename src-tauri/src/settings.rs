@@ -3,9 +3,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::Theme;
 
-/// PoC implementation guard. The production minimum interval is undecided.
-pub const MIN_POLL_INTERVAL_SECS: u64 = 15;
-pub const DEFAULT_POLL_INTERVAL_SECS: u64 = 60;
+pub const MIN_POLL_INTERVAL_SECS: u64 = 10;
+pub const DEFAULT_POLL_INTERVAL_SECS: u64 = 10;
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -144,8 +143,8 @@ mod tests {
 
     #[test]
     fn rejects_interval_below_guard() {
-        assert!(validate_poll_interval(14).unwrap_err().contains("15"));
-        assert!(validate_poll_interval(15).is_ok());
+        assert!(validate_poll_interval(9).unwrap_err().contains("10"));
+        assert!(validate_poll_interval(10).is_ok());
     }
 
     #[test]

@@ -4,12 +4,12 @@
 
 ## Sub-features
 
-- `settings-defaults`: 初期状態はホストが空、キーが「未設定」、間隔が 60。
+- `settings-defaults`: 初期状態はホストが空、キーが「未設定」、間隔が 10。
 - `settings-connect`: 接続テストで Backlog のユーザー名が出る。
 - `settings-save`: ホストと間隔をファイルに、キーをキーチェーンに保存する。
 - `settings-host-domain`: `backlog.jp`、`backlog.com`、`backlogtool.com` のスペース以外は保存せず、欄の横に理由を出す。
-- `settings-min-interval`: 15 秒未満の間隔は保存せず、欄の横に理由を出す。
-- `settings-presets`: 「30秒」「1分」「3分」「5分」が間隔の欄を書き換え、すぐ保存する。
+- `settings-min-interval`: 10 秒未満の間隔は保存せず、欄の横に理由を出す。
+- `settings-presets`: 「10秒」「30秒」「1分」「3分」「5分」が間隔の欄を書き換え、すぐ保存する。
 - `settings-key-page`: 「Backlog で API キーを発行」が、入力中のホストの発行ページをブラウザで開く。ホストが空なら入力を促す。
 - `settings-appearance`: 「システム」「ライト」「ダーク」を選ぶと、すぐ画面の配色が変わり、再起動後も残る。
 - `settings-autostart`: 「OS ログイン時に自動起動」を切り替える。
@@ -34,9 +34,9 @@ control-backbell fill "Backlog スペースホスト" "example.backlog.jp"
 control-backbell fill "Backlog API キー" "verify-dummy-key-not-real"
 control-backbell click "接続テスト"
 control-backbell wait-text "接続できました: 検証ユーザー (verify-user)"
-control-backbell fill "確認間隔（秒）" "14"
-control-backbell wait-text "15 秒以上の整数を入力してください"
-control-backbell capture settings-connection/interval-14   # settings.json の間隔は 60 のまま
+control-backbell fill "確認間隔（秒）" "9"
+control-backbell wait-text "10 秒以上の整数を入力してください"
+control-backbell capture settings-connection/interval-9   # settings.json の間隔は 10 のまま
 control-backbell click "5分"
 control-backbell wait-text "value=300"
 control-backbell wait-text "保存済み（変更する場合のみ入力）"

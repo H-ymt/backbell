@@ -7,6 +7,7 @@ mod keychain;
 mod os_notification;
 mod poller;
 mod settings;
+mod throttle;
 mod updater;
 mod urls;
 
@@ -14,7 +15,7 @@ use crate::backlog::{BacklogClient, NotificationItem};
 use crate::error::{ApiError, ConnectionTestResult};
 use crate::poller::{
     build_os_notifications, format_paused_until, is_snooze_expired, now_label, paused_message,
-    paused_tray_label, poll_once, save_persisted_state, status_from_error, AppStatus, ClickTarget,
+    paused_tray_label, poll_if_changed, poll_once, save_persisted_state, status_from_error, AppStatus, ClickTarget,
     OsNotification, PollStatusKind, RuntimeState, SharedState,
 };
 use crate::settings::{
@@ -45,8 +46,17 @@ struct PollControl {
     poll_immediately: AtomicBool,
     /// 確認を一度に 1 つだけ進める。重なると同じお知らせを二度通知する。
     running: Mutex<()>,
-    /// 状態の読み取りからメニューの差し替えまでを一続きにする。重なると古いメニューが後から残る。
-    tray: Mutex<()>,
+    /// 今メニューバーに出ている内容。
+    /// 状態の読み取りからメニューの差し替えまでロックを持つ。重なると古いメニューが後から残る。
+    tray: Mutex<Option<TrayView>>,
+}
+
+#[derive(PartialEq)]
+struct TrayView {
+    paused: bool,
+    label: String,
+    recent: Vec<NotificationItem>,
+    open_error: Option<String>,
 }
 
 fn load_png_icon(bytes: &[u8]) -> tauri::Result<Image<'static>> {
@@ -469,17 +479,21 @@ async fn update_tray(app: &AppHandle) {
         return;
     };
     let control = app.state::<Arc<PollControl>>();
-    let _tray = control.tray.lock().await;
-    let (paused, tray_label, recent, open_error) = {
+    let mut shown = control.tray.lock().await;
+    let view = {
         let guard = state.lock().await;
-        (
-            guard.persisted.paused,
-            guard.status.tray_label.clone(),
-            guard.recent.clone(),
-            guard.open_error().map(str::to_owned),
-        )
+        TrayView {
+            paused: guard.persisted.paused,
+            label: guard.status.tray_label.clone(),
+            recent: guard.recent.clone(),
+            open_error: guard.open_error().map(str::to_owned),
+        }
     };
-    let unread_count = recent.len();
+    if shown.as_ref() == Some(&view) {
+        return;
+    }
+    let tray_label = &view.label;
+    let unread_count = view.recent.len();
     let tooltip = if unread_count > 0 {
         format!("Backbell: {tray_label}（未読 {unread_count} 件）")
     } else {
@@ -497,9 +511,11 @@ async fn update_tray(app: &AppHandle) {
             let _ = tray.set_title(Some(&title));
         }
         if let Ok(menu) =
-            build_tray_menu(app, paused, &tray_label, &recent, open_error.as_deref())
+            build_tray_menu(app, view.paused, tray_label, &view.recent, view.open_error.as_deref())
         {
-            let _ = tray.set_menu(Some(menu));
+            if tray.set_menu(Some(menu)).is_ok() {
+                *shown = Some(view);
+            }
         }
     }
 }
@@ -612,7 +628,7 @@ async fn ensure_api_key(state: &SharedState, settings: &mut Settings) -> Result<
 async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
     let control = app.state::<Arc<PollControl>>();
     let _running = control.running.lock().await;
-    let (client, mut settings) = {
+    let (client, mut settings, full_check, before) = {
         let mut guard = state.lock().await;
         if guard.persisted.paused
             && is_snooze_expired(guard.persisted.paused_until, Utc::now().timestamp())
@@ -624,19 +640,25 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
         if guard.persisted.paused && !manual {
             return;
         }
-        guard.status.kind = PollStatusKind::Polling;
-        guard.status.message = "お知らせを確認しています".into();
-        guard.status.paused = guard.persisted.paused;
-        guard.status.paused_until = guard.persisted.paused_until.and_then(format_paused_until);
-        guard.status.tray_label = if guard.persisted.paused {
-            paused_tray_label(guard.persisted.paused_until)
-        } else {
-            PollStatusKind::Polling.tray_label().into()
-        };
-        (guard.client.clone(), guard.settings.clone())
+        let before = (guard.status.clone(), guard.recent.clone());
+        // 自動確認は短い間隔で走るので、確認中の表示は利用者が頼んだときだけ出す。
+        if manual {
+            guard.status.kind = PollStatusKind::Polling;
+            guard.status.message = "お知らせを確認しています".into();
+            guard.status.paused = guard.persisted.paused;
+            guard.status.paused_until = guard.persisted.paused_until.and_then(format_paused_until);
+            guard.status.tray_label = if guard.persisted.paused {
+                paused_tray_label(guard.persisted.paused_until)
+            } else {
+                PollStatusKind::Polling.tray_label().into()
+            };
+        }
+        (guard.client.clone(), guard.settings.clone(), guard.full_check, before)
     };
-    emit_refresh(app);
-    update_tray(app).await;
+    if manual {
+        emit_refresh(app);
+        update_tray(app).await;
+    }
 
     let mut dedup = {
         let guard = state.lock().await;
@@ -644,28 +666,38 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
     };
 
     let result = match ensure_api_key(state, &mut settings).await {
-        Ok(()) => poll_once(&client, &settings, &mut dedup).await,
+        Ok(()) => match full_check {
+            Some(last) if !manual => {
+                poll_if_changed(&client, &settings, &mut dedup, last).await
+            }
+            _ => poll_once(&client, &settings, &mut dedup).await.map(Some),
+        },
         Err(err) => Err(err),
     };
     match result {
         Ok(outcome) => {
-            {
+            let due = {
                 let mut guard = state.lock().await;
                 // 応答を待つ間に一時停止や再開があるので、ここで読む。
                 let paused = guard.persisted.paused;
                 let paused_until = guard.persisted.paused_until;
-                guard.persisted.dedup = dedup;
-                let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
-                guard.list_unread(&outcome.unread);
+                if let Some(outcome) = &outcome {
+                    guard.persisted.dedup = dedup;
+                    let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
+                    guard.list_unread(&outcome.unread);
+                    guard.full_check = Some(outcome.full_check);
+                }
                 let unread_count = guard.recent.len();
                 guard.status = AppStatus {
                     kind: if paused { PollStatusKind::Paused } else { PollStatusKind::Ok },
-                    message: if outcome.baseline_recorded {
-                        "次の新着から通知します".into()
-                    } else if outcome.new_notifications.is_empty() {
-                        "新着なし".into()
-                    } else {
-                        format!("新着 {} 件を検知しました", outcome.new_notifications.len())
+                    message: match &outcome {
+                        Some(outcome) if outcome.baseline_recorded => {
+                            "次の新着から通知します".into()
+                        }
+                        Some(outcome) if !outcome.new_notifications.is_empty() => {
+                            format!("新着 {} 件を検知しました", outcome.new_notifications.len())
+                        }
+                        _ => "新着なし".into(),
                     },
                     paused,
                     paused_until: paused_until.and_then(format_paused_until),
@@ -677,10 +709,12 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                     },
                     unread_count,
                 };
-            }
+                let new_notifications = outcome.map_or_else(Vec::new, |it| it.new_notifications);
+                guard.due_notifications(new_notifications)
+            };
 
-            spawn_show(app, build_os_notifications(&settings.host, &outcome.new_notifications));
-            for item in &outcome.new_notifications {
+            spawn_show(app, build_os_notifications(&settings.host, &due));
+            for item in &due {
                 if let Ok(url) = notification_target_url(&settings.host, item) {
                     log::info!("new notification {} -> {}", item.id, url);
                 }
@@ -698,7 +732,17 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
         }
     }
 
-    emit_refresh(app);
+    let changed = {
+        let guard = state.lock().await;
+        guard.status != before.0 || guard.recent != before.1
+    };
+    if manual {
+        // 前の失敗で延ばした待ち時間を、今の結果で決め直させる。
+        control.wake.notify_one();
+    }
+    if manual || changed {
+        emit_refresh(app);
+    }
     update_tray(app).await;
 }
 
@@ -803,10 +847,12 @@ fn spawn_poll_loop(app: AppHandle, state: SharedState, control: Arc<PollControl>
                     (
                         guard.persisted.paused,
                         guard.persisted.paused_until,
-                        guard
-                            .settings
-                            .poll_interval_secs
-                            .max(crate::settings::MIN_POLL_INTERVAL_SECS),
+                        guard.status.kind.next_check_secs(
+                            guard
+                                .settings
+                                .poll_interval_secs
+                                .max(crate::settings::MIN_POLL_INTERVAL_SECS),
+                        ),
                     )
                 };
 
@@ -852,7 +898,7 @@ pub fn run() {
         wake: Notify::new(),
         poll_immediately: AtomicBool::new(false),
         running: Mutex::new(()),
-        tray: Mutex::new(()),
+        tray: Mutex::new(None),
     });
 
     tauri::Builder::default()
@@ -908,7 +954,8 @@ pub mod testing {
     pub use crate::backlog::{parse_notifications, unread_only, BacklogClient, Notification};
     pub use crate::dedup::DedupState;
     pub use crate::poller::{
-        build_os_notifications, load_persisted_state, poll_once, OsNotification, PollStatusKind,
+        build_os_notifications, load_persisted_state, poll_if_changed, poll_once,
+        OsNotification, PollStatusKind,
     };
     pub use crate::settings::Settings;
     pub use crate::urls::{api_key_settings_url, issue_url, notification_target_url};

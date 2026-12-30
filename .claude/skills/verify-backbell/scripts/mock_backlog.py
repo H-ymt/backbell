@@ -114,9 +114,24 @@ def lp() -> list[dict]:
     ]
 
 
+def stream(seconds: float) -> list[dict]:
+    """many に、10 秒ごとに 1 件、合わせて 6 件まで未読を足す。"""
+    count = min(int(seconds // 10) + 1, 6)
+    return [
+        {
+            "id": 3000 + n,
+            "alreadyRead": False,
+            "reason": 2,
+            "issue": {"issueKey": f"STREAM-{n}", "summary": f"続けて届くお知らせ {n}"},
+            "created": "2026-01-01T00:00:00Z",
+        }
+        for n in range(count, 0, -1)
+    ] + many(1100)
+
+
 PAYLOADS = {"many": many(1100), "many-new": many(1101), "pr": PR, "pr-no-url": PR_NO_URL, "lp": lp()}
 # GET は成功する応答の変種。slow は未読一覧を先に決めてから遅れて返し、mark-500 は既読化だけ失敗させる。
-GET_OK = {"ok", "slow", "mark-500", *PAYLOADS}
+GET_OK = {"ok", "slow", "mark-500", "stream", *PAYLOADS}
 SLOW_SECONDS = 8
 MARK_AS_READ = re.compile(r"/api/v2/notifications/(\d+)/markAsRead")
 
@@ -124,6 +139,7 @@ MARK_AS_READ = re.compile(r"/api/v2/notifications/(\d+)/markAsRead")
 class Handler(BaseHTTPRequestHandler):
     poll_count = 0
     mode = "ok"
+    mode_since = 0.0
     read_ids: set[int] = set()
     log_path: Path | None = None
 
@@ -165,6 +181,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/control":
             Handler.mode = query["mode"][0]
+            Handler.mode_since = time.monotonic()
             self._send(200, {"mode": Handler.mode})
             return
         if self._rejected(query):
@@ -174,7 +191,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/v2/notifications":
             Handler.poll_count += 1
-            payload = PAYLOADS.get(Handler.mode) or (BASELINE if Handler.poll_count == 1 else WITH_NEW)
+            if Handler.mode == "stream":
+                payload = stream(time.monotonic() - Handler.mode_since)
+            else:
+                payload = PAYLOADS.get(Handler.mode) or (BASELINE if Handler.poll_count == 1 else WITH_NEW)
             count = int((query.get("count") or ["20"])[0])
             page = [
                 {**item, "alreadyRead": item["alreadyRead"] or item["id"] in Handler.read_ids}

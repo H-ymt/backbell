@@ -54,7 +54,7 @@ control-backbell tray "お知らせを開く"                # メニューバ�
 control-backbell notifications --toggle             # 通知センターを開閉し、出ている Backbell の通知を一覧
 control-backbell click-notification "PROJ-3"         # その文字を含む通知を押す。重なっていれば広げる
 control-backbell capture-notification "PROJ-3" <名前>  # その通知の範囲だけを撮る
-control-backbell mock 429                           # 以後の API 応答を ok / slow / mark-500 / many / many-new / 401 / 429 / drop に変える
+control-backbell mock 429                           # 以後の API 応答を ok / slow / mark-500 / many / many-new / stream / 401 / 429 / drop に変える
 control-backbell restart                            # データを残してアプリだけ起動し直す（ウィンドウは tray で開く）
 ```
 
