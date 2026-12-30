@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 
-const FROM = { name: "Backbell お問い合わせ", email: "contact@h-ymt.dev" };
+const FROM = { name: "Backbell お問い合わせ", email: "contact@backbell.h-ymt.dev" };
 
 export const KINDS = { bug: "不具合の報告", other: "質問・要望" } as const;
 export const LIMITS = { message: 5000, environment: 200, email: 254 } as const;

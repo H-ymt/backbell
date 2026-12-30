@@ -68,7 +68,7 @@ pnpm --filter lp build
 
 お問い合わせの送信には、Cloudflare で次の設定が必要です。検証済みの宛先に送るだけなら、無料プランで使えます。
 
-1. Email Service の Email Sending に、送信元のドメイン `h-ymt.dev` を追加します。
+1. Email Service の Email Sending に、送信元のドメイン `backbell.h-ymt.dev` を追加します。
 2. Email Routing の「Destination Addresses」に受け取るアドレスを追加し、届いた確認メールで承認します。
 3. 同じアドレスを Worker のシークレット `CONTACT_TO` に登録します。
 
