@@ -99,6 +99,81 @@ const { src: posterSrc } = await getImage({ src: poster, format: "webp" });
   });
   label();
   playback.hidden = false;
-  // 自動再生を断られたときは、表紙と再生ボタンが残る
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) story.play().catch(label);
 </script>
+
+<style>
+  .hero {
+    padding-top: clamp(40px, 5vw, 64px);
+  }
+  .pitch {
+    display: grid;
+    justify-items: center;
+  }
+  .brand {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .brand svg {
+    width: 84px;
+    height: 84px;
+  }
+  .actions {
+    margin-top: 30px;
+  }
+  .scene {
+    margin-top: clamp(20px, 2.4vw, 32px);
+    padding-top: clamp(72px, 12vw, 152px);
+  }
+  .stage {
+    position: relative;
+  }
+  .screen {
+    position: relative;
+    padding: clamp(6px, 0.8vw, 10px);
+    border-radius: clamp(18px, 2.4vw, 32px);
+    background: rgb(255 255 255 / 0.55);
+    box-shadow: 0 24px 60px rgb(8 60 42 / 0.2);
+  }
+  .screen video {
+    width: 100%;
+    border-radius: clamp(12px, 1.6vw, 22px);
+  }
+  .playback {
+    position: absolute;
+    right: 24px;
+    bottom: 24px;
+    width: 44px;
+    height: 44px;
+    padding: 12px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--green);
+    color: #fff;
+    cursor: pointer;
+  }
+  .playback svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+  }
+  @media (max-width: 719.98px) {
+    .playback {
+      right: 12px;
+      bottom: 12px;
+      padding: 10px;
+      border: 4px solid transparent;
+      background-clip: padding-box;
+    }
+  }
+  .playback[data-paused] .pause,
+  .playback:not([data-paused]) .play {
+    display: none;
+  }
+</style>

@@ -45,3 +45,224 @@
     </div>
   </div>
 </section>
+
+<style>
+  .trust {
+    margin-inline: clamp(8px, 1.6vw, 24px);
+    padding-block: clamp(64px, 8vw, 112px);
+    border-radius: clamp(32px, 4.6vw, 64px);
+    background: var(--green);
+    color: #fff;
+  }
+  .exchange {
+    display: grid;
+    margin: var(--below-heading) auto 0;
+    border-radius: var(--panel);
+    background: var(--green-deep);
+  }
+  .party {
+    display: grid;
+    justify-items: center;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .party:first-child {
+    grid-area: mac;
+  }
+  .party:last-child {
+    grid-area: backlog;
+  }
+  .party svg {
+    width: var(--tile);
+    height: var(--tile);
+  }
+  .lane {
+    --color: #fff;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .write {
+    --color: var(--yellow);
+  }
+  .lane::before,
+  .lane::after {
+    content: "";
+    position: absolute;
+  }
+  .lane::after {
+    width: 15px;
+    height: 15px;
+    border: solid var(--color);
+    border-width: 3px 0 0 3px;
+    border-radius: 3px 0 0;
+  }
+  .read::after {
+    rotate: -45deg;
+  }
+  .write::after {
+    rotate: 135deg;
+  }
+  .verb,
+  .load {
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  .load {
+    color: var(--ink);
+  }
+  @media (max-width: 719.98px) {
+    .exchange {
+      --tile: clamp(84px, 26vw, 112px);
+      --gap: min(12vw - 18px, 32px);
+      --drop: 40px;
+      isolation: isolate;
+      grid-template: "mac read read" "write write backlog" / var(--tile) minmax(0, 1fr) var(--tile);
+      gap: var(--drop) var(--gap);
+      max-width: 420px;
+      padding: 24px min(15vw - 36px, 18px);
+    }
+    .party {
+      gap: 8px;
+    }
+    .party:first-child svg {
+      order: 1;
+    }
+    .lanes {
+      display: contents;
+    }
+    .lane {
+      gap: 4px;
+      height: var(--tile);
+      padding-inline: clamp(12px, 4vw, 18px) 2px;
+      border-radius: 22px;
+      background: var(--color);
+    }
+    .read {
+      grid-area: read;
+      align-self: end;
+    }
+    .write {
+      grid-area: write;
+      align-self: start;
+    }
+    .lane::before,
+    .lane::after {
+      z-index: -1;
+    }
+    .lane::before {
+      border: 0 solid var(--color);
+    }
+    .read::before {
+      inset: calc(50% - 1.5px) calc(var(--tile) / 2 - 1.5px) calc(6px - var(--drop))
+        calc(6px - var(--gap));
+      border-width: 3px 3px 0 0;
+    }
+    .write::before {
+      inset: calc(6px - var(--drop)) calc(6px - var(--gap)) calc(50% - 1.5px)
+        calc(var(--tile) / 2 - 1.5px);
+      border-width: 0 0 3px 3px;
+    }
+    .lane::after {
+      top: calc(50% - 7.5px);
+    }
+    .read::after {
+      left: calc(8px - var(--gap));
+    }
+    .write::after {
+      right: calc(8px - var(--gap));
+    }
+    .verb {
+      color: var(--ink);
+      font-size: clamp(19px, 5.5vw, 22px);
+    }
+    .load {
+      font-size: clamp(13px, 3.6vw, 14px);
+    }
+  }
+  @media (min-width: 720px) {
+    .exchange {
+      --tile: clamp(88px, 12.2vw, 132px);
+      grid-template: "mac lanes backlog" / auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: clamp(20px, 3vw, 32px);
+      max-width: 1000px;
+      padding: 56px clamp(40px, 5.9vw, 64px) 20px;
+    }
+    .party {
+      gap: 12px;
+      font-size: 18px;
+    }
+    .lanes {
+      grid-area: lanes;
+      display: grid;
+      gap: 26px;
+      margin-bottom: 39px;
+      padding-block: 42px;
+    }
+    .lane {
+      align-items: center;
+      height: 52px;
+    }
+    .lane::before {
+      inset: auto 2px;
+      height: 3px;
+      border-radius: 3px;
+      background: var(--color);
+    }
+    .read::after {
+      left: 3px;
+    }
+    .write::after {
+      right: 3px;
+    }
+    .verb {
+      position: absolute;
+      color: var(--color);
+      font-size: 24px;
+    }
+    .read .verb {
+      bottom: calc(100% + 6px);
+    }
+    .write .verb {
+      top: calc(100% + 6px);
+    }
+    .load {
+      position: relative;
+      display: flex;
+      gap: clamp(10px, 1.8vw, 20px);
+      font-size: clamp(15px, 1.67vw, 18px);
+      white-space: nowrap;
+    }
+    .load li {
+      padding: 11px clamp(16px, 2.2vw, 24px);
+      border-radius: 99px;
+      background: var(--color);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .load {
+      --from: 12px;
+      animation: carry 0.9s 0.3s cubic-bezier(0.2, 0, 0, 1) backwards;
+    }
+    .write .load {
+      --from: -12px;
+      animation-delay: 0.9s;
+    }
+    @media (min-width: 720px) {
+      .load {
+        --from: 110px;
+      }
+      .write .load {
+        --from: -110px;
+      }
+    }
+  }
+  @keyframes carry {
+    from {
+      opacity: 0;
+      transform: translateX(var(--from));
+    }
+  }
+</style>
