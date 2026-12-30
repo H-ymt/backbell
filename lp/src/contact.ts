@@ -24,14 +24,24 @@ function read(form: FormData): Fields {
     return typeof value === "string" ? value.trim() : "";
   };
   const kind = text("kind") === "other" ? "other" : "bug";
-  return { kind, message: text("message"), environment: kind === "bug" ? text("environment") : "", email: text("email") };
+  return {
+    kind,
+    message: text("message"),
+    environment: kind === "bug" ? text("environment") : "",
+    email: text("email"),
+  };
 }
 
 function findError({ message, environment, email }: Fields) {
   if (message === "") return "内容を入力してください";
   if (message.length > LIMITS.message) return `内容は ${LIMITS.message} 文字以内で入力してください`;
-  if (environment.length > LIMITS.environment) return `バージョンは ${LIMITS.environment} 文字以内で入力してください`;
-  if (email.length > LIMITS.email || (email !== "" && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email))) return "メールアドレスの形式を確かめてください";
+  if (environment.length > LIMITS.environment)
+    return `バージョンは ${LIMITS.environment} 文字以内で入力してください`;
+  if (
+    email.length > LIMITS.email ||
+    (email !== "" && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email))
+  )
+    return "メールアドレスの形式を確かめてください";
 }
 
 export async function submit(form: FormData, ip: string): Promise<Result> {
@@ -44,7 +54,11 @@ export async function submit(form: FormData, ip: string): Promise<Result> {
   const error = findError(fields);
   if (error) return fail(400, error);
   const { success } = await env.CONTACT_LIMIT.limit({ key: ip });
-  if (!success) return fail(429, "続けて送信されたため、受け付けを止めています。1 分ほど待ってから、もう一度送信してください");
+  if (!success)
+    return fail(
+      429,
+      "続けて送信されたため、受け付けを止めています。1 分ほど待ってから、もう一度送信してください",
+    );
 
   const { kind, message, environment, email } = fields;
   try {
@@ -52,7 +66,13 @@ export async function submit(form: FormData, ip: string): Promise<Result> {
       from: FROM,
       to: env.CONTACT_TO,
       subject: `[Backbell] ${KINDS[kind]}`,
-      text: [message, "", "---", `バージョン: ${environment || "記入なし"}`, `返信先: ${email || "記入なし"}`].join("\n"),
+      text: [
+        message,
+        "",
+        "---",
+        `バージョン: ${environment || "記入なし"}`,
+        `返信先: ${email || "記入なし"}`,
+      ].join("\n"),
       ...(email && { replyTo: email }),
     });
   } catch (cause) {

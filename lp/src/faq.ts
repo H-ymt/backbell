@@ -9,7 +9,11 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
   {
     title: "導入する前に",
     questions: [
-      { question: "Backbell って何？", answer: "Backlog の自分宛てのお知らせだけを、Mac の通知とメニューバーで受け取れる非公式アプリです" },
+      {
+        question: "Backbell って何？",
+        answer:
+          "Backlog の自分宛てのお知らせだけを、Mac の通知とメニューバーで受け取れる非公式アプリです",
+      },
       {
         question: "本当に無料？アカウント登録は必要？",
         answer:
@@ -39,7 +43,11 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
         answer:
           "ありません。アプリが Backlog と直接やり取りし、開発者のサーバーは通りません。Backlog のほかに通信するのは、アプリの更新を確認・ダウンロードするための GitHub だけです",
       },
-      { top: true, question: "複数のスペースで使える？", answer: "現在、登録できるスペースは 1&nbsp;つだけです" },
+      {
+        top: true,
+        question: "複数のスペースで使える？",
+        answer: "現在、登録できるスペースは 1&nbsp;つだけです",
+      },
       {
         top: true,
         question: "Windows でも使える？",
@@ -85,16 +93,23 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
   {
     title: "アプリの画面について",
     questions: [
-      { question: "Backlog 側も既読になる？", answer: "はい。アプリやメニューバーから開いたお知らせは既読になります" },
+      {
+        question: "Backlog 側も既読になる？",
+        answer: "はい。アプリやメニューバーから開いたお知らせは既読になります",
+      },
       {
         question: "ブラウザやスマホで読んだお知らせはどうなる？",
         answer: "Backlog で既読になっていれば、次の確認で Backbell の未読一覧からも消えます",
       },
       {
         question: "未読一覧に全部のお知らせが表示される？",
-        answer: "表示されるのは、既読を含む最新&nbsp;100&nbsp;件のお知らせのうち、未読のものだけです",
+        answer:
+          "表示されるのは、既読を含む最新&nbsp;100&nbsp;件のお知らせのうち、未読のものだけです",
       },
-      { question: "ダークモードに対応してる？", answer: "はい。ライト・ダーク・システムの 3&nbsp;つから選べます" },
+      {
+        question: "ダークモードに対応してる？",
+        answer: "はい。ライト・ダーク・システムの 3&nbsp;つから選べます",
+      },
     ],
   },
   {

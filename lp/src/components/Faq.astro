@@ -10,9 +10,20 @@ const questions = FAQ.flatMap((group) => group.questions).filter((question) => q
     <h2 id="faq-title">よくある質問</h2>
     <div class="spaces">
       <p>使える Backlog のアドレス</p>
-      <ul class="chips"><li>backlog.jp</li><li>backlog.com</li><li>backlogtool.com</li></ul>
+      <ul class="chips">
+        <li>backlog.jp</li>
+        <li>backlog.com</li>
+        <li>backlogtool.com</li>
+      </ul>
     </div>
     <Questions questions={questions} />
-    <p class="more"><a href="/faq/">よくある質問をすべて見る<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10H16M11 5L16 10L11 15"/></svg></a></p>
+    <p class="more">
+      <a href="/faq/">
+        よくある質問をすべて見る
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M4 10H16M11 5L16 10L11 15" />
+        </svg>
+      </a>
+    </p>
   </div>
 </section>

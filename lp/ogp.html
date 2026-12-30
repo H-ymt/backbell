@@ -1,32 +1,141 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
-<meta charset="utf-8">
-<title>OGP 画像</title>
-<link rel="stylesheet" href="node_modules/gen-interface-jp/display-700.css">
-<link rel="stylesheet" href="node_modules/gen-interface-jp/700.css">
-<style>
-  /* 色・書体・絵は LP（src/styles/global.css と Closing.astro）に合わせる */
-  body { position: relative; overflow: hidden; width: 1200px; height: 630px; margin: 0; background: #93e6c8; color: #0c2a1f; font-family: "Gen Interface JP"; font-weight: 700; font-feature-settings: "palt"; -webkit-font-smoothing: antialiased; }
-  p, h1 { margin: 0; }
-  .scene { position: absolute; inset: 0; }
-  .brand { position: absolute; left: 72px; top: 60px; display: flex; align-items: center; gap: 18px; font-size: 40px; line-height: 1; }
-  .brand svg { width: 76px; height: 76px; }
-  h1 { position: absolute; left: 72px; top: 164px; font-family: "Gen Interface JP Display"; font-size: 69px; line-height: 1.32; }
-  .notice { position: absolute; left: 744px; top: 168px; display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 408px; height: 124px; padding: 0 20px; border-radius: 28px; background: #0b7551; color: #fff; rotate: -5deg; box-shadow: 0 14px 30px rgb(8 60 42 / .22); }
-  .notice svg { flex: none; width: 68px; height: 68px; }
-  .notice p { font-size: 32px; line-height: 1.35; white-space: nowrap; }
-  .notice small { display: block; font-size: 26px; color: #e3f6ee; }
-  .notice span { position: absolute; right: 22px; top: 24px; font-size: 22px; line-height: 1.35; color: #e3f6ee; }
-  .facts { position: absolute; left: 72px; bottom: 26px; font-size: 27px; line-height: 1.4; color: #fff; }
-</style>
-<svg class="scene" viewBox="0 0 1200 630" aria-hidden="true">
-  <path d="M0 510C200 462 430 452 660 470C880 488 1050 480 1200 444V630H0Z" fill="#4fd1a1"/>
-  <circle cx="1086" cy="88" r="46" fill="#ffd84d"/>
-  <use href="#ghost" transform="translate(742 212) scale(3.6)"/>
-  <path d="M0 552C220 524 470 522 720 544C930 562 1080 558 1200 538V630H0Z" fill="#0b7551"/>
-</svg>
-<p class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><g id="logo"><rect width="100" height="100" rx="22.5" fill="#4fd1a1"/><g transform="translate(-2 9.5) scale(.93)"><g id="ghost"><path d="M31 45C32 28 42 16 56 16C71 16 80 29 79 45C78 61 69 76 55 84C50 87 45 85 45 80C45 77 42 76 38 77C33 79 29 77 29 72C29 69 26 68 22 69C17 70 14 66 16 62C17 58 22 58 25 55.5C29 52 30.5 49 31 45Z" fill="#fff"/><g transform="rotate(10 61 39)" fill="#24473b"><ellipse cx="53" cy="39" rx="5.5" ry="7.8"/><ellipse cx="69" cy="39" rx="5.5" ry="7.8"/></g></g></g><g transform="translate(84 21) rotate(18) scale(.8)"><circle cy="14" r="4.5" fill="#f5a62b"/><circle cy="-15" r="3" fill="#ffd84d"/><path d="M-14 11C-10 7-10 3-10-3C-10-10-6-14 0-14S10-10 10-3C10 3 10 7 14 11Q14 13 12 13H-12Q-14 13-14 11Z" fill="#ffd84d"/></g></g></svg>Backbell</p>
-<h1>ブラウザを閉じても<br>Backlog の通知が届く<br>デスクトップアプリ</h1>
-<div class="notice"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#logo"/></svg><p><small>○○さんのコメント</small>ダウンロードしてね</p><span>今</span></div>
-<p class="facts">無料（登録不要）・Backlog 非公式</p>
+  <meta charset="utf-8" />
+  <title>OGP 画像</title>
+  <link rel="stylesheet" href="node_modules/gen-interface-jp/display-700.css" />
+  <link rel="stylesheet" href="node_modules/gen-interface-jp/700.css" />
+  <style>
+    /* 色・書体・絵は LP（src/styles/global.css と Closing.astro）に合わせる */
+    body {
+      position: relative;
+      overflow: hidden;
+      width: 1200px;
+      height: 630px;
+      margin: 0;
+      background: #93e6c8;
+      color: #0c2a1f;
+      font-family: "Gen Interface JP";
+      font-weight: 700;
+      font-feature-settings: "palt";
+      -webkit-font-smoothing: antialiased;
+    }
+    p,
+    h1 {
+      margin: 0;
+    }
+    .scene {
+      position: absolute;
+      inset: 0;
+    }
+    .brand {
+      position: absolute;
+      left: 72px;
+      top: 60px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 40px;
+      line-height: 1;
+    }
+    .brand svg {
+      width: 76px;
+      height: 76px;
+    }
+    h1 {
+      position: absolute;
+      left: 72px;
+      top: 164px;
+      font-family: "Gen Interface JP Display";
+      font-size: 69px;
+      line-height: 1.32;
+    }
+    .notice {
+      position: absolute;
+      left: 744px;
+      top: 168px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-sizing: border-box;
+      width: 408px;
+      height: 124px;
+      padding: 0 20px;
+      border-radius: 28px;
+      background: #0b7551;
+      color: #fff;
+      rotate: -5deg;
+      box-shadow: 0 14px 30px rgb(8 60 42 / 0.22);
+    }
+    .notice svg {
+      flex: none;
+      width: 68px;
+      height: 68px;
+    }
+    .notice p {
+      font-size: 32px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .notice small {
+      display: block;
+      font-size: 26px;
+      color: #e3f6ee;
+    }
+    .notice span {
+      position: absolute;
+      right: 22px;
+      top: 24px;
+      font-size: 22px;
+      line-height: 1.35;
+      color: #e3f6ee;
+    }
+    .facts {
+      position: absolute;
+      left: 72px;
+      bottom: 26px;
+      font-size: 27px;
+      line-height: 1.4;
+      color: #fff;
+    }
+  </style>
+  <svg class="scene" viewBox="0 0 1200 630" aria-hidden="true">
+    <path d="M0 510C200 462 430 452 660 470C880 488 1050 480 1200 444V630H0Z" fill="#4fd1a1" />
+    <circle cx="1086" cy="88" r="46" fill="#ffd84d" />
+    <use href="#ghost" transform="translate(742 212) scale(3.6)" />
+    <path d="M0 552C220 524 470 522 720 544C930 562 1080 558 1200 538V630H0Z" fill="#0b7551" />
+  </svg>
+  <p class="brand">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g id="logo">
+        <rect width="100" height="100" rx="22.5" fill="#4fd1a1" />
+        <g transform="translate(-2 9.5) scale(.93)">
+          <g id="ghost">
+            <path
+              d="M31 45C32 28 42 16 56 16C71 16 80 29 79 45C78 61 69 76 55 84C50 87 45 85 45 80C45 77 42 76 38 77C33 79 29 77 29 72C29 69 26 68 22 69C17 70 14 66 16 62C17 58 22 58 25 55.5C29 52 30.5 49 31 45Z"
+              fill="#fff"
+            />
+            <g transform="rotate(10 61 39)" fill="#24473b">
+              <ellipse cx="53" cy="39" rx="5.5" ry="7.8" />
+              <ellipse cx="69" cy="39" rx="5.5" ry="7.8" />
+            </g>
+          </g>
+        </g>
+        <g transform="translate(84 21) rotate(18) scale(.8)">
+          <circle cy="14" r="4.5" fill="#f5a62b" />
+          <circle cy="-15" r="3" fill="#ffd84d" />
+          <path
+            d="M-14 11C-10 7-10 3-10-3C-10-10-6-14 0-14S10-10 10-3C10 3 10 7 14 11Q14 13 12 13H-12Q-14 13-14 11Z"
+            fill="#ffd84d"
+          />
+        </g>
+      </g></svg
+    >Backbell
+  </p>
+  <h1>ブラウザを閉じても<br />Backlog の通知が届く<br />デスクトップアプリ</h1>
+  <div class="notice">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#logo" /></svg>
+    <p><small>○○さんのコメント</small>ダウンロードしてね</p>
+    <span>今</span>
+  </div>
+  <p class="facts">無料（登録不要）・Backlog 非公式</p>
 </html>

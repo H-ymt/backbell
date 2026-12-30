@@ -18,7 +18,10 @@ const TOKENS = new RegExp(`${SKIPPED}|<!--[\\s\\S]*?-->|(?<run>${RUN})|${TAG.sou
 function split(text: string) {
   return parser
     .parse(text)
-    .reduce((marked, phrase) => marked + (JAPANESE.test(marked.at(-1)!) && JAPANESE.test(phrase[0]) ? BREAK : "") + phrase)
+    .reduce(
+      (marked, phrase) =>
+        marked + (JAPANESE.test(marked.at(-1)!) && JAPANESE.test(phrase[0]) ? BREAK : "") + phrase,
+    )
     // 閉じ括弧に続く助詞と、開き括弧に続く言葉を、次の行へ送らない
     .replace(/(?<=[」』）])\u200b(?=[ぁ-ん])|(?<=[「『（])\u200b/g, "")
     .replace(/(?<=[^\s\u200b「『（])(?=[「『（])/g, BREAK)
@@ -38,7 +41,9 @@ function wrapRun(run: string) {
   let wrapped = "";
   let pending = "";
   for (const part of parts) {
-    const [taken] = rest.match(new RegExp(`^(?:(?:${TAG.source})*[^<]){${part.length}}(?:</${REST})*`))!;
+    const [taken] = rest.match(
+      new RegExp(`^(?:(?:${TAG.source})*[^<]){${part.length}}(?:</${REST})*`),
+    )!;
     rest = rest.slice(taken.length);
     pending += taken;
     // リンクの途中では塊を閉じない

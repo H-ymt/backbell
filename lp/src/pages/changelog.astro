@@ -15,7 +15,14 @@ const formatDate = (date: string) => {
   description="Backbell の新しい機能や、直したところをバージョンごとにまとめています。"
 >
   <header class="site-header">
-    <div class="wrap"><a href="/"><svg aria-hidden="true"><use href="#app-icon"/></svg>Backbell</a></div>
+    <div class="wrap">
+      <a href="/">
+        <svg aria-hidden="true">
+          <use href="#app-icon" />
+        </svg>
+        Backbell
+      </a>
+    </div>
   </header>
   <main class="changelog">
     <div class="wrap">
@@ -24,9 +31,15 @@ const formatDate = (date: string) => {
         {releases.map(({ version, date, summary, changes }) => (
           <li>
             <h2>バージョン {version}</h2>
-            <p class="date">{date ? <time datetime={date}>{formatDate(date)}</time> : "公開準備中"}</p>
+            <p class="date">
+              {date ? <time datetime={date}>{formatDate(date)}</time> : "公開準備中"}
+            </p>
             <p>{summary}</p>
-            <ul>{changes.map((change) => <li>{change}</li>)}</ul>
+            <ul>
+              {changes.map((change) => (
+                <li>{change}</li>
+              ))}
+            </ul>
           </li>
         ))}
       </ol>
