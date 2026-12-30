@@ -1,12 +1,10 @@
 type Release = {
   version: string;
-  /** 公開した日（YYYY-MM-DD）。公開するまでは書かない */
   date?: `${number}-${number}-${number}`;
   summary: string;
   changes: string[];
 };
 
-/** 新しい順。コミットの要約ではなく、使う人にとって何が変わったかを書く */
 export const releases: Release[] = [
   {
     version: "0.1.0",

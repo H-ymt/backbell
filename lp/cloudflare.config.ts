@@ -7,9 +7,7 @@ export default defineConfig({
     domains: ["backbell.h-ymt.dev"],
     env: {
       EMAIL: bindings.sendEmail(),
-      // 公開リポジトリに宛先を載せないため、シークレットに置く
       CONTACT_TO: bindings.secret(),
-      // namespace は整数の文字列でないと、公開時に拒否される
       CONTACT_LIMIT: bindings.rateLimit({ namespace: "1001", simple: { limit: 3, period: 60 } }),
     },
   },

@@ -5,10 +5,8 @@
       <wbr />
       <span class="phrase">安全にこだわる</span>
     </h2>
-    {/* 絵はほかの場面と同じ空と丘で揃える。おばけは飛ぶ姿のまま、黄色は 1 枚に 1 点だけ */}
     <ul class="promises">
       <li>
-        {/* 自分宛ての 1 枚を、そのまま頭にのせて届ける */}
         <svg viewBox="0 0 160 160" aria-hidden="true">
           <linearGradient id="knoll" x2="0" y2="1">
             <stop stop-color="#a9e7cf" />
@@ -36,7 +34,6 @@
         </div>
       </li>
       <li>
-        {/* 名前を書く登録のカードは丘の向こうに置いたまま、反対へ飛んでいく */}
         <svg viewBox="0 0 160 160" aria-hidden="true">
           <circle cx="126" cy="34" r="13" fill="#ffd84d" />
           <path d="M0 26C26 8 62 14 92 46S136 84 160 78V160H0Z" fill="#93e6c8" />
@@ -64,12 +61,11 @@
           <h3>会員登録なしで使える</h3>
           <p>
             Backbell のアカウントは不要で、
-            <span class="phrase">名前やメールアドレスも入力しません</span>
+            <span class="clause">名前やメールアドレスも入力しません</span>
           </p>
         </div>
       </li>
       <li>
-        {/* 鍵は丘に置いた Mac の画面の中。後ろからおばけが顔を出して見張る */}
         <svg viewBox="0 0 160 160" aria-hidden="true">
           <path d="M0 64C26 34 54 10 88 10S136 40 160 50V160H0Z" fill="#93e6c8" />
           <path d="M0 118C48 104 108 108 160 118V160H0Z" fill="url(#knoll)" />
@@ -93,3 +89,58 @@
     </ul>
   </div>
 </section>
+
+<style>
+  .safety {
+    padding-top: var(--section);
+  }
+  .promises {
+    display: grid;
+    gap: 28px;
+    margin-top: clamp(32px, 4vw, 52px);
+  }
+  .promises li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .promises svg {
+    flex: none;
+    width: 104px;
+    border-radius: 20%;
+    background: var(--mint-wash);
+  }
+  .lifted {
+    filter: drop-shadow(0 4px 7px rgb(8 60 42 / 0.18));
+  }
+  .promises h3 {
+    margin-bottom: 4px;
+  }
+  .promises p {
+    color: var(--ink-soft);
+  }
+  @media (min-width: 720px) {
+    .clause {
+      display: inline-block;
+    }
+    .promises {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .promises li {
+      flex-direction: column;
+      gap: 22px;
+      text-align: center;
+    }
+    .promises svg {
+      width: min(100%, 220px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .flyer {
+      animation: bob 2.8s ease-in-out infinite alternate;
+    }
+    .promises li:nth-child(even) .flyer {
+      animation-delay: -1.4s;
+    }
+  }
+</style>

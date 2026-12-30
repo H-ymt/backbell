@@ -1,12 +1,12 @@
 ---
 import PageTitle from "../components/PageTitle.astro";
+import SiteHeader from "../components/SiteHeader.astro";
 import { EMPTY, KINDS, LIMITS, submit } from "../contact";
 import Layout from "../layouts/Layout.astro";
 import { REPOSITORY } from "../links";
 
 export const prerender = false;
 
-// public/_headers は静的なページにしか効かない
 Astro.response.headers.set("X-Content-Type-Options", "nosniff");
 Astro.response.headers.set("X-Frame-Options", "DENY");
 Astro.response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
@@ -16,7 +16,6 @@ let fields = EMPTY;
 let error: string | undefined;
 if (Astro.request.method === "POST") {
   const result = await submit(await Astro.request.formData(), Astro.clientAddress);
-  // 再読み込みで二重に送られないよう、完了の表示へ移す
   if (result.sent) return Astro.redirect("/contact/?sent", 303);
   ({ fields, error } = result);
   Astro.response.status = result.status;
@@ -29,17 +28,8 @@ const sent = !error && Astro.url.searchParams.has("sent");
   ogTitle="お問い合わせ: Backbell"
   description="Backbell の不具合の報告、質問や要望を受け付けています。"
 >
-  <header class="site-header">
-    <div class="wrap">
-      <a href="/">
-        <svg aria-hidden="true">
-          <use href="#app-icon" />
-        </svg>
-        Backbell
-      </a>
-    </div>
-  </header>
-  <main class="contact">
+  <SiteHeader />
+  <main>
     <div class="wrap">
       {sent ? (
         <>
@@ -142,3 +132,109 @@ const sent = !error && Astro.url.searchParams.has("sent");
     </div>
   </main>
 </Layout>
+
+<style>
+  main {
+    padding-block: clamp(32px, 5vw, 64px) var(--section);
+  }
+  .wrap {
+    max-width: 640px;
+  }
+  form {
+    display: grid;
+    gap: 28px;
+    margin-top: var(--below-heading);
+  }
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend,
+  .entry label {
+    padding: 0;
+    font-weight: 700;
+  }
+  .kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .kinds label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    background: var(--mint-wash);
+    cursor: pointer;
+  }
+  .kinds input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--green);
+    outline: none;
+  }
+  .kinds label:has(:focus-visible) {
+    outline: 2px solid var(--green);
+  }
+  .entry label span {
+    margin-left: 8px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+  .entry p {
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .entry input,
+  .entry textarea {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px 16px;
+    border: 1px solid #7b9187;
+    border-radius: 14px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+  }
+  .entry :focus-visible {
+    border-color: var(--green);
+    outline: 1px solid var(--green);
+  }
+  .entry textarea {
+    resize: vertical;
+  }
+  form:has([value="other"]:checked) .environment {
+    display: none;
+  }
+  .trap {
+    position: absolute;
+    left: -9999px;
+  }
+  button {
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+  }
+  .first-note {
+    margin-top: -16px;
+  }
+  .error {
+    padding: 14px 20px;
+    border-radius: 14px;
+    background: #fbeeec;
+    color: #9c3728;
+    font-weight: 700;
+  }
+  .public {
+    margin-top: 48px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+</style>

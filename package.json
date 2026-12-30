@@ -8,8 +8,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
-    "lint": "oxlint",
+    "typecheck": "tsc --noEmit && pnpm --filter lp typecheck",
+    "lint": "oxlint && ast-grep scan",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "tauri": "tauri"
@@ -19,6 +19,7 @@
     "@tauri-apps/api": "^2.13.0"
   },
   "devDependencies": {
+    "@ast-grep/cli": "^0.51.4",
     "@tauri-apps/cli": "^2.13.1",
     "oxfmt": "0.85.0",
     "oxlint": "1.100.0",

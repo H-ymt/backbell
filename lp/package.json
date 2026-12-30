@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "cf dev",
-    "build": "astro build"
+    "build": "astro build",
+    "typecheck": "astro check"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.1",
@@ -13,7 +14,9 @@
     "gen-interface-jp": "^0.8.1"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "cf": "^1.4.0",
-    "subset-font": "^2.10.0"
+    "subset-font": "^2.10.0",
+    "typescript": "^6.0.3"
   }
 }

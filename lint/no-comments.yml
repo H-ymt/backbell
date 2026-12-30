@@ -1,0 +1,36 @@
+id: no-comments-ts
+language: ts
+severity: error
+message: コメントは書かない
+files: ["lp/**"]
+rule:
+  kind: comment
+---
+id: no-comments-js
+language: js
+severity: error
+message: コメントは書かない
+files: ["lp/**"]
+rule:
+  kind: comment
+---
+id: no-comments-css
+language: css
+severity: error
+message: コメントは書かない
+files: ["lp/**"]
+rule:
+  any:
+    - kind: comment
+    - kind: js_comment
+---
+id: no-comments-html
+language: html
+severity: error
+message: コメントは書かない
+files: ["lp/**"]
+rule:
+  any:
+    - kind: comment
+    - kind: text
+      regex: '(^|[\s{;,(])/[/*]'

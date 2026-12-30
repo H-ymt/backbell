@@ -29,13 +29,13 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
         id: "first-open",
         question: "警告が出て開けないときは？",
         answer:
-          "警告をゴミ箱に入れずに閉じ、1&nbsp;時間以内にシステム設定の「プライバシーとセキュリティ」で「このまま開く」を選びます。確認画面でもう一度開くことを選び、Mac のパスワードを入力すると開けます。Apple の事前確認（公証）を受けていないアプリに、初回だけ出る警告です。会社が管理する Mac&nbsp;では許可できないことがあります",
+          "警告をゴミ箱に入れずに閉じ、1&nbsp;時間以内にシステム設定の「プライバシーとセキュリティ」で「このまま開く」を選びます。確認画面でもう一度開くことを選び、Mac のパスワードを入力すると開けます。Apple の事前確認（公証）を受けていないアプリに、初回だけ出る警告です。会社が管理する Mac では許可できないことがあります",
       },
       {
         top: true,
         question: "社内の Backlog につないで大丈夫？",
         answer:
-          "課題やコメントを書き換えることはなく、接続先は <code>backlog.jp</code>・<code>backlog.com</code>・<code>backlogtool.com</code>&nbsp;に限定しています。API&nbsp;キーは Mac のキーチェーンに保存し、設定ファイルには書きません。アプリの更新時は、正規の配布元のものかを自動で確かめてから適用します。ソースコードは GitHub&nbsp;で公開しています。会社で非公式アプリや API&nbsp;キーを使ってよいか気になる場合は、管理者に確認してください",
+          "課題やコメントを書き換えることはなく、接続先は <code>backlog.jp</code>・<code>backlog.com</code>・<code>backlogtool.com</code> に限定しています。API&nbsp;キーは Mac のキーチェーンに保存し、設定ファイルには書きません。アプリの更新時は、正規の配布元のものかを自動で確かめてから適用します。ソースコードは GitHub で公開しています。会社で非公式アプリや API&nbsp;キーを使ってよいか気になる場合は、管理者に確認してください",
       },
       {
         top: true,
@@ -46,7 +46,7 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
       {
         top: true,
         question: "複数のスペースで使える？",
-        answer: "現在、登録できるスペースは 1&nbsp;つだけです",
+        answer: "現在、登録できるスペースは 1 つだけです",
       },
       {
         top: true,
@@ -68,7 +68,7 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
       {
         question: "通知をクリックすると課題が開く？",
         answer:
-          "はい。課題やプルリクエストがブラウザで開き、Backlog&nbsp;でも既読になります。3&nbsp;件以上を 1&nbsp;通にまとめた通知では、アプリのお知らせ画面が開きます",
+          "はい。課題やプルリクエストがブラウザで開き、Backlog でも既読になります。3&nbsp;件以上を 1&nbsp;通にまとめた通知では、アプリのお知らせ画面が開きます",
       },
       {
         question: "入れた瞬間に、たまっていた未読が全部通知される？",
@@ -108,7 +108,7 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
       },
       {
         question: "ダークモードに対応してる？",
-        answer: "はい。ライト・ダーク・システムの 3&nbsp;つから選べます",
+        answer: "はい。ライト・ダーク・システムの 3 つから選べます",
       },
     ],
   },
@@ -119,17 +119,17 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
       {
         question: "通知が表示されない",
         answer:
-          "Mac のシステム設定の「通知」で Backbell&nbsp;を許可し、アプリの設定画面の「テスト通知を送る」で確かめてください。集中モード中は、macOS が通知を表示しないことがあります",
+          "Mac のシステム設定の「通知」で Backbell を許可し、アプリの設定画面の「テスト通知を送る」で確かめてください。集中モード中は、macOS が通知を表示しないことがあります",
       },
       {
         question: "「認証に失敗しました」と表示される",
         answer:
-          "API&nbsp;キーが間違っているか、Backlog&nbsp;で削除された可能性があります。設定画面から API&nbsp;キーを発行し直して入力し、「接続テスト」で確かめてください",
+          "API&nbsp;キーが間違っているか、Backlog で削除された可能性があります。設定画面から API&nbsp;キーを発行し直して入力し、「接続テスト」で確かめてください",
       },
       {
         question: "更新したら、キーチェーンのパスワードを求められた",
         answer:
-          "保存した API&nbsp;キーを、更新後の Backbell&nbsp;が読み取るための確認です。Mac&nbsp;のログインパスワードを入力し、「常に許可」を選んでください。更新すると macOS に別のアプリとして扱われることがあります",
+          "保存した API&nbsp;キーを、更新後の Backbell が読み取るための確認です。Mac のログインパスワードを入力し、「常に許可」を選んでください。更新すると macOS に別のアプリとして扱われることがあります",
       },
       {
         question: "使うのをやめたいときは？",

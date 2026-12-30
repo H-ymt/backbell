@@ -5,7 +5,7 @@ import { DOWNLOAD } from "../links";
 <section class="closing" aria-labelledby="closing-title">
   <div class="wrap">
     <h2 id="closing-title">
-      Backlog&nbsp;の
+      Backlog の
       <wbr />
       通知を
       <wbr />
@@ -35,7 +35,6 @@ import { DOWNLOAD } from "../links";
     <svg class="hill" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 110C240 10 520 -10 800 14C1080 38 1260 80 1440 50V400H0Z" fill="#93e6c8" />
     </svg>
-    <!-- 動画で緑の 1 枚を持ち上げるおばけと同じ姿 -->
     <svg class="carrier" viewBox="0 0 400 400" aria-hidden="true">
       <circle cx="330" cy="62" r="40" fill="#ffd84d" />
       <use href="#flying-ghost" transform="translate(63 108) scale(2.45)" />
@@ -53,3 +52,32 @@ import { DOWNLOAD } from "../links";
     </svg>
   </div>
 </section>
+
+<style>
+  .closing {
+    position: relative;
+    overflow: hidden;
+    padding-top: var(--section);
+  }
+  .actions {
+    margin-top: 18px;
+  }
+  .scene {
+    margin-top: 28px;
+    padding-top: clamp(72px, 9vw, 120px);
+  }
+  .carrier {
+    position: relative;
+    display: block;
+    width: min(100% - 40px, 440px);
+    margin-inline: auto;
+  }
+  .near {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 100%;
+    height: clamp(50px, 7vw, 104px);
+    fill: var(--green);
+  }
+</style>

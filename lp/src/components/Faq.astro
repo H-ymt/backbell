@@ -5,7 +5,7 @@ import Questions from "./Questions.astro";
 const questions = FAQ.flatMap((group) => group.questions).filter((question) => question.top);
 ---
 
-<section class="faq" aria-labelledby="faq-title">
+<section aria-labelledby="faq-title">
   <div class="wrap">
     <h2 id="faq-title">よくある質問</h2>
     <div class="spaces">
@@ -27,3 +27,32 @@ const questions = FAQ.flatMap((group) => group.questions).filter((question) => q
     </p>
   </div>
 </section>
+
+<style>
+  .wrap {
+    max-width: 760px;
+  }
+  .spaces {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 16px;
+    margin-block: 20px var(--below-heading);
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .chips li {
+    padding: 3px 13px;
+    border-radius: 999px;
+    background: var(--mint-wash);
+    color: var(--green);
+    font-weight: 700;
+  }
+</style>
