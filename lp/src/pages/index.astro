@@ -5,18 +5,16 @@ import Faq from "../components/Faq.astro";
 import Hero from "../components/Hero.astro";
 import Start from "../components/Start.astro";
 import Trust from "../components/Trust.astro";
-import Worry from "../components/Worry.astro";
 import Layout from "../layouts/Layout.astro";
 ---
 
 <Layout
-  title="Backbell｜Backlog の通知が届くデスクトップアプリ"
+  title="Backbell: ブラウザを閉じていても Backlog の通知が届くデスクトップアプリ"
   ogTitle="Backbell"
   description="チャット連携やメール転送なしで、ブラウザを閉じていても Backlog の自分宛てのお知らせを Mac の通知で受け取れます。"
 >
   <main>
     <Hero />
-    <Worry />
     <Daily />
     <Trust />
     <Start />
@@ -24,7 +22,7 @@ import Layout from "../layouts/Layout.astro";
     <Closing />
   </main>
   <script>
-    for (const figure of document.querySelectorAll(".glimpse, .figure, .exchange")) {
+    for (const figure of document.querySelectorAll(".figure, .exchange")) {
       const motions = figure.getAnimations({ subtree: true });
       motions.forEach((motion) => motion.pause());
       new IntersectionObserver(([entry], observer) => {
