@@ -9,7 +9,8 @@ export default defineConfig({
       EMAIL: bindings.sendEmail(),
       // 公開リポジトリに宛先を載せないため、シークレットに置く
       CONTACT_TO: bindings.secret(),
-      CONTACT_LIMIT: bindings.rateLimit({ namespace: "contact", simple: { limit: 3, period: 60 } }),
+      // namespace は整数の文字列でないと、公開時に拒否される
+      CONTACT_LIMIT: bindings.rateLimit({ namespace: "1001", simple: { limit: 3, period: 60 } }),
     },
   },
 });
