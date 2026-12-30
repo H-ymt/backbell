@@ -4,8 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "cf dev",
-    "build": "astro build",
-    "deploy": "astro build && cf deploy ./dist"
+    "build": "astro build"
   },
   "dependencies": {
     "astro": "^7.5.3",

@@ -56,18 +56,15 @@ PR ではこのビルドを実行しないため、OS に固有のコードを�
 
 ## LP
 
-[`lp/`](lp/) は Astro で作成した静的サイトです。Cloudflare Workers への公開には Cloudflare の CLI（`cf`）を使用します。文言の決まりと素材の書き出し方は [`lp/README.md`](lp/README.md) にあります。
+[`lp/`](lp/) は Astro で作成した静的サイトで、Cloudflare Workers で公開しています。文言の決まりと素材の書き出し方は [`lp/README.md`](lp/README.md) にあります。
 
 ```bash
 pnpm --filter lp dev
 pnpm --filter lp build
 ```
 
-公開するときは、`pnpm --filter lp exec cf auth login` でログインし、公開先のアカウント ID を指定して実行します。
-
-```bash
-CLOUDFLARE_ACCOUNT_ID=<アカウント ID> pnpm --filter lp run deploy
-```
+`lp/` か `pnpm-lock.yaml` の変更を `main` にマージすると、Cloudflare の Workers Builds が自動で公開します。
+ビルドの設定とログは、Cloudflare のダッシュボードで Worker `backbell` の「Builds」にあります。
 
 ## 設定の保存場所
 
@@ -82,7 +79,7 @@ Windows で `XDG_CONFIG_HOME` と `HOME` のどちらも設定していないと
 1. `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json` の `version` を同じ値に変更し、`main` にマージします。
 2. GitHub Actions の `Release` を `main` で手動実行し、macOS 版を含む Release の下書きを作成します。
 3. 下書きのアプリを実機で確認してから公開します。
-4. [`lp/src/changelog.ts`](lp/src/changelog.ts) に変更点と公開日を書き、[LP](#lp) を公開します。
+4. [`lp/src/changelog.ts`](lp/src/changelog.ts) に変更点と公開日を書き、`main` にマージします。[LP](#lp) は自動で公開されます。
 
 Apple Developer Program には登録していないため、配布版も簡易署名だけで、Apple の公証は受けていません。
 利用者には、LP の「[初めて開くときの手順](https://backbell.h-ymt.dev/#first-open)」で起動を許可してもらいます。
