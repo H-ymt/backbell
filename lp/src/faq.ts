@@ -31,7 +31,7 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
         top: true,
         question: "社内の Backlog につないで大丈夫？",
         answer:
-          "課題やコメントを書き換えることはなく、接続先は <code>backlog.jp</code>・<code>backlog.com</code>・<code>backlogtool.com</code>&nbsp;に限定しています。API&nbsp;キーは Mac のキーチェーンに保存します。ソースコードは GitHub&nbsp;で公開しています。会社で非公式アプリや API&nbsp;キーを使ってよいか気になる場合は、管理者に確認してください",
+          "課題やコメントを書き換えることはなく、接続先は <code>backlog.jp</code>・<code>backlog.com</code>・<code>backlogtool.com</code>&nbsp;に限定しています。API&nbsp;キーは Mac のキーチェーンに保存し、設定ファイルには書きません。アプリの更新時は、正規の配布元のものかを自動で確かめてから適用します。ソースコードは GitHub&nbsp;で公開しています。会社で非公式アプリや API&nbsp;キーを使ってよいか気になる場合は、管理者に確認してください",
       },
       {
         top: true,
