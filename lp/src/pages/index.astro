@@ -5,7 +5,6 @@ import Faq from "../components/Faq.astro";
 import Hero from "../components/Hero.astro";
 import Start from "../components/Start.astro";
 import Trust from "../components/Trust.astro";
-import Worry from "../components/Worry.astro";
 import Layout from "../layouts/Layout.astro";
 ---
 
@@ -16,7 +15,6 @@ import Layout from "../layouts/Layout.astro";
 >
   <main>
     <Hero />
-    <Worry />
     <Daily />
     <Trust />
     <Start />
@@ -24,7 +22,7 @@ import Layout from "../layouts/Layout.astro";
     <Closing />
   </main>
   <script>
-    for (const figure of document.querySelectorAll(".glimpse, .figure, .exchange")) {
+    for (const figure of document.querySelectorAll(".figure, .exchange")) {
       const motions = figure.getAnimations({ subtree: true });
       motions.forEach((motion) => motion.pause());
       new IntersectionObserver(([entry], observer) => {
