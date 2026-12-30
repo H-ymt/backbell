@@ -80,7 +80,15 @@ API キーは macOS ではキーチェーン、Windows では資格情報マネ�
 それ以外の設定は `~/.config/backbell/` の `settings.json` に、通知済みのお知らせと一時停止の状態は同じフォルダの `state.json` に保存します。
 環境変数 `XDG_CONFIG_HOME` を設定しているときは、その中の `backbell/` に保存します。
 Windows で `XDG_CONFIG_HOME` と `HOME` のどちらも設定していないときは、`%APPDATA%\backbell\` に保存します。
-普段の設定と分けて動作を確認するときは、環境変数 `BACKLOG_NOTIFY_DATA_DIR` に別のフォルダを指定すると、API キーも分けて保存されます。
+普段の設定と分けて動作を確認するときは、環境変数 `BACKLOG_NOTIFY_DATA_DIR` に別のフォルダを指定すると、API キーとログも分けて保存されます。
+
+不具合の調査に使うログは `backbell.log` に保存します。場所は、macOS では `~/Library/Logs/io.github.h-ymt.backbell/`、Windows では `%LOCALAPPDATA%\io.github.h-ymt.backbell\logs\` です。
+1つのファイルは 1MB までで、今のファイルと1つ前のファイルだけを残します。外部には送信しません。
+
+- 書くもの: 日時、アプリのバージョン、OS の種類、出来事の種類（起動と終了、確認の結果の変化、一時停止と再開、既読化や更新の失敗など）、HTTP ステータス、新着と未読の件数、お知らせの ID
+- 書かないもの: API キー、スペースのホスト名、URL、課題キー、件名、コメント、利用者名、エラーの文言、ライブラリが出すログ
+
+エラーの文言にはホスト名などが入ることがあるため、ログを足すときは失敗の種類だけを書いてください。
 
 ## リリース
 

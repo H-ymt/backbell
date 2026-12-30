@@ -1,10 +1,11 @@
+use crate::storage::{read_json, write_json};
 use serde::{Deserialize, Serialize};
-use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::Theme;
 
 pub const MIN_POLL_INTERVAL_SECS: u64 = 10;
 pub const DEFAULT_POLL_INTERVAL_SECS: u64 = 10;
+const SETTINGS_FILE: &str = "settings.json";
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -78,13 +79,16 @@ pub fn validate_poll_interval(secs: u64) -> Result<(), String> {
     Ok(())
 }
 
+/// 普段の設定と分けて動かすときの保存先。
+pub fn custom_data_dir() -> Option<PathBuf> {
+    std::env::var("BACKLOG_NOTIFY_DATA_DIR")
+        .ok()
+        .filter(|custom| !custom.trim().is_empty())
+        .map(PathBuf::from)
+}
+
 pub fn data_dir() -> PathBuf {
-    if let Ok(custom) = std::env::var("BACKLOG_NOTIFY_DATA_DIR") {
-        if !custom.trim().is_empty() {
-            return PathBuf::from(custom);
-        }
-    }
-    dirs_fallback()
+    custom_data_dir().unwrap_or_else(dirs_fallback)
 }
 
 fn dirs_fallback() -> PathBuf {
@@ -100,26 +104,12 @@ fn dirs_fallback() -> PathBuf {
     PathBuf::from(".backbell")
 }
 
-pub fn settings_path(dir: &Path) -> PathBuf {
-    dir.join("settings.json")
-}
-
-pub fn state_path(dir: &Path) -> PathBuf {
-    dir.join("state.json")
-}
-
 pub fn load_settings(dir: &Path) -> Settings {
-    let path = settings_path(dir);
-    match fs::read_to_string(&path) {
-        Ok(raw) => serde_json::from_str(&raw).unwrap_or_default(),
-        Err(_) => Settings::default(),
-    }
+    read_json(dir, SETTINGS_FILE)
 }
 
 pub fn save_settings(dir: &Path, settings: &Settings) -> Result<(), String> {
-    fs::create_dir_all(dir).map_err(|err| err.to_string())?;
-    let raw = serde_json::to_string_pretty(settings).map_err(|err| err.to_string())?;
-    fs::write(settings_path(dir), raw).map_err(|err| err.to_string())
+    write_json(dir, SETTINGS_FILE, settings)
 }
 
 pub fn api_base_override() -> Option<String> {
@@ -143,6 +133,7 @@ pub fn resolve_api_key(stored: &str, provided: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn rejects_interval_below_guard() {
@@ -154,7 +145,7 @@ mod tests {
     fn settings_file_without_appearance_keeps_other_values() {
         let dir = tempfile::tempdir().unwrap();
         fs::write(
-            settings_path(dir.path()),
+            dir.path().join(SETTINGS_FILE),
             r#"{"host":"example.backlog.jp","pollIntervalSecs":180}"#,
         )
         .unwrap();
@@ -172,7 +163,7 @@ mod tests {
             ..Settings::default()
         };
         save_settings(dir.path(), &settings).unwrap();
-        let raw = fs::read_to_string(settings_path(dir.path())).unwrap();
+        let raw = fs::read_to_string(dir.path().join(SETTINGS_FILE)).unwrap();
         assert!(!raw.contains("test-api-key-not-real"));
     }
 

@@ -305,6 +305,21 @@ async fn mark_as_read_classifies_auth_error() {
 }
 
 #[tokio::test]
+async fn network_error_log_label_does_not_reveal_the_destination() {
+    let client = BacklogClient::new(Some("http://127.0.0.1:9".into())).unwrap();
+    let err = poll_once(
+        &client,
+        &settings_for("example.backlog.jp"),
+        &mut DedupState::default(),
+    )
+    .await
+    .unwrap_err();
+
+    assert!(err.to_string().contains("127.0.0.1"), "文言に接続先が入る前提");
+    assert_eq!(err.log_label(), "通信エラー");
+}
+
+#[tokio::test]
 async fn missing_api_key_does_not_call_network() {
     let client = BacklogClient::new(Some("http://127.0.0.1:9".into())).unwrap();
     let mut settings = settings_for("example.backlog.jp");

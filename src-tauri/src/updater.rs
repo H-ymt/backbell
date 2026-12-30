@@ -8,7 +8,10 @@ async fn find_update(app: &AppHandle) -> Result<Option<Update>, String> {
     updater
         .check()
         .await
-        .map_err(|err| format!("更新を確認できませんでした: {err}"))
+        .map_err(|err| {
+            log::warn!("更新の確認に失敗");
+            format!("更新を確認できませんでした: {err}")
+        })
 }
 
 /// 新しい版があれば、そのバージョン番号を返す。
@@ -29,11 +32,17 @@ pub async fn install_update(
     let bytes = update
         .download(|_, _| {}, || {})
         .await
-        .map_err(|err| format!("更新をダウンロードできませんでした: {err}"))?;
+        .map_err(|err| {
+            log::warn!("更新のダウンロードに失敗");
+            format!("更新をダウンロードできませんでした: {err}")
+        })?;
     // 確認の途中で終了すると、通知済みの記録が state.json に残らないことがある。
     let _running = control.running.lock().await;
     update
         .install(bytes)
-        .map_err(|err| format!("更新をインストールできませんでした: {err}"))?;
+        .map_err(|err| {
+            log::error!("更新のインストールに失敗");
+            format!("更新をインストールできませんでした: {err}")
+        })?;
     app.restart()
 }

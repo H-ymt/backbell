@@ -38,6 +38,20 @@ impl ApiError {
         }
     }
 
+    /// ログに書く失敗の種類。`Display` はホスト名や応答の一部を含みうるので、ログには使わない。
+    pub fn log_label(&self) -> String {
+        match self {
+            Self::MissingApiKey => "APIキー未設定".into(),
+            Self::InvalidHost => "ホストの形式".into(),
+            Self::Keychain(_) => "キーチェーン".into(),
+            Self::Auth { status } | Self::Http { status } => format!("HTTP {status}"),
+            Self::RateLimited => "HTTP 429".into(),
+            Self::Network(_) => "通信エラー".into(),
+            Self::ResponseTooLarge => "応答が大きすぎる".into(),
+            Self::Parse(_) => "応答の解析".into(),
+        }
+    }
+
     pub fn from_status(status: u16) -> Self {
         match status {
             401 | 403 => Self::Auth { status },
