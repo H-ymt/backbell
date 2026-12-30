@@ -13,7 +13,7 @@ export const FAQ: { title: string; questions: Question[] }[] = [
       { question: "Backbell って何？", answer: "Backlog の自分宛てのお知らせだけを、Mac の通知とメニューバーで受け取れる非公式アプリです" },
       { question: "本当に無料？アカウント登録は必要？", answer: "無料で、アカウント登録も不要です。MIT ライセンスのオープンソースとして公開しており、Backlog の API&nbsp;キーを入力するだけで始められます" },
       { question: "API キーって何？どこでもらえる？", answer: "アプリが Backlog につなぐための鍵です。Backbell の設定画面で Backlog のアドレスを入力し、「Backlog で API&nbsp;キーを発行」を押すと、発行ページがブラウザで開きます" },
-      { top: true, question: "開こうとすると警告が出るのはなぜ？", answer: "Apple の事前確認（公証）を受けていないアプリを初めて開くときに、macOS が出す警告です。ソースコードは GitHub で確認できます。開く場合は、システム設定の「プライバシーとセキュリティ」で「このまま開く」を選んでください。会社が管理する Mac&nbsp;では許可できないことがあります" },
+      { top: true, question: "開こうとすると警告が出るのはなぜ？", answer: "Apple の事前確認（公証）を受けていないアプリを初めて開くときに、macOS が出す警告です。ソースコードは GitHub で確認できます。開く場合は、<a href=\"/#first-open\">初めて開くときの手順</a>で許可してください。会社が管理する Mac&nbsp;では許可できないことがあります" },
       { top: true, question: "社内の Backlog につないで大丈夫？", answer: "課題やコメントを書き換えることはなく、接続先は <code>backlog.jp</code>・<code>backlog.com</code>・<code>backlogtool.com</code>&nbsp;に限定しています。API&nbsp;キーは Mac のキーチェーンに保存します。ソースコードは GitHub&nbsp;で公開しています。会社で非公式アプリや API&nbsp;キーを使ってよいか気になる場合は、管理者に確認してください" },
       { top: true, question: "お知らせの内容が、開発者に送られることはない？", answer: "ありません。アプリが Backlog と直接やり取りし、開発者のサーバーは通りません。Backlog のほかに通信するのは、アプリの更新を確認・ダウンロードするための GitHub だけです" },
       { top: true, question: "複数のスペースで使える？", answer: "現在、登録できるスペースは 1&nbsp;つだけです" },
