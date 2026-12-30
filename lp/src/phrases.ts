@@ -3,7 +3,7 @@ import { loadDefaultJapaneseParser } from "budoux";
 const parser = loadDefaultJapaneseParser();
 
 const BREAK = "\u200b";
-const JAPANESE = /[^\u0000-\u00ff]/;
+const JAPANESE = /[\u0100-\uffff]/;
 
 // 属性値の中の > でタグを終わらせない。入力欄に戻す値には、利用者の書いた < や > がそのまま入る
 const REST = `(?:[^<>"']|"[^"]*"|'[^']*')*>`;

@@ -19,7 +19,10 @@ type Status = 400 | 429 | 502;
 type Result = { sent: true } | { sent: false; status: Status; error: string; fields: Fields };
 
 function read(form: FormData): Fields {
-  const text = (name: string) => String(form.get(name) ?? "").trim();
+  const text = (name: string) => {
+    const value = form.get(name);
+    return typeof value === "string" ? value.trim() : "";
+  };
   const kind = text("kind") === "other" ? "other" : "bug";
   return { kind, message: text("message"), environment: kind === "bug" ? text("environment") : "", email: text("email") };
 }

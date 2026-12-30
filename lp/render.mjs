@@ -39,7 +39,8 @@ try {
     const waiter = pending.get(id);
     if (!waiter) return;
     pending.delete(id);
-    error ? waiter.reject(new Error(error.message)) : waiter.resolve(result);
+    if (error) waiter.reject(new Error(error.message));
+    else waiter.resolve(result);
   });
   const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
