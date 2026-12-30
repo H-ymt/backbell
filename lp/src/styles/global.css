@@ -170,8 +170,6 @@ h3 { font-size: clamp(20px, 2vw, 22px); line-height: 1.5; font-feature-settings:
   .features { grid-template-columns: repeat(2, 1fr); row-gap: 64px; }
   .feature:first-child, .feature:last-child { grid-column: 1 / -1; }
   .feature:first-child .figure { --scale: 1.65; height: 480px; }
-  .feature:nth-child(2) .figure { --scale: 1.15; }
-  .resident .banner { zoom: .87; }
   /* 一覧は説明を左、画面を右に置く */
   .feature:last-child { display: grid; grid-template: 1fr 1fr / 1fr 700px; column-gap: 40px; }
   .feature:last-child .figure { grid-area: 1 / 2 / 3 / 3; }
@@ -234,7 +232,7 @@ h3 { font-size: clamp(20px, 2vw, 22px); line-height: 1.5; font-feature-settings:
 /* 丘で眠るおばけと、止める長さを選ぶメニュー */
 .nap { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pausing .art { align-items: flex-end; max-width: none; }
-.figure:has(.nap, .resident) { height: 320px; }
+.figure:has(.nap, .resident, .opening) { height: 320px; }
 /* 狭い絵では、メニューの下におばけの丘を置く */
 @media (max-width: 579.98px) {
   .figure:has(.opening) { height: 330px; }
@@ -245,7 +243,7 @@ h3 { font-size: clamp(20px, 2vw, 22px); line-height: 1.5; font-feature-settings:
 
 /* 動きがないときは、どの絵も最後の場面が見えている */
 @media (prefers-reduced-motion: no-preference) {
-  .opening .banner { animation: arrive .5s cubic-bezier(.2, 0, 0, 1) .3s backwards; }
+  .opening .banner, .resident .banner { animation: arrive .5s cubic-bezier(.2, 0, 0, 1) .3s backwards; }
   .opening .pointer { animation: reach 1.1s .8s both; }
   .opened { animation: rise .6s cubic-bezier(.2, 0, 0, 1) 1.9s backwards; }
 }
