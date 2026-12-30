@@ -1,21 +1,24 @@
-MIT License
+Backbell 利用許諾
 
-Copyright (c) 2026 H-ymt
+Copyright (c) 2026 H-ymt. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Backbell のアプリとソースコードの著作権は、作者（H-ymt）にあります。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+できること
+- アプリを、個人でも仕事でも無料で使うこと
+- ソースコードを読み、動作や安全性を確かめること
+- 自分または所属する組織で使うために、ソースコードを変更せずにビルドすること
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+作者の許可なくしてはいけないこと
+- アプリやソースコードを、改変すること
+- アプリやソースコードを、再配布または販売すること
+- ソースコードの全部または一部を、ほかの製品やサービスに使うこと
+
+例外
+- 法律や GitHub の利用規約で認められている行為は、制限しません
+- 含まれている第三者のライブラリや素材には、それぞれのライセンスが適用されます
+- この文面に変わる前に MIT License で公開した版には、引き続き MIT License が適用されます
+
+無保証
+アプリとソースコードは現状のまま提供し、動作や特定の目的への適合を保証しません。
+法律で認められる範囲で、作者は利用によって生じた損害の責任を負いません。

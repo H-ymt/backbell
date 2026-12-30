@@ -13,7 +13,7 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
       {
         question: "本当に無料？アカウント登録は必要？",
         answer:
-          "無料で、アカウント登録も不要です。MIT ライセンスのオープンソースとして公開しており、Backlog の API&nbsp;キーを入力するだけで始められます",
+          "個人でも仕事でも無料で使え、アカウント登録も不要です。Backlog の API&nbsp;キーを入力するだけで始められます",
       },
       {
         question: "API キーって何？どこでもらえる？",
