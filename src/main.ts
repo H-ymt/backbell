@@ -15,6 +15,7 @@ import type {
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const RELATIVE_TIME_TICK_MS = 60 * 1000;
 const INTERVAL_PRESETS = [
+  { label: "10秒", secs: 10 },
   { label: "30秒", secs: 30 },
   { label: "1分", secs: 60 },
   { label: "3分", secs: 180 },
@@ -34,7 +35,7 @@ type SettingField = (typeof SETTING_FIELDS)[number];
 
 let currentTab: TabId = "inbox";
 /** 各欄に最後に表示した保存済みの値。欄の値がこれと違えば未保存の入力なので、画面の更新で上書きしない。 */
-const shownValues: Record<SettingField, string> = { host: "", "api-key": "", interval: "60" };
+const shownValues: Record<SettingField, string> = { host: "", "api-key": "", interval: "10" };
 /** 保存中の値。1 回の確定で Enter と blur などが重なっても、二重に保存しない。 */
 const savingValues = new Map<SettingField, string>();
 let currentNotifications: NotificationItem[] = [];
@@ -167,7 +168,7 @@ function renderShell(): void {
                 </div>
                 <p class="result error-text" id="interval-result" role="status"></p>
               </div>
-              <input id="interval" name="interval" type="number" min="15" step="1" value="60" />
+              <input id="interval" name="interval" type="number" min="10" step="1" value="10" />
             </div>
           </div>
 

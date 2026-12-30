@@ -8,6 +8,7 @@
 - `notify-open-one`: 1 件の通知を押すと、一覧の行を選んだときと同じ URL が開き、Backlog でも既読になる。
 - `notify-open-pr`: PR の通知は `PR #<番号>` と PR の件名を出し、押すとその PR が開く。
 - `notify-open-summary`: 新着が 3 件以上のときのまとめ通知を押すと、お知らせ画面が開く。どのお知らせも既読にならない。
+- `notify-throttle`: 続けて届いたとき、個別の通知は 1 分に 2 通まで。残りはため、1 分たった後の確認でまとめて出す。待つ間に既読になったものは出さない。
 - `notify-resident`: ウィンドウを閉じて常駐しているときも、押すと同じ動作をする。
 - `notify-older`: 通知が複数残っているとき、押した通知のお知らせが開く。
 - `notify-restarted`: アプリを起動し直す前に出た通知も、押すと同じ動作をする。
@@ -26,9 +27,11 @@
 ```bash
 control-backbell click "今すぐ確認"
 control-backbell capture-notification "PROJ-3" os-notification/front-one
+sleep 60                                       # 1 分以内だと、次の新着はためられて出ない
 control-backbell mock many
 control-backbell click "今すぐ確認"
 control-backbell capture-notification "新着お知らせ 4 件" os-notification/front-summary
+sleep 60
 control-backbell mock many-new
 control-backbell click "今すぐ確認"
 control-backbell capture-notification "MANY-1101" os-notification/front-newest
@@ -48,6 +51,7 @@ control-backbell capture os-notification/restarted       # MANY-1101 が消え�
 PR の通知は、モックを `pr` にして確かめる。新着は `PR #8`（課題付き）と `PR #7`（課題なし）の 2 件だけにする。`PROJ-3` をまだ取得していないと新着が 3 件になり、まとめ通知に変わる。`pr-no-url` では、リポジトリのない `PR #9` が 1 件増える。
 
 ```bash
+sleep 60
 control-backbell mock pr
 control-backbell click "今すぐ確認"
 control-backbell capture-notification "PR #8" os-notification/pr
@@ -55,10 +59,22 @@ control-backbell notifications --toggle
 control-backbell click-notification "PR #8"    # https://example.backlog.jp/git/PROJ/sample-app/pullRequests/8
 control-backbell notifications --toggle
 control-backbell click-notification "PR #7"    # https://example.backlog.jp/git/PROJ/sample-app/pullRequests/7
+sleep 60
 control-backbell mock pr-no-url
 control-backbell click "今すぐ確認"
 control-backbell notifications --toggle
 control-backbell click-notification "PR #9"    # https://example.backlog.jp/
+```
+
+`notify-throttle` は、間隔を「10秒」、モックを `many` にして保存まで終えてから確かめる。`stream` は 10 秒ごとに 1 件、合わせて 6 件を届ける。
+
+```bash
+control-backbell mock stream
+sleep 45
+control-backbell notifications --toggle    # STREAM-1 と STREAM-2 だけが出ている
+control-backbell notifications --toggle
+sleep 30
+control-backbell notifications --toggle    # 「新着お知らせ 4 件」が 1 通増える
 ```
 
 合格の条件:

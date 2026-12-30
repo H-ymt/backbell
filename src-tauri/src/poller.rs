@@ -2,6 +2,7 @@ use crate::backlog::{reason_label, unread_only, BacklogClient, Notification, Not
 use crate::dedup::{DedupResult, DedupState};
 use crate::error::ApiError;
 use crate::settings::{api_base_override, load_settings, save_settings, state_path, Settings};
+use crate::throttle::Throttle;
 use crate::urls::notification_target_url;
 use chrono::{Local, TimeZone, Utc};
 use serde::{Deserialize, Serialize};
@@ -9,10 +10,18 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 
-/// 一度の確認で個別に OS 通知を出す最大件数。これを超えたらまとめ通知にする。
+/// 個別に OS 通知を出す最大件数。一度に出す分がこれを超えたら、まとめ通知にする。
+/// 1 分間に個別に出す数の上限も兼ねる。
 pub const MAX_INDIVIDUAL_NOTIFICATIONS: usize = 2;
+
+const FULL_CHECK_COUNT: u8 = 100;
+/// ほかの端末で既読にしたお知らせは最新の id に表れないので、この間隔では必ず一覧ごと取得する。
+const FULL_CHECK_INTERVAL: Duration = Duration::from_secs(60);
+/// 確認に失敗した後の最短の間隔。Backlog は、レート制限を受けたら 1 分待つよう案内している。
+const RETRY_INTERVAL_SECS: u64 = 60;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -53,9 +62,21 @@ impl PollStatusKind {
             Self::Error => "エラー",
         }
     }
+
+    /// この状態で終わった確認から、次の自動確認までの秒数。
+    pub fn next_check_secs(self, interval: u64) -> u64 {
+        match self {
+            Self::MissingKey
+            | Self::AuthError
+            | Self::NetworkError
+            | Self::RateLimited
+            | Self::Error => interval.max(RETRY_INTERVAL_SECS),
+            Self::Idle | Self::Polling | Self::Paused | Self::Ok => interval,
+        }
+    }
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AppStatus {
     pub kind: PollStatusKind,
@@ -86,6 +107,14 @@ pub struct PollOutcome {
     pub unread: Vec<Notification>,
     pub new_notifications: Vec<Notification>,
     pub baseline_recorded: bool,
+    pub full_check: FullCheck,
+}
+
+/// 最後に一覧ごと取得したときの記録。
+#[derive(Debug, Clone, Copy)]
+pub struct FullCheck {
+    newest_id: Option<u64>,
+    at: Instant,
 }
 
 pub fn load_persisted_state(dir: &Path) -> PersistedState {
@@ -179,8 +208,12 @@ pub async fn poll_once(
         return Err(ApiError::MissingApiKey);
     }
     let fetched = client
-        .fetch_notifications(&settings.host, &settings.api_key)
+        .fetch_notifications(&settings.host, &settings.api_key, FULL_CHECK_COUNT)
         .await?;
+    let full_check = FullCheck {
+        newest_id: fetched.first().map(|item| item.id),
+        at: Instant::now(),
+    };
     let unread = unread_only(fetched);
     let DedupResult {
         baseline_recorded,
@@ -190,7 +223,26 @@ pub async fn poll_once(
         unread,
         new_notifications,
         baseline_recorded,
+        full_check,
     })
+}
+
+/// 最新の 1 件だけを見て、前回の一覧から増えていなければ `None` を返す。
+pub async fn poll_if_changed(
+    client: &BacklogClient,
+    settings: &Settings,
+    dedup: &mut DedupState,
+    last: FullCheck,
+) -> Result<Option<PollOutcome>, ApiError> {
+    if last.at.elapsed() < FULL_CHECK_INTERVAL {
+        let newest = client
+            .fetch_notifications(&settings.host, &settings.api_key, 1)
+            .await?;
+        if newest.first().map(|item| item.id) == last.newest_id {
+            return Ok(None);
+        }
+    }
+    poll_once(client, settings, dedup).await.map(Some)
 }
 
 struct OpenError {
@@ -203,6 +255,8 @@ pub struct RuntimeState {
     pub persisted: PersistedState,
     pub status: AppStatus,
     pub recent: Vec<NotificationItem>,
+    pub full_check: Option<FullCheck>,
+    throttle: Throttle,
     /// このアプリで既読にした id。進行中の確認は、これらをまだ未読として返すことがある。
     /// Backlog では未読に戻せないので、スペースが変わるまで持ち続けてよい。
     read_ids: HashSet<u64>,
@@ -236,6 +290,8 @@ impl RuntimeState {
             persisted,
             status,
             recent: Vec::new(),
+            full_check: None,
+            throttle: Throttle::default(),
             read_ids: HashSet::new(),
             open_error: None,
             client,
@@ -250,6 +306,8 @@ impl RuntimeState {
         if next.host != self.settings.host {
             self.persisted.dedup = DedupState::default();
             self.recent.clear();
+            self.full_check = None;
+            self.throttle = Throttle::default();
             self.read_ids.clear();
             self.open_error = None;
             self.status.unread_count = 0;
@@ -265,6 +323,14 @@ impl RuntimeState {
             .filter(|item| !self.read_ids.contains(&item.id))
             .map(|item| to_item(&self.settings.host, item))
             .collect();
+    }
+
+    /// 新着のうち、今 OS 通知を出すものを返す。`list_unread` の後に呼ぶ。
+    pub fn due_notifications(&mut self, new_notifications: Vec<Notification>) -> Vec<Notification> {
+        let recent = &self.recent;
+        self.throttle.admit(new_notifications, Instant::now(), |id| {
+            recent.iter().any(|item| item.id == id)
+        })
     }
 
     /// `host` は既読にしたお知らせのスペース。id はスペースごとのものなので、
@@ -375,12 +441,14 @@ pub fn build_os_notifications(
     }
     let first = &new_notifications[0];
     let rest = new_notifications.len() - 1;
-    let title = format!("Backlog: 新着お知らせ {} 件", new_notifications.len());
+    // 一覧は最新 100 件までしか取得しないので、それより多いかは分からない。
+    let or_more = if new_notifications.len() >= FULL_CHECK_COUNT.into() { "以上" } else { "" };
+    let title = format!("Backlog: 新着お知らせ {} 件{or_more}", new_notifications.len());
     let first_line = match first.key() {
         Some(key) => format!("{key} {}", first.summary_text()),
         None => first.summary_text(),
     };
-    let body = format!("{first_line}\nほか {rest} 件の新着があります");
+    let body = format!("{first_line}\nほか {rest} 件{or_more}の新着があります");
     vec![OsNotification {
         title,
         body,
