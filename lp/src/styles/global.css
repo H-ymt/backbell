@@ -35,6 +35,7 @@ ul,
 ol {
   margin: 0;
 }
+h3,
 p,
 li,
 dt,
@@ -79,12 +80,13 @@ h2 {
   font-weight: 700;
   font-feature-settings: "palt";
   text-align: center;
+  --phrase: inline-block;
   word-break: keep-all;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 .phrase {
-  display: inline-block;
+  display: var(--phrase, inline);
 }
 h1 {
   font-size: clamp(29px, 4.4vw, 50px);
@@ -104,6 +106,7 @@ h3 {
   margin: 18px auto 0;
   color: var(--ink-soft);
   text-align: center;
+  --phrase: inline-block;
   text-wrap: balance;
 }
 @media (min-width: 720px) {
@@ -161,12 +164,14 @@ h3 {
   font-size: 13px;
   color: var(--ink-soft);
   text-align: center;
+  --phrase: inline-block;
 }
 
 .more {
   margin-top: 28px;
   font-weight: 700;
   text-align: center;
+  --phrase: inline-block;
 }
 .more a {
   display: inline-flex;
