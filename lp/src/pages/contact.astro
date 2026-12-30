@@ -1,0 +1,81 @@
+---
+import PageTitle from "../components/PageTitle.astro";
+import { EMPTY, KINDS, LIMITS, submit } from "../contact";
+import Layout from "../layouts/Layout.astro";
+import { REPOSITORY } from "../links";
+
+export const prerender = false;
+
+// public/_headers は静的なページにしか効かない
+Astro.response.headers.set("X-Content-Type-Options", "nosniff");
+Astro.response.headers.set("X-Frame-Options", "DENY");
+Astro.response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+Astro.response.headers.set("Cache-Control", "no-store");
+
+let fields = EMPTY;
+let error: string | undefined;
+if (Astro.request.method === "POST") {
+  const result = await submit(await Astro.request.formData(), Astro.clientAddress);
+  // 再読み込みで二重に送られないよう、完了の表示へ移す
+  if (result.sent) return Astro.redirect("/contact/?sent", 303);
+  ({ fields, error } = result);
+  Astro.response.status = result.status;
+}
+const sent = !error && Astro.url.searchParams.has("sent");
+---
+
+<Layout
+  title={`${error ? "エラー: " : ""}${sent ? "送信しました" : "お問い合わせ"}: Backbell`}
+  ogTitle="お問い合わせ: Backbell"
+  description="Backbell の不具合の報告、質問や要望を受け付けています。"
+>
+  <header class="site-header">
+    <div class="wrap"><a href="/"><svg aria-hidden="true"><use href="#app-icon"/></svg>Backbell</a></div>
+  </header>
+  <main class="contact">
+    <div class="wrap">
+      {sent ? (
+        <>
+          <PageTitle>送信しました</PageTitle>
+          <p class="lead">お問い合わせありがとうございます。<br>返信が必要な内容には、入力されたメールアドレスに返信します。</p>
+          <p class="more"><a href="/">トップに戻る</a></p>
+        </>
+      ) : (
+        <>
+          <PageTitle>お問い合わせ</PageTitle>
+          <p class="lead">不具合の報告や、質問・要望をお送りください。<br>通知が届かないときなどは、<a href="/faq/#trouble">困ったときの対処</a>で解決することがあります。</p>
+          <form method="post" action="/contact/">
+            {error && <p class="error" role="alert">{error}</p>}
+            <fieldset>
+              <legend>種類</legend>
+              <div class="kinds">
+                {Object.entries(KINDS).map(([value, label]) => (
+                  <label><input type="radio" name="kind" value={value} checked={fields.kind === value}>{label}</label>
+                ))}
+              </div>
+            </fieldset>
+            <div class="entry">
+              <label for="message">内容</label>
+              <p id="message-hint">不具合の場合は、直前にした操作と、表示されたメッセージも書いてください。API&nbsp;キーは書かないでください。</p>
+              <textarea id="message" name="message" rows="8" required maxlength={LIMITS.message} aria-describedby="message-hint" set:text={fields.message} />
+            </div>
+            <div class="entry environment">
+              <label for="environment">Backbell と macOS のバージョン<span>任意</span></label>
+              <p id="environment-hint">Backbell のバージョンは、アプリの設定画面で確認できます。</p>
+              <input id="environment" name="environment" maxlength={LIMITS.environment} aria-describedby="environment-hint" value={fields.environment}>
+            </div>
+            <div class="entry">
+              <label for="email">メールアドレス<span>任意</span></label>
+              <p id="email-hint">返信が必要な場合に入力してください。返信のためだけに使います。</p>
+              <input id="email" name="email" type="email" autocomplete="email" maxlength={LIMITS.email} aria-describedby="email-hint" value={fields.email}>
+            </div>
+            <div class="trap" aria-hidden="true"><label>入力しないでください<input name="website" tabindex="-1" autocomplete="off"></label></div>
+            <div class="actions"><button class="button">送信する</button></div>
+            <p class="first-note">個人で開発しているため、返信に数日かかることがあります</p>
+          </form>
+          <p class="public"><a href={`${REPOSITORY}/issues`}>GitHub の Issues</a> でも受け付けています。書いた内容は誰でも見られるため、課題の内容や会社の情報は書かないでください。</p>
+        </>
+      )}
+    </div>
+  </main>
+</Layout>

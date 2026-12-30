@@ -5,7 +5,7 @@ export interface Question {
   id?: string;
 }
 
-export const FAQ: { title: string; questions: Question[] }[] = [
+export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
   {
     title: "導入する前に",
     questions: [
@@ -99,6 +99,7 @@ export const FAQ: { title: string; questions: Question[] }[] = [
   },
   {
     title: "困ったとき",
+    id: "trouble",
     questions: [
       {
         question: "通知が表示されない",

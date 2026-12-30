@@ -56,7 +56,7 @@ PR ではこのビルドを実行しないため、OS に固有のコードを�
 
 ## LP
 
-[`lp/`](lp/) は Astro で作成した静的サイトで、Cloudflare Workers で公開しています。文言の決まりと素材の書き出し方は [`lp/README.md`](lp/README.md) にあります。
+[`lp/`](lp/) は Astro で作成したサイトで、Cloudflare Workers で公開しています。`/contact/` だけは Worker が描画し、フォームの内容をメールで送ります。文言の決まりと素材の書き出し方は [`lp/README.md`](lp/README.md) にあります。
 
 ```bash
 pnpm --filter lp dev
@@ -65,6 +65,14 @@ pnpm --filter lp build
 
 `lp/` か `pnpm-lock.yaml` の変更を `main` にマージすると、Cloudflare の Workers Builds が自動で公開します。
 ビルドの設定とログは、Cloudflare のダッシュボードで Worker `backbell` の「Builds」にあります。
+
+お問い合わせの送信には、Cloudflare で次の設定が必要です。検証済みの宛先に送るだけなら、無料プランで使えます。
+
+1. Email Service の Email Sending に、送信元のドメイン `h-ymt.dev` を追加します。
+2. Email Routing の「Destination Addresses」に受け取るアドレスを追加し、届いた確認メールで承認します。
+3. 同じアドレスを Worker のシークレット `CONTACT_TO` に登録します。
+
+手元で送信を試すときは、`lp/.dev.vars` に `CONTACT_TO=contact@example.com` と書きます。メールは実際には送られず、内容を保存したファイルの場所がログに出ます。
 
 ## 設定の保存場所
 
