@@ -12,7 +12,14 @@ import { DOWNLOAD } from "../links";
   description="Backbell の導入前の疑問、通知の届き方、アプリの画面、困ったときの対処についての質問に答えます。"
 >
   <header class="site-header">
-    <div class="wrap"><a href="/"><svg aria-hidden="true"><use href="#app-icon"/></svg>Backbell</a></div>
+    <div class="wrap">
+      <a href="/">
+        <svg aria-hidden="true">
+          <use href="#app-icon" />
+        </svg>
+        Backbell
+      </a>
+    </div>
   </header>
   <main class="faq faq-page">
     <div class="wrap">
@@ -23,9 +30,23 @@ import { DOWNLOAD } from "../links";
           <Questions questions={questions} />
         </section>
       ))}
-      <p class="more"><a href="/contact/">解決しないときは、お問い合わせください<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10H16M11 5L16 10L11 15"/></svg></a></p>
-      <div class="actions"><a class="button" href={DOWNLOAD}>Mac 版をダウンロード</a></div>
-      <ul class="requirements"><li>無料（登録不要）</li><li>macOS 26 以降</li></ul>
+      <p class="more">
+        <a href="/contact/">
+          解決しないときは、お問い合わせください
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 10H16M11 5L16 10L11 15" />
+          </svg>
+        </a>
+      </p>
+      <div class="actions">
+        <a class="button" href={DOWNLOAD}>
+          Mac 版をダウンロード
+        </a>
+      </div>
+      <ul class="requirements">
+        <li>無料（登録不要）</li>
+        <li>macOS 26 以降</li>
+      </ul>
     </div>
   </main>
 </Layout>

@@ -9,21 +9,76 @@ import PageTitle from "./PageTitle.astro";
 const { src: posterSrc } = await getImage({ src: poster, format: "webp" });
 ---
 
-<link rel="preload" href={posterSrc} as="image" fetchpriority="high">
+<link rel="preload" href={posterSrc} as="image" fetchpriority="high" />
 <header class="hero">
   <div class="wrap pitch">
-    <p class="brand"><svg aria-hidden="true"><use href="#app-icon"/></svg>Backbell</p>
-    <PageTitle><span class="phrase">ブラウザを閉じても</span><span class="phrase"><span class="phrase">Backlog&nbsp;の<wbr>通知が届く</span><span class="phrase">デスクトップアプリ</span></span></PageTitle>
-    <p class="lead"><span class="phrase">チャット連携やメール転送はいりません。</span><span class="phrase"><span class="phrase">Mac&nbsp;のメニューバーに常駐し、</span><span class="phrase">自分宛てのお知らせだけを届けます。</span></span></p>
-    <div class="actions"><a class="button" href={DOWNLOAD}>Mac 版をダウンロード</a></div>
-    <ul class="requirements"><li>Backlog 非公式</li><li>無料（登録不要）</li><li>macOS 26 以降</li></ul>
+    <p class="brand">
+      <svg aria-hidden="true">
+        <use href="#app-icon" />
+      </svg>
+      Backbell
+    </p>
+    <PageTitle>
+      <span class="phrase">ブラウザを閉じても</span>
+      <span class="phrase">
+        <span class="phrase">
+          Backlog&nbsp;の
+          <wbr />
+          通知が届く
+        </span>
+        <span class="phrase">デスクトップアプリ</span>
+      </span>
+    </PageTitle>
+    <p class="lead">
+      <span class="phrase">チャット連携やメール転送はいりません。</span>
+      <span class="phrase">
+        <span class="phrase">Mac&nbsp;のメニューバーに常駐し、</span>
+        <span class="phrase">自分宛てのお知らせだけを届けます。</span>
+      </span>
+    </p>
+    <div class="actions">
+      <a class="button" href={DOWNLOAD}>
+        Mac 版をダウンロード
+      </a>
+    </div>
+    <ul class="requirements">
+      <li>Backlog 非公式</li>
+      <li>無料（登録不要）</li>
+      <li>macOS 26 以降</li>
+    </ul>
   </div>
   <div class="scene">
-    <svg class="hill" viewBox="0 0 1440 800" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="slope" x2="0" y2="1"><stop stop-color="#93e6c8"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><path d="M0 110C240 10 520 -20 800 40C1060 96 1260 90 1440 50V800H0Z" fill="url(#slope)"/></svg>
+    <svg class="hill" viewBox="0 0 1440 800" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="slope" x2="0" y2="1">
+          <stop stop-color="#93e6c8" />
+          <stop offset="1" stop-color="#fff" />
+        </linearGradient>
+      </defs>
+      <path d="M0 110C240 10 520 -20 800 40C1060 96 1260 90 1440 50V800H0Z" fill="url(#slope)" />
+    </svg>
     <div class="wrap stage">
       <div class="screen">
-        <video id="story" poster={posterSrc} width="2160" height="1350" muted loop playsinline preload="metadata" aria-label="ほかの通知に埋もれた 1 枚のお知らせを、おばけが画面の右上へ運び、ベルを鳴らして知らせるアニメーション"><source src={storySmall} media="(max-width: 719.98px)" type="video/mp4"><source src={story} type="video/mp4"></video>
-        <button class="playback" type="button" aria-controls="story" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path class="pause" d="M5 3h3.500v14H5ZM11.500 3H15v14h-3.500Z"/><path class="play" d="M6 3L16.500 10L6 17Z"/></svg></button>
+        <video
+          id="story"
+          poster={posterSrc}
+          width="2160"
+          height="1350"
+          muted
+          loop
+          playsinline
+          preload="metadata"
+          aria-label="ほかの通知に埋もれた 1 枚のお知らせを、おばけが画面の右上へ運び、ベルを鳴らして知らせるアニメーション"
+        >
+          <source src={storySmall} media="(max-width: 719.98px)" type="video/mp4" />
+          <source src={story} type="video/mp4" />
+        </video>
+        <button class="playback" type="button" aria-controls="story" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path class="pause" d="M5 3h3.500v14H5ZM11.500 3H15v14h-3.500Z" />
+            <path class="play" d="M6 3L16.500 10L6 17Z" />
+          </svg>
+        </button>
       </div>
     </div>
   </div>

@@ -14,7 +14,14 @@ const [stillsDir, ...stillTimes] = process.argv.slice(2);
 const profile = await mkdtemp(join(tmpdir(), "backbell-lp-"));
 const chrome = spawn(
   CHROME,
-  ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--allow-file-access-from-files", "about:blank"],
+  [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`,
+    "--no-first-run",
+    "--allow-file-access-from-files",
+    "about:blank",
+  ],
   { stdio: ["ignore", "ignore", "pipe"] },
 );
 
@@ -39,7 +46,8 @@ try {
     const waiter = pending.get(id);
     if (!waiter) return;
     pending.delete(id);
-    error ? waiter.reject(new Error(error.message)) : waiter.resolve(result);
+    if (error) waiter.reject(new Error(error.message));
+    else waiter.resolve(result);
   });
   const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
@@ -48,13 +56,24 @@ try {
       socket.send(JSON.stringify({ id, method, params }));
     });
   const evaluate = async (expression) => {
-    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    const { result, exceptionDetails } = await send("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (exceptionDetails)
+      throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
   const resize = (width, height, scale) =>
-    send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
-  const shoot = async () => Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64");
+    send("Emulation.setDeviceMetricsOverride", {
+      width,
+      height,
+      deviceScaleFactor: scale,
+      mobile: false,
+    });
+  const shoot = async () =>
+    Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64");
   const out = (name) => new URL(`src/assets/${name}`, import.meta.url).pathname;
 
   await resize(1440, 900, 3 / 2);
@@ -75,9 +94,38 @@ try {
 
     const ffmpeg = spawn(
       "ffmpeg",
-      ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "png", "-i", "-",
-        "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-        "-c:v", "libx264", "-crf", "16", "-preset", "veryslow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out("solution.mp4")],
+      [
+        "-y",
+        "-loglevel",
+        "error",
+        "-f",
+        "image2pipe",
+        "-framerate",
+        String(FPS),
+        "-c:v",
+        "png",
+        "-i",
+        "-",
+        "-vf",
+        "scale=out_color_matrix=bt709:out_range=tv",
+        "-colorspace",
+        "bt709",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
+        "-c:v",
+        "libx264",
+        "-crf",
+        "16",
+        "-preset",
+        "veryslow",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
+        out("solution.mp4"),
+      ],
       { stdio: ["pipe", "inherit", "inherit"] },
     );
     const encoded = once(ffmpeg, "close");
@@ -91,9 +139,32 @@ try {
     if (code !== 0) throw new Error(`ffmpeg が終了コード ${code} で失敗しました`);
 
     // 幅の狭い画面に配る小さい版
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", out("solution.mp4"), "-vf", "scale=1088:680:flags=lanczos",
-      "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-      "-c:v", "libx264", "-crf", "20", "-preset", "veryslow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out("solution-small.mp4")]);
+    execFileSync("ffmpeg", [
+      "-y",
+      "-loglevel",
+      "error",
+      "-i",
+      out("solution.mp4"),
+      "-vf",
+      "scale=1088:680:flags=lanczos",
+      "-colorspace",
+      "bt709",
+      "-color_primaries",
+      "bt709",
+      "-color_trc",
+      "bt709",
+      "-c:v",
+      "libx264",
+      "-crf",
+      "20",
+      "-preset",
+      "veryslow",
+      "-pix_fmt",
+      "yuv420p",
+      "-movflags",
+      "+faststart",
+      out("solution-small.mp4"),
+    ]);
   }
   socket.close();
 } finally {

@@ -1,4 +1,5 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["src-tauri/**", "lp/**", "public/**", ".claude/**", ".github/**", "**/*.md"]
+  "astro": true,
+  "ignorePatterns": ["src-tauri/**", "public/**", ".claude/**", ".github/**", "**/*.md"]
 }

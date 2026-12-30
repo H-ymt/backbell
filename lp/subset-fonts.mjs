@@ -14,22 +14,46 @@ const STYLES = ["400.css", "700.css", "display-700.css"];
 const ALWAYS = String.fromCodePoint(...Array.from({ length: 95 }, (_, index) => 0x20 + index));
 
 // ブラウザが既定で使う機能と、CSS で指定している palt・tnum だけを残す
-const FEATURES = ["calt", "ccmp", "chws", "clig", "halt", "kern", "liga", "locl", "mark", "mkmk", "palt", "rclt", "rlig", "tnum"];
+const FEATURES = [
+  "calt",
+  "ccmp",
+  "chws",
+  "clig",
+  "halt",
+  "kern",
+  "liga",
+  "locl",
+  "mark",
+  "mkmk",
+  "palt",
+  "rclt",
+  "rlig",
+  "tnum",
+];
 
 const hex = (character) => `U+${character.codePointAt(0).toString(16).toUpperCase()}`;
 
 async function charactersInUse() {
-  const files = (await readdir(SOURCE, { recursive: true })).filter((file) => /\.(astro|ts|css)$/.test(file));
+  const files = (await readdir(SOURCE, { recursive: true })).filter((file) =>
+    /\.(astro|ts|css)$/.test(file),
+  );
   const texts = await Promise.all(files.map((file) => readFile(join(SOURCE, file), "utf8")));
   return [...new Set(ALWAYS + texts.join(""))].sort();
 }
 
 function covers(unicodeRange) {
   const ranges = unicodeRange.split(",").map((range) => {
-    const [first, last = first] = range.trim().slice(2).split("-").map((code) => parseInt(code, 16));
+    const [first, last = first] = range
+      .trim()
+      .slice(2)
+      .split("-")
+      .map((code) => parseInt(code, 16));
     return [first, last];
   });
-  return (character) => ranges.some(([first, last]) => first <= character.codePointAt(0) && character.codePointAt(0) <= last);
+  return (character) =>
+    ranges.some(
+      ([first, last]) => first <= character.codePointAt(0) && character.codePointAt(0) <= last,
+    );
 }
 
 async function subsetFace(face, characters) {
@@ -37,7 +61,10 @@ async function subsetFace(face, characters) {
   const [, unicodeRange] = face.match(/unicode-range:([^;}]+)/);
   const used = characters.filter(covers(unicodeRange));
   if (used.length === 0) return "";
-  const font = await subsetFont(await readFile(join(PACKAGE, path)), used.join(""), { targetFormat: "woff2", keepFeatures: FEATURES });
+  const font = await subsetFont(await readFile(join(PACKAGE, path)), used.join(""), {
+    targetFormat: "woff2",
+    keepFeatures: FEATURES,
+  });
   await mkdir(dirname(join(OUT, path)), { recursive: true });
   await writeFile(join(OUT, path), font);
   return face.replace(unicodeRange, used.map(hex).join(","));

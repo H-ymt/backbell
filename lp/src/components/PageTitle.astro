@@ -8,16 +8,24 @@ const files = import.meta.glob<string>("/fonts/w/display/700/*.woff2", {
   eager: true,
 });
 const heading = await Astro.slots.render("default");
-const characters = [...heading.replace(/<[^>]*>|&nbsp;|\s/g, "")].map((character) => character.codePointAt(0)!);
+const characters = [...heading.replace(/<[^>]*>|&nbsp;|\s/g, "")].map((character) =>
+  character.codePointAt(0)!,
+);
 const fonts = [...css.matchAll(/url\("\.(.+?)"\).+?unicode-range:([^;}]+)/g)]
   .filter(([, , ranges]) =>
     ranges.split(",").some((range) => {
-      const [first, last = first] = range.trim().slice(2).split("-").map((code) => parseInt(code, 16));
+      const [first, last = first] = range
+        .trim()
+        .slice(2)
+        .split("-")
+        .map((code) => parseInt(code, 16));
       return characters.some((character) => first <= character && character <= last);
     }),
   )
   .map(([, path]) => files[`/fonts${path}`]);
 ---
 
-{fonts.map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin>)}
+{fonts.map((font) => (
+  <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+))}
 <h1 set:html={heading} />
