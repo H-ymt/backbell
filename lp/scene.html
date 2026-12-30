@@ -22,7 +22,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9eaed; }
       <radialGradient id="light"><stop stop-color="#4fd1a1" stop-opacity=".95"/><stop offset="1" stop-color="#4fd1a1" stop-opacity="0"/></radialGradient>
       <clipPath id="spread"><circle cx="720" cy="900" r="0"/></clipPath>
       <clipPath id="round"><circle cx="50" cy="50" r="50"/></clipPath>
-      <clipPath id="rounded"><rect width="100" height="100" rx="25"/></clipPath>
     </defs>
     <!-- おばけが現れると、灰色の景色がアプリアイコンの緑に変わる -->
     <g id="grey"></g>
@@ -79,13 +78,10 @@ const put = (selector, transform, opacity = 1) => {
   node.style.display = opacity > 0 ? "" : "none";
 };
 
-// 体の輪郭と目はアプリアイコンのおばけと同じ。飛ぶときだけ裾がある
-const EYES = '<g class="eyes" fill="#24473b"><ellipse cx="49" cy="43" rx="3.7" ry="5"/><ellipse cx="64" cy="43" rx="3.7" ry="5"/></g>';
-const ghost = (hem) => `<path d="M48 24C64 24 73 36 74 50C74.5 57 77 61 80 65C84 70 87 80 88 100${hem}C11 88 13.5 77 17 69C19.5 63.5 21.5 57 22 50C23 36 32 24 48 24Z" fill="#fff"/>${EYES}`;
-const FLYING = ghost("Q90 113 80 108Q70 102 59 108Q49 114 39 108Q28 102 18 108Q8 113 10 100");
-const SITTING = `<g transform="translate(1.7 13.3) rotate(14 48 52) scale(1.1)">${ghost("V130H10V100")}</g>`;
-// 届いた瞬間だけ、黄色い丸がベルになって鳴る。アプリアイコンの丸は変えない
-const BELL_DOT = '<g class="dot"><circle class="round" cx="82" cy="18" r="11.65" fill="#ffd84d"/><g class="bell"><circle cx="82" cy="27.6" r="3.6" fill="#f0a32e"/><circle cx="82" cy="7.4" r="2.4" fill="#ffd84d"/><path d="M82 7.5C88.2 7.5 90.6 12 90.6 17C90.6 21.5 91.6 23 93.4 24.6C94.6 25.8 94 27.4 92.4 27.4H71.6C70 27.4 69.4 25.8 70.6 24.6C72.4 23 73.4 21.5 73.4 17C73.4 12 75.8 7.5 82 7.5Z" fill="#ffd84d"/></g></g>';
+// 形はアプリアイコンのおばけと同じ
+const GHOST = '<path d="M31 45C32 28 42 16 56 16C71 16 80 29 79 45C78 61 69 76 55 84C50 87 45 85 45 80C45 77 42 76 38 77C33 79 29 77 29 72C29 69 26 68 22 69C17 70 14 66 16 62C17 58 22 58 25 55.5C29 52 30.5 49 31 45Z" fill="#fff"/><g class="eyes"><g transform="rotate(10 61 39)" fill="#24473b"><ellipse cx="53" cy="39" rx="5.5" ry="7.8"/><ellipse cx="69" cy="39" rx="5.5" ry="7.8"/></g></g>';
+// アプリアイコンのベル。届いた瞬間に鳴る
+const BELL = '<g class="bell"><circle cy="14" r="4.5" fill="#f5a62b"/><circle cy="-15" r="3" fill="#ffd84d"/><path d="M-14 11C-10 7-10 3-10-3C-10-10-6-14 0-14S10-10 10-3C10 3 10 7 14 11Q14 13 12 13H-12Q-14 13-14 11Z" fill="#ffd84d"/></g>';
 
 // 用件を送った同僚と、受け取る自分
 const face = (back, hair, clothes, extra) => `<g clip-path="url(#round)"><rect width="100" height="100" fill="${back}"/>${extra}<path d="M14 104C14 78 32 70 50 70S86 78 86 104Z" fill="${clothes}"/><rect x="42" y="58" width="16" height="18" rx="8" fill="#eebb94"/><ellipse cx="50" cy="47" rx="20" ry="22" fill="#f8cfae"/><path d="M28 48C25 24 38 18 51 18C67 18 76 28 72 48C68 37 60 34 51 34C41 34 33 37 28 48Z" fill="${hair}"/><g fill="#2a2f3a"><circle cx="42" cy="50" r="2.8"/><circle cx="58" cy="50" r="2.8"/></g><path d="M44 58Q50 63 56 58" fill="none" stroke="#2a2f3a" stroke-width="2.6" stroke-linecap="round"/></g>`;
@@ -143,13 +139,14 @@ const scenery = (sky, hill) => `
 $("#grey").innerHTML = scenery("day", "hill");
 $("#mint").innerHTML = scenery("mint-day", "mint-hill");
 $("#pile").innerHTML = PILE.map(({ art }) => `<g class="card">${art}</g>`).join("");
-$("#ghost").innerHTML = FLYING;
+$("#ghost").innerHTML = GHOST;
 $("#rings").innerHTML = '<rect fill="none" stroke="#fff" stroke-width="5"/>'.repeat(2);
 
 // 自分宛ての1枚。落ちてくる紙から通知へ、形を変えながら最後まで残る。
 // おばけが届けるまで、アイコンは課題票のまま
 const TILE = 62;
-$("#mine").innerHTML = `<rect class="sheet" rx="23" fill="#0b7551"/><g class="tile"><g class="task">${TASK}</g><g class="resident" style="display:none"><g clip-path="url(#rounded)"><rect width="100" height="100" fill="#4fd1a1"/>${SITTING}</g>${BELL_DOT}</g></g><g class="to">${ME}</g><rect class="title" y="-21" height="14" rx="7" fill="#fff"/><rect class="body" y="8" height="11" rx="5.5" fill="#fff" fill-opacity=".55"/>
+const GHOST_IN_ICON = 0.93;
+$("#mine").innerHTML = `<rect class="sheet" rx="23" fill="#0b7551"/><g class="tile"><g class="task">${TASK}</g><g class="resident" style="display:none"><rect width="100" height="100" rx="25" fill="#4fd1a1"/><g transform="translate(-2 9.5) scale(${GHOST_IN_ICON})">${GHOST}</g>${BELL}</g></g><g class="to">${ME}</g><rect class="title" y="-21" height="14" rx="7" fill="#fff"/><rect class="body" y="8" height="11" rx="5.5" fill="#fff" fill-opacity=".55"/>
   <g class="from"><path d="M-62 -168H62Q110 -168 110 -120T62 -72H16L0 -54L-16 -72H-62Q-110 -72 -110 -120T-62 -168Z" fill="#fff"/><g transform="translate(-97 -154) scale(.68)">${COLLEAGUE}</g><path d="M-14 -120H13M3 -131L14 -120L3 -109" fill="none" stroke="#0b7551" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(29 -154) scale(.68)">${ME}</g></g>`;
 function shapeMine({ w, h }) {
   const left = -w / 2;
@@ -213,7 +210,7 @@ function layoutScenery(t) {
   put("#menubar", `translate(0 ${(1 - bar) * -40})`, bar);
 }
 
-const GHOST_TALL = 84;
+const GHOST_TALL = 69;
 // x, y は裾の位置
 function ghostAt(t) {
   const fly = move(within(t, CUT.fly));
@@ -221,11 +218,11 @@ function ghostAt(t) {
   // 出てきた勢いで伸び縮みし、飛ぶ前に一度しゃがむ
   const settle = risen > 0 ? 0.12 * Math.exp(-5 * risen) * Math.sin(risen * 15) : 0;
   const crouch = 0.09 * pulse(span(t, CUT.fly[0] - 0.22, 0.4));
-  const goal = BANNER.y + BANNER.h / 2 - 5 + GHOST_TALL * 2.3;
+  const goal = BANNER.y + BANNER.h / 2 - 5 + GHOST_TALL * 2.8;
   return {
     x: mix(720, BANNER.x, fly) - 70 * pulse(fly),
     y: mix(mix(1330, 830, pop(within(t, CUT.rise))), goal, fly) + 6 * Math.sin(t * 3.4),
-    scale: mix(4.2, 2.3, fly),
+    scale: mix(5.1, 2.8, fly),
     squash: 1 - settle - crouch,
     lean: 13 * pulse(fly),
   };
@@ -256,12 +253,12 @@ function layoutDelivery(t) {
 
   // 届け終えたおばけは、通知のアイコンの中に収まる
   const x = mix(carrier.x, mine.x - mine.w / 2 + 17 + TILE / 2, dive);
-  const y = mix(carrier.y, mine.y + TILE / 2, dive) + 70 * pulse(dive);
-  const scale = mix(carrier.scale, TILE / 105, dive);
-  put("#ghost", `translate(${x} ${y}) rotate(${carrier.lean}) scale(${scale * (2 - carrier.squash)} ${scale * carrier.squash}) translate(-48 -108)`, t >= CUT.rise[0] && delivered < 0 ? 1 : 0);
+  const y = mix(carrier.y, mine.y + TILE * 0.385, dive) + 70 * pulse(dive);
+  const scale = mix(carrier.scale, (TILE / 100) * GHOST_IN_ICON, dive);
+  put("#ghost", `translate(${x} ${y}) rotate(${carrier.lean}) scale(${scale * (2 - carrier.squash)} ${scale * carrier.squash}) translate(-56 -85)`, t >= CUT.rise[0] && delivered < 0 ? 1 : 0);
   // 持ち上げる間は見上げ、飛ぶ間は行き先を見る
   const blink = 0.9 * pulse(span(t, CUT.rise[1] + 0.05, 0.16));
-  set($("#ghost .eyes"), { transform: `translate(${3 * within(t, CUT.fly)} ${(t < CUT.rise[1] ? -5 : -2) + 43 * blink}) scale(1 ${1 - blink})` });
+  set($("#ghost .eyes"), { transform: `translate(${within(t, CUT.fly)} ${(t < CUT.rise[1] ? -5 : -2) + 39 * blink}) scale(1 ${1 - blink})` });
 
   shapeMine(mine);
   // 最後は Mac の通知と同じように、右へ引っ込む
@@ -273,14 +270,11 @@ function layoutDelivery(t) {
   $("#mine .task").style.display = delivered < 0 ? "" : "none";
   $("#mine .resident").style.display = delivered >= 0 ? "" : "none";
   const badge = Math.max(0, pop(span(delivered, 0, 0.45)));
-  const bell = enter(span(delivered, 0.05, 0.25)) * (1 - move(span(delivered, 1.25, 0.3)));
+  const loud = enter(span(delivered, 0.05, 0.25)) * (1 - move(span(delivered, 1.25, 0.3)));
   const ringing = Math.max(0, delivered - 0.1);
-  const swing = 34 * bell * Math.exp(-1.6 * ringing) * Math.sin(ringing * 21);
-  // 上端を支点に揺らす
-  set($("#mine .dot"), { transform: `translate(82 18) scale(${badge * (1 + 1.3 * bell)}) rotate(${swing} 0 -11.65) translate(-82 -18)` });
-  // 丸はベルの胴の内側まで縮み、ベルが丸の中から広がる
-  set($("#mine .round"), { r: mix(11.65, 7, bell) });
-  set($("#mine .bell"), { transform: `translate(82 18) scale(${bell}) translate(-82 -18)` });
+  const swing = 34 * loud * Math.exp(-1.6 * ringing) * Math.sin(ringing * 21);
+  // 鳴る間だけ大きくなり、上端を支点に揺れる
+  set($("#mine .bell"), { transform: `translate(84 21) rotate(18) scale(${0.8 * badge * (1 + 0.9 * loud)}) rotate(${swing} 0 -15)` });
 
   [...$("#rings").children].forEach((ring, i) => {
     const p = span(delivered, i * 0.2, 0.9);
