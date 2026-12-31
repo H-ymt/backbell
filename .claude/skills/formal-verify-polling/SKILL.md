@@ -1,6 +1,6 @@
 ---
 name: formal-verify-polling
-description: Backbell が同じ Backlog お知らせを二度通知しないかを、TLA+ のモデル検査で全順序について調べる。run_poll_cycle、set_host、set_poll_interval、check_now、spawn_poll_loop、poll_once、spawn_show、open_item、open_click_target、mark_read、list_unread、DedupState、state.json の読み書きを変えるとき、または確認の開始元を増やすときに使う。
+description: Backbell が同じ Backlog お知らせを二度通知しないかを、TLA+ のモデル検査で全順序について調べる。run_poll_cycle、set_host、set_poll_interval、check_now、spawn_poll_loop、poll_once、spawn_show、open_item、mark_notification_read、open_click_target、mark_read、list_unread、DedupState、state.json の読み書きを変えるとき、または確認の開始元を増やすときに使う。
 ---
 
 # 重複通知の形式検証
@@ -42,9 +42,9 @@ description: Backbell が同じ Backlog お知らせを二度通知しないか�
 | `Store` | `run_poll_cycle` の `Ok` 分岐のロック区間（`guard.persisted.dedup = dedup`、`save_persisted_state`、`src-tauri/src/poller.rs` `list_unread`） |
 | `Enqueue` | `run_poll_cycle` の `guard.due_notifications(...)`（`src-tauri/src/throttle.rs` `Throttle::admit`。超えた分をためる）と `spawn_show(...)`。送信を別のタスクに任せ、確認は先に終わる |
 | `Show` | `spawn_show` のタスクが `os_notification::show` で送る 1 件分。`PollControl.running` を持たないので、次の確認のどの区間とも重なる |
-| `MarkAtServer` | `src-tauri/src/lib.rs` `open_item` の POST が Backlog に届いた時点。`PollControl.running` を持たないので、確認のどの区間とも重なる。開始元は `open_notification_by_id`（一覧とトレイ）と `open_click_target`（通知のクリック） |
-| `MarkDone` | `open_item` の `guard.mark_read(...)`。`read_ids` に足し、`recent` から外す |
-| `MarkResponseLost` | `open_item` の `Err` 分岐のうち、Backlog では既読になっていた場合。`open_error` だけを書く |
+| `MarkAtServer` | `src-tauri/src/lib.rs` `mark_as_read` の POST が Backlog に届いた時点。`PollControl.running` を持たないので、確認のどの区間とも重なる。開始元は `open_notification`（一覧とモーダル）、`mark_notification_read`（モーダルの「既読にして次へ」）、`open_notification_by_id`（トレイ）、`open_click_target`（通知のクリック） |
+| `MarkDone` | `open_item` と `mark_notification_read` の `mark_read(...)`。`read_ids` に足し、`recent` から外す |
+| `MarkResponseLost` | `open_item` と `mark_notification_read` の失敗のうち、Backlog では既読になっていた場合。`open_item` が `open_error` を書くほかは何も変えない |
 | `SaveSettings` | `set_host` が `PollControl.running` を持つ区間と、その中の `src-tauri/src/poller.rs` `replace_settings`。スペースが同じなら `persisted.dedup` に触れない。`set_poll_interval` も `replace_settings` を呼ぶが、スペースを変えない |
 | `Restart` | 終了と再起動。`RuntimeState::new` が `load_persisted_state` で読み戻す。`read_ids` と `recent` は空になる |
 

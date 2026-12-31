@@ -90,6 +90,43 @@ PR = [
 PR_NO_URL = [pull_request(22, 9, "リポジトリ不明の PR", repository=False, issue=True), *PR]
 
 
+LONG_BODY = "\n".join(
+    [
+        "確認しました。次の点を直してください。",
+        "",
+        "* 手順は https://example.com/docs/a_(b)?q=1#top。を見てください",
+        "* [[資料>https://example.com/files/1]] と（https://example.com/x）も参照",
+        "",
+        *[f"{n} 行目の説明です。" for n in range(1, 81)],
+        "ここが本文の最後です。",
+    ]
+)
+LONG = [
+    {
+        "id": 30,
+        "alreadyRead": False,
+        "reason": 2,
+        "issue": {"issueKey": "LONG-1", "summary": "長いコメント"},
+        "comment": {"content": LONG_BODY},
+        "sender": {"name": "sender-d"},
+        "created": "2026-01-01T00:04:00Z",
+    },
+    *WITH_NEW,
+]
+LONG_NEW = [
+    {
+        "id": 31,
+        "alreadyRead": False,
+        "reason": 1,
+        "issue": {"issueKey": "LONG-2", "summary": "本文のないお知らせ"},
+        "comment": None,
+        "sender": {"name": "sender-e"},
+        "created": "2026-01-01T00:05:00Z",
+    },
+    *LONG,
+]
+
+
 def lp() -> list[dict]:
     """LP に載せる実画面の撮影用。「3分前」のような表示になるよう、時刻は起動時から数える。"""
     rows = [
@@ -129,7 +166,7 @@ def stream(seconds: float) -> list[dict]:
     ] + many(1100)
 
 
-PAYLOADS = {"many": many(1100), "many-new": many(1101), "pr": PR, "pr-no-url": PR_NO_URL, "lp": lp()}
+PAYLOADS = {"many": many(1100), "many-new": many(1101), "pr": PR, "pr-no-url": PR_NO_URL, "long": LONG, "long-new": LONG_NEW, "lp": lp()}
 # GET は成功する応答の変種。slow は未読一覧を先に決めてから遅れて返し、mark-500 は既読化だけ失敗させる。
 GET_OK = {"ok", "slow", "mark-500", "stream", *PAYLOADS}
 SLOW_SECONDS = 8

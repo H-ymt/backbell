@@ -186,12 +186,7 @@ fn to_item(host: &str, item: &Notification) -> NotificationItem {
         url: notification_target_url(host, item).unwrap_or_else(|_| format!("https://{host}/")),
         created: item.created.clone(),
         sender_name: item.sender.as_ref().and_then(|sender| sender.name.clone()),
-        body: item
-            .comment
-            .as_ref()
-            .and_then(|comment| comment.content.clone())
-            .filter(|content| !content.is_empty())
-            .map(|content| content.chars().take(120).collect()),
+        body: item.comment_text().map(str::to_owned),
     }
 }
 
@@ -416,6 +411,7 @@ pub fn notification_body(item: &Notification) -> String {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ClickTarget {
     /// `host` はお知らせのスペース。クリックするまでに接続先が変わっていることがある。
+    /// `item` の本文は開くのに使わず、長いことがあるので OS に預けない。
     Item {
         host: String,
         item: Box<NotificationItem>,
@@ -447,7 +443,10 @@ pub fn build_os_notifications(
                 body: notification_body(item),
                 target: ClickTarget::Item {
                     host: host.to_owned(),
-                    item: Box::new(to_item(host, item)),
+                    item: Box::new(NotificationItem {
+                        body: None,
+                        ..to_item(host, item)
+                    }),
                 },
             })
             .collect();
@@ -519,6 +518,7 @@ mod tests {
             }),
             repository: None,
             pull_request: None,
+            pull_request_comment: None,
             sender: sender.map(|name| Sender {
                 name: Some(name.to_string()),
                 user_id: None,
@@ -561,6 +561,28 @@ mod tests {
         assert_eq!(listed.key.as_deref(), Some("PR #8"));
         assert_eq!(listed.summary, "課題付きの PR");
         assert_eq!(listed.url, "https://a.backlog.jp/git/PROJ/sample-app/pullRequests/8");
+    }
+
+    #[test]
+    fn listed_body_keeps_the_whole_comment() {
+        let long = format!("1 行目\n{}\n最後の行", "あ".repeat(5000));
+        let item = sample_notification(1, "PROJ-1", None, Some(&long));
+        assert_eq!(to_item("a.backlog.jp", &item).body, Some(long));
+    }
+
+    #[test]
+    fn pull_request_comment_is_listed_as_body() {
+        let items = parse_notifications(
+            r#"[{
+                "id": 21, "alreadyRead": false, "reason": 11,
+                "comment": null,
+                "pullRequest": { "number": 8, "summary": "PR の件名" },
+                "pullRequestComment": { "id": 210, "content": "レビューしました" }
+            }]"#,
+        )
+        .unwrap();
+        let listed = to_item("a.backlog.jp", &items[0]);
+        assert_eq!(listed.body.as_deref(), Some("レビューしました"));
     }
 
     #[test]
@@ -616,7 +638,10 @@ mod tests {
             .iter()
             .map(|item| ClickTarget::Item {
                 host: "a.backlog.jp".into(),
-                item: Box::new(item.clone()),
+                item: Box::new(NotificationItem {
+                    body: None,
+                    ..item.clone()
+                }),
             })
             .collect();
         assert_eq!(targets, listed);

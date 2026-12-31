@@ -5,7 +5,7 @@
 ## Sub-features
 
 - `notify-front`: Backbell が前面にあるときも、バナーが出る。
-- `notify-open-one`: 1 件の通知を押すと、一覧の行を選んだときと同じ URL が開き、Backlog でも既読になる。
+- `notify-open-one`: 1 件の通知を押すと、一覧の「↗」を押したときと同じ URL が開き、Backlog でも既読になる。
 - `notify-open-pr`: PR の通知は `PR #<番号>` と PR の件名を出し、押すとその PR が開く。
 - `notify-open-summary`: 新着が 3 件以上のときのまとめ通知を押すと、お知らせ画面が開く。どのお知らせも既読にならない。
 - `notify-throttle`: 続けて届いたとき、個別の通知は 1 分に 2 通まで。残りはため、1 分たった後の確認でまとめて出す。待つ間に既読になったものは出さない。

@@ -3,7 +3,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { appearanceScene, type Scheme } from "./appearance-scene";
 import { icon } from "./icons";
+import {
+  notificationModalHtml,
+  setupNotificationModal,
+  type NotificationModal,
+} from "./notification-modal";
 import "./styles.css";
+import { formatAbsoluteTime, formatRelativeTime } from "./time";
 import type {
   Appearance,
   AppStatus,
@@ -14,6 +20,8 @@ import type {
 
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const RELATIVE_TIME_TICK_MS = 60 * 1000;
+/** 見えるのは 2 行だけだが、スクリーンリーダーは行の文字をすべて読むので、2 行に足りる長さで切る。 */
+const MAX_ROW_BODY_CHARS = 300;
 const INTERVAL_PRESETS = [
   { label: "10秒", secs: 10 },
   { label: "30秒", secs: 30 },
@@ -40,6 +48,7 @@ const shownValues: Record<SettingField, string> = { host: "", "api-key": "", int
 const savingValues = new Map<SettingField, string>();
 let currentNotifications: NotificationItem[] = [];
 let currentStatus: AppStatus | null = null;
+let modal: NotificationModal;
 let latestRefresh = 0;
 
 function el<T extends HTMLElement>(id: string): T {
@@ -210,6 +219,7 @@ function renderShell(): void {
         </section>
       </div>
     </div>
+    ${notificationModalHtml}
   `;
 }
 
@@ -223,6 +233,9 @@ function setTab(tab: TabId): void {
   currentTab = tab;
   closeSnoozeMenu();
   const inbox = tab === "inbox";
+  if (!inbox) {
+    modal.close();
+  }
   el("tab-inbox").setAttribute("aria-current", inbox ? "page" : "false");
   el("tab-settings").setAttribute("aria-current", inbox ? "false" : "page");
   el("tab-inbox").classList.toggle("active", inbox);
@@ -347,74 +360,6 @@ function applySettings(settings: PublicSettings): void {
   syncIntervalPresetButtons();
 }
 
-function formatAbsoluteTime(value: string | null): string | null {
-  if (!value) {
-    return null;
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-  return new Intl.DateTimeFormat("ja-JP", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function formatShortTime(date: Date): string {
-  const thisYear = date.getFullYear() === new Date().getFullYear();
-  return new Intl.DateTimeFormat("ja-JP", {
-    year: thisYear ? undefined : "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-/** 日付が何回変わったか。経過時間ではなく暦で数える。 */
-function calendarDaysSince(date: Date): number {
-  const today = new Date().setHours(0, 0, 0, 0);
-  const day = new Date(date).setHours(0, 0, 0, 0);
-  return Math.round((today - day) / 86_400_000);
-}
-
-function formatRelativeTime(value: string | null): string | null {
-  if (!value) {
-    return null;
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-  const diffSecs = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (diffSecs < 0) {
-    return formatShortTime(date);
-  }
-  if (diffSecs < 60) {
-    return "たった今";
-  }
-  const diffMins = Math.floor(diffSecs / 60);
-  if (diffMins < 60) {
-    return `${diffMins}分前`;
-  }
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) {
-    return `${diffHours}時間前`;
-  }
-  const diffDays = calendarDaysSince(date);
-  if (diffDays === 1) {
-    return "昨日";
-  }
-  if (diffDays < 7) {
-    return `${diffDays}日前`;
-  }
-  return formatShortTime(date);
-}
-
 function refreshRelativeTimes(): void {
   const nodes = document.querySelectorAll<HTMLTimeElement>("ul.notifications time.item-time");
   for (const node of nodes) {
@@ -441,25 +386,42 @@ function applyEmptyState(
   el("notifications-empty").hidden = !empty || !settings.apiKeySet || !checked;
 }
 
+function notificationIdOf(node: Element | null): number | null {
+  const row = node?.closest<HTMLElement>("ul.notifications > li");
+  return row ? Number(row.dataset.notificationId) : null;
+}
+
+/** `items` で `openedId` だった行にフォーカスする。消えていれば次の行、次もなければ前の行に移す。 */
+function focusNotification(items: readonly NotificationItem[], openedId: number): void {
+  const index = items.findIndex((item) => item.id === openedId);
+  const candidates = [...items.slice(index), ...items.slice(0, index).reverse()];
+  const shownIds = new Set(currentNotifications.map((item) => item.id));
+  const target = candidates.find((item) => shownIds.has(item.id));
+  const node = target
+    ? document.querySelector<HTMLElement>(
+        `ul.notifications > li[data-notification-id="${target.id}"] .item-main`,
+      )
+    : el("check-now");
+  node?.focus();
+}
+
 function renderNotifications(items: NotificationItem[]): void {
+  const previous = currentNotifications;
+  const focusedId = notificationIdOf(document.activeElement);
   currentNotifications = items;
   const list = el<HTMLUListElement>("notifications-list");
   list.innerHTML = "";
-  for (const item of items) {
+  for (const [index, item] of items.entries()) {
     const li = document.createElement("li");
+    li.dataset.notificationId = String(item.id);
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "item";
-    button.setAttribute("data-notification-id", String(item.id));
-    button.title = "ブラウザで開く";
+    button.className = "item-main";
     button.innerHTML = `
       <div class="item-meta">
         <span class="item-key"></span>
         <span class="item-reason"></span>
-        <span class="item-end">
-          <time class="item-time"></time>
-          ${icon("arrow-up-right", 16)}
-        </span>
+        <time class="item-time"></time>
       </div>
       <div class="item-title"></div>
       <div class="item-body"></div>
@@ -481,7 +443,7 @@ function renderNotifications(items: NotificationItem[]): void {
       titleEl.textContent = item.summary;
     }
     if (bodyEl) {
-      const trimmedBody = item.body?.trim() ?? "";
+      const trimmedBody = item.body?.trim().slice(0, MAX_ROW_BODY_CHARS) ?? "";
       const sender = item.senderName?.trim() ?? "";
       if (sender && trimmedBody) {
         const senderSpan = document.createElement("span");
@@ -509,17 +471,27 @@ function renderNotifications(items: NotificationItem[]): void {
         timeEl.title = abs;
       }
     }
-    button.addEventListener("click", (event) => {
+    button.addEventListener("click", () => modal.open(items, index));
+
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.className = "item-open";
+    openButton.title = "Backlogで開く";
+    openButton.setAttribute("aria-label", `${item.key ?? item.summary} をBacklogで開く`);
+    openButton.innerHTML = icon("arrow-up-right", 16);
+    openButton.addEventListener("click", (event) => {
       // ダブルクリックの 2 回目は、1 件目が消えて繰り上がった別のお知らせに当たり、既読にしてしまう。
       if (event.detail > 1) {
         return;
       }
-      void invoke("open_notification", { id: item.id }).catch((err: unknown) => {
-        setError(String(err));
-      });
+      // 失敗は refresh が open-error に出す。
+      void invoke("open_notification", { item }).catch(() => {});
     });
-    li.appendChild(button);
+    li.append(button, openButton);
     list.appendChild(li);
+  }
+  if (focusedId !== null) {
+    focusNotification(previous, focusedId);
   }
 }
 
@@ -856,6 +828,16 @@ function handleKeydown(event: KeyboardEvent): void {
     setTab("settings");
     return;
   }
+  if (modal.isOpen) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      modal.close();
+    } else if (!mod && !event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      event.preventDefault();
+      modal.move(event.key === "ArrowLeft" ? -1 : 1);
+    }
+    return;
+  }
   if (event.key === "Escape") {
     const snoozeMenu = el("snooze-menu");
     if (!snoozeMenu.hidden) {
@@ -876,13 +858,14 @@ function handleKeydown(event: KeyboardEvent): void {
     currentNotifications.length > 0
   ) {
     const items = Array.from(
-      document.querySelectorAll<HTMLButtonElement>("ul.notifications button.item"),
+      document.querySelectorAll<HTMLButtonElement>("ul.notifications .item-main"),
     );
     if (items.length === 0) {
       return;
     }
     event.preventDefault();
-    const activeIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+    const activeId = notificationIdOf(document.activeElement);
+    const activeIndex = currentNotifications.findIndex((item) => item.id === activeId);
     const nextIndex =
       event.key === "ArrowDown"
         ? activeIndex < 0
@@ -897,6 +880,7 @@ function handleKeydown(event: KeyboardEvent): void {
 
 async function main(): Promise<void> {
   renderShell();
+  modal = setupNotificationModal(focusNotification);
   setTab(location.hash === "#settings" ? "settings" : "inbox");
 
   el("tab-inbox").addEventListener("click", () => setTab("inbox"));
@@ -983,7 +967,10 @@ async function main(): Promise<void> {
   await listen("status-changed", () => {
     void refresh();
   });
-  await listen("window-closing", commitFocusedField);
+  await listen("window-closing", () => {
+    commitFocusedField();
+    modal.close();
+  });
   await listen<string>("show-tab", (event) => {
     if (event.payload === "settings" || event.payload === "inbox") {
       setTab(event.payload);

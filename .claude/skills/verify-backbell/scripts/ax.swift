@@ -232,6 +232,21 @@ case ("fill", 5):
     let actual = string(field, kAXValueAttribute)
     let masked = string(field, kAXSubroleAttribute) == kAXSecureTextFieldSubrole
     guard masked ? actual.count == args[4].count : actual == args[4] else { fail("入力が反映されない") }
+case ("focused", 3):
+    // アプリが前面にないと AXFocusedUIElement は空なので、画面の要素から探す。
+    let web = windows(app).flatMap(descendants).filter { role($0) != "AXWebArea" }
+    guard let node = web.last(where: { string($0, kAXFocusedAttribute) == "1" }) else { fail("フォーカスがない") }
+    print("\(role(node)) \(name(node))")
+case ("key", 4):
+    let codes: [String: CGKeyCode] = [
+        "escape": 53, "return": 36, "space": 49, "tab": 48, "left": 123, "right": 124, "down": 125, "up": 126,
+    ]
+    guard let code = codes[args[3]] else { fail("不明なキー: \(args[3])", 2) }
+    // ほかのアプリに入力しないよう、このプロセスだけに送る。
+    for down in [true, false] {
+        CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)!.postToPid(pid)
+        usleep(50_000)
+    }
 case ("close", 3):
     guard let window = windows(app).first, let button = element(window, kAXCloseButtonAttribute) else {
         fail("閉じるボタンがない")
