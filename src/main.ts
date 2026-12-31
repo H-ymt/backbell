@@ -8,6 +8,7 @@ import {
   setupNotificationModal,
   type NotificationModal,
 } from "./notification-modal";
+import { remindersHtml, setupReminders, type ReminderControls } from "./reminders";
 import "./styles.css";
 import { formatAbsoluteTime, formatRelativeTime } from "./time";
 import type {
@@ -16,6 +17,7 @@ import type {
   ConnectionTestResult,
   NotificationItem,
   PublicSettings,
+  Reminder,
 } from "./types";
 
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -49,6 +51,7 @@ const savingValues = new Map<SettingField, string>();
 let currentNotifications: NotificationItem[] = [];
 let currentStatus: AppStatus | null = null;
 let modal: NotificationModal;
+let reminders: ReminderControls;
 let latestRefresh = 0;
 
 function el<T extends HTMLElement>(id: string): T {
@@ -219,6 +222,7 @@ function renderShell(): void {
         </section>
       </div>
     </div>
+    ${remindersHtml}
     ${notificationModalHtml}
   `;
 }
@@ -232,6 +236,7 @@ function setTab(tab: TabId): void {
   commitFocusedField();
   currentTab = tab;
   closeSnoozeMenu();
+  reminders.closeMenu();
   const inbox = tab === "inbox";
   if (!inbox) {
     modal.close();
@@ -369,6 +374,7 @@ function refreshRelativeTimes(): void {
       node.textContent = rel;
     }
   }
+  reminders.refreshLabels();
 }
 
 function applyEmptyState(
@@ -475,7 +481,7 @@ function renderNotifications(items: NotificationItem[]): void {
 
     const openButton = document.createElement("button");
     openButton.type = "button";
-    openButton.className = "item-open";
+    openButton.className = "item-action";
     openButton.title = "Backlogで開く";
     openButton.setAttribute("aria-label", `${item.key ?? item.summary} をBacklogで開く`);
     openButton.innerHTML = icon("arrow-up-right", 16);
@@ -489,20 +495,24 @@ function renderNotifications(items: NotificationItem[]): void {
         void refresh();
       });
     });
-    li.append(button, openButton);
+    li.append(button);
+    reminders.addTo(li, item);
+    li.append(openButton);
     list.appendChild(li);
   }
   if (focusedId !== null) {
     focusNotification(previous, focusedId);
   }
+  reminders.followRow();
 }
 
 async function refresh(): Promise<void> {
   const current = ++latestRefresh;
-  const [status, settings, notifications, openError] = await Promise.all([
+  const [status, settings, notifications, reserved, openError] = await Promise.all([
     invoke<AppStatus>("get_status"),
     invoke<PublicSettings>("get_settings"),
     invoke<NotificationItem[]>("get_recent_notifications"),
+    invoke<Reminder[]>("get_reminders"),
     invoke<string | null>("get_open_error"),
   ]);
   // 先に始めた取得が後から届くと、外したお知らせが戻って見える。
@@ -511,6 +521,7 @@ async function refresh(): Promise<void> {
   }
   applyStatus(status);
   applySettings(settings);
+  reminders.update(reserved);
   renderNotifications(notifications);
   applyEmptyState(notifications, settings, status);
   showOpenError(openError ?? "");
@@ -840,6 +851,10 @@ function handleKeydown(event: KeyboardEvent): void {
     }
     return;
   }
+  if (reminders.isMenuOpen) {
+    reminders.handleMenuKey(event);
+    return;
+  }
   if (event.key === "Escape") {
     const snoozeMenu = el("snooze-menu");
     if (!snoozeMenu.hidden) {
@@ -883,6 +898,7 @@ function handleKeydown(event: KeyboardEvent): void {
 async function main(): Promise<void> {
   renderShell();
   modal = setupNotificationModal(focusNotification);
+  reminders = setupReminders((id) => focusNotification(currentNotifications, id));
   setTab(location.hash === "#settings" ? "settings" : "inbox");
 
   el("tab-inbox").addEventListener("click", () => setTab("inbox"));
@@ -939,7 +955,7 @@ async function main(): Promise<void> {
     event.stopPropagation();
     toggleSnoozeMenu();
   });
-  for (const option of document.querySelectorAll<HTMLButtonElement>(".snooze-option")) {
+  for (const option of document.querySelectorAll<HTMLButtonElement>("#snooze-menu button")) {
     option.addEventListener("click", () => {
       void pauseFor(Number(option.dataset.snoozeMinutes));
     });
@@ -971,6 +987,7 @@ async function main(): Promise<void> {
   });
   await listen("window-closing", () => {
     commitFocusedField();
+    reminders.closeMenu();
     modal.close();
   });
   await listen<string>("show-tab", (event) => {

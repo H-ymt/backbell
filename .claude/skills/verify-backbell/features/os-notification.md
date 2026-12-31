@@ -81,7 +81,7 @@ control-backbell notifications --toggle    # 「新着お知らせ 4 件」が 1
 
 - `restarted.mock.log` の POST は `12/markAsRead`、`1101/markAsRead` の順の 2 件だけ。
 - ブラウザで `https://example.backlog.jp/view/PROJ-3` と `https://example.backlog.jp/view/MANY-1101` が開く。未ログインならログイン画面に移り、URL の `url=` に同じ行き先が入る。
-- PR の通知の題名は `Backlog: PR #8（PRにコメント）`、本文は PR の件名と送信者。付いている課題 `PROJ-9` は出ない。
+- PR の通知の題名は `Backlog: PR #8（PRにコメント）`、本文は PR の件名、送信者、コメント。付いている課題 `PROJ-9` は出ない。
 
 ## Gotchas
 

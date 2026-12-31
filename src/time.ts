@@ -33,6 +33,19 @@ function calendarDaysSince(date: Date): number {
   return Math.round((today - day) / 86_400_000);
 }
 
+/** 再通知する時刻（UNIX 秒）を「15:30」「明日 9:00」「1/3 9:00」の形にする。 */
+export function formatReminderTime(at: number): string {
+  const date = new Date(at * 1000);
+  const time = new Intl.DateTimeFormat("ja-JP", { hour: "numeric", minute: "2-digit" }).format(
+    date,
+  );
+  const days = calendarDaysSince(date);
+  if (days === 0) {
+    return time;
+  }
+  return days === -1 ? `明日 ${time}` : `${date.getMonth() + 1}/${date.getDate()} ${time}`;
+}
+
 export function formatRelativeTime(value: string | null): string | null {
   if (!value) {
     return null;

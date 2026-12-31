@@ -1,6 +1,7 @@
 use crate::backlog::{reason_label, unread_only, BacklogClient, Notification, NotificationItem};
 use crate::dedup::{DedupResult, DedupState};
 use crate::error::ApiError;
+use crate::reminder::{RemindWhen, Reminder, Reminders};
 use crate::settings::{api_base_override, load_settings, save_settings, Settings};
 use crate::storage::{read_json, write_json};
 use crate::throttle::Throttle;
@@ -29,6 +30,8 @@ const RETRY_INTERVAL_SECS: u64 = 60;
 pub struct PersistedState {
     #[serde(default)]
     pub dedup: DedupState,
+    #[serde(default)]
+    pub reminders: Reminders,
     #[serde(default)]
     pub paused: bool,
     #[serde(default)]
@@ -64,15 +67,23 @@ impl PollStatusKind {
         }
     }
 
-    /// この状態で終わった確認から、次の自動確認までの秒数。
-    pub fn next_check_secs(self, interval: u64) -> u64 {
+    pub fn is_failure(self) -> bool {
         match self {
             Self::MissingKey
             | Self::AuthError
             | Self::NetworkError
             | Self::RateLimited
-            | Self::Error => interval.max(RETRY_INTERVAL_SECS),
-            Self::Idle | Self::Polling | Self::Paused | Self::Ok => interval,
+            | Self::Error => true,
+            Self::Idle | Self::Polling | Self::Paused | Self::Ok => false,
+        }
+    }
+
+    /// この状態で終わった確認から、次の自動確認までの秒数。
+    pub fn next_check_secs(self, interval: u64) -> u64 {
+        if self.is_failure() {
+            interval.max(RETRY_INTERVAL_SECS)
+        } else {
+            interval
         }
     }
 }
@@ -106,6 +117,8 @@ impl Default for AppStatus {
 #[derive(Debug, Clone)]
 pub struct PollOutcome {
     pub unread: Vec<Notification>,
+    /// 取得した範囲にあった既読の id。範囲より古いお知らせは、既読かどうか分からない。
+    pub read_ids: HashSet<u64>,
     pub new_notifications: Vec<Notification>,
     pub baseline_recorded: bool,
     pub full_check: FullCheck,
@@ -205,6 +218,7 @@ pub async fn poll_once(
         newest_id: fetched.first().map(|item| item.id),
         at: Instant::now(),
     };
+    let read_ids = fetched.iter().filter(|item| item.already_read).map(|item| item.id).collect();
     let unread = unread_only(fetched);
     let DedupResult {
         baseline_recorded,
@@ -212,6 +226,7 @@ pub async fn poll_once(
     } = dedup.apply(&unread);
     Ok(PollOutcome {
         unread,
+        read_ids,
         new_notifications,
         baseline_recorded,
         full_check,
@@ -300,6 +315,7 @@ impl RuntimeState {
         save_settings(&self.data_dir, &next)?;
         if next.host != self.settings.host {
             self.persisted.dedup = DedupState::default();
+            self.persisted.reminders = Reminders::default();
             self.recent.clear();
             self.full_check = None;
             self.throttle = Throttle::default();
@@ -350,6 +366,42 @@ impl RuntimeState {
         self.read_ids.insert(id);
         self.recent.retain(|item| item.id != id);
         self.status.unread_count = self.recent.len();
+        self.cancel_reminder(id);
+    }
+
+    /// 一覧にあるお知らせの再通知を予約し、その時刻を返す。
+    pub fn remind_later(&mut self, id: u64, when: RemindWhen) -> Result<i64, String> {
+        let item = self
+            .recent
+            .iter()
+            .find(|item| item.id == id)
+            .ok_or("このお知らせは、もう未読一覧にありません")?;
+        let at = when.timestamp(&Local::now());
+        let mut next = self.persisted.clone();
+        next.reminders.set(Reminder {
+            id,
+            at,
+            notification: item_notification(&self.settings.host, item.clone()),
+        });
+        save_persisted_state(&self.data_dir, &next)?;
+        self.persisted = next;
+        Ok(at)
+    }
+
+    pub fn cancel_reminder(&mut self, id: u64) {
+        if self.persisted.reminders.cancel(id) {
+            let _ = save_persisted_state(&self.data_dir, &self.persisted);
+        }
+    }
+
+    /// 一覧ごと取得した結果で予約を見直し、今出す再通知を返す。一時停止中は、再開するまで残す。
+    /// 返した予約は残らないので、続けて `persisted` を保存する。
+    pub fn due_reminders(&mut self, read_ids: &HashSet<u64>, now: i64) -> Vec<Reminder> {
+        self.persisted.reminders.cancel_read(read_ids);
+        if self.persisted.paused {
+            return Vec::new();
+        }
+        self.persisted.reminders.take_due(now)
     }
 
     pub fn clear_open_error(&mut self) {
@@ -373,26 +425,19 @@ impl RuntimeState {
 
 pub type SharedState = Arc<Mutex<RuntimeState>>;
 
-pub fn notification_title(item: &Notification) -> String {
-    let reason = reason_label(item.reason);
-    match item.key() {
-        Some(key) => format!("Backlog: {key}（{reason}）"),
-        None => format!("Backlog {reason}"),
+fn notification_title(item: &NotificationItem) -> String {
+    match &item.key {
+        Some(key) => format!("Backlog: {key}（{}）", item.reason_label),
+        None => format!("Backlog {}", item.reason_label),
     }
 }
 
-pub fn notification_body(item: &Notification) -> String {
-    let summary = item.summary_text();
-    let sender = item
-        .sender
-        .as_ref()
-        .and_then(|s| s.name.as_deref())
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
+fn notification_body(item: &NotificationItem) -> String {
+    let summary = &item.summary;
+    let sender = item.sender_name.as_deref().map(str::trim).filter(|s| !s.is_empty());
     let comment = item
-        .comment
-        .as_ref()
-        .and_then(|c| c.content.as_deref())
+        .body
+        .as_deref()
         .map(|s| s.split_whitespace().collect::<Vec<_>>().join(" "))
         .filter(|s| !s.is_empty())
         .map(|s| s.chars().take(80).collect::<String>());
@@ -401,7 +446,19 @@ pub fn notification_body(item: &Notification) -> String {
         (Some(name), Some(text)) => format!("{summary}\n{name}: {text}"),
         (Some(name), None) => format!("{summary}\n{name}"),
         (None, Some(text)) => format!("{summary}\n{text}"),
-        (None, None) => summary,
+        (None, None) => summary.clone(),
+    }
+}
+
+/// お知らせ 1 件の通知。
+fn item_notification(host: &str, item: NotificationItem) -> OsNotification {
+    OsNotification {
+        title: notification_title(&item),
+        body: notification_body(&item),
+        target: ClickTarget::Item {
+            host: host.to_owned(),
+            item: Box::new(NotificationItem { body: None, ..item }),
+        },
     }
 }
 
@@ -419,7 +476,7 @@ pub enum ClickTarget {
     Inbox,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct OsNotification {
     pub title: String,
     pub body: String,
@@ -438,17 +495,7 @@ pub fn build_os_notifications(
     if new_notifications.len() <= MAX_INDIVIDUAL_NOTIFICATIONS {
         return new_notifications
             .iter()
-            .map(|item| OsNotification {
-                title: notification_title(item),
-                body: notification_body(item),
-                target: ClickTarget::Item {
-                    host: host.to_owned(),
-                    item: Box::new(NotificationItem {
-                        body: None,
-                        ..to_item(host, item)
-                    }),
-                },
-            })
+            .map(|item| item_notification(host, to_item(host, item)))
             .collect();
     }
     let first = &new_notifications[0];
@@ -530,8 +577,9 @@ mod tests {
     #[test]
     fn formats_individual_notification_with_sender_and_comment() {
         let item = sample_notification(1, "PROJ-1", Some("田中"), Some("確認しました"));
-        assert_eq!(notification_title(&item), "Backlog: PROJ-1（コメント）");
-        assert_eq!(notification_body(&item), "件名-1\n田中: 確認しました");
+        let built = build_os_notifications("a.backlog.jp", &[item]);
+        assert_eq!(built[0].title, "Backlog: PROJ-1（コメント）");
+        assert_eq!(built[0].body, "件名-1\n田中: 確認しました");
     }
 
     #[test]
@@ -749,6 +797,69 @@ mod tests {
             sample_notification(2, "OTHER-2", None, None),
         ]);
         assert_eq!(listed_ids(&runtime), vec![1, 2]);
+    }
+
+    fn reminded_ids(runtime: &mut RuntimeState, read_ids: &[u64], now: i64) -> Vec<u64> {
+        runtime
+            .due_reminders(&read_ids.iter().copied().collect(), now)
+            .iter()
+            .map(|reminder| reminder.id)
+            .collect()
+    }
+
+    /// 未読 1, 2 を一覧に出し、どちらも 1 時間後に予約する。
+    fn runtime_with_reminders(dir: &Path) -> (RuntimeState, i64) {
+        let mut runtime = runtime_on(dir, "a.backlog.jp");
+        runtime.list_unread(&[
+            sample_notification(1, "PROJ-1", Some("田中"), Some("確認しました")),
+            sample_notification(2, "PROJ-2", None, None),
+        ]);
+        runtime.remind_later(1, RemindWhen::InOneHour).unwrap();
+        let at = runtime.remind_later(2, RemindWhen::InOneHour).unwrap();
+        (runtime, at)
+    }
+
+    #[test]
+    fn reminder_after_restart_is_the_same_as_the_first_notification() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, at) = runtime_with_reminders(dir.path());
+        let mut restarted = RuntimeState::new(dir.path().to_path_buf()).unwrap();
+        let reminders = restarted.due_reminders(&HashSet::new(), at);
+        let first = sample_notification(1, "PROJ-1", Some("田中"), Some("確認しました"));
+        assert_eq!(reminders[0].notification, build_os_notifications("a.backlog.jp", &[first])[0]);
+    }
+
+    #[test]
+    fn read_notification_is_not_reminded() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut runtime, at) = runtime_with_reminders(dir.path());
+        runtime.mark_read("a.backlog.jp", 1);
+        assert!(reminded_ids(&mut runtime, &[2], at).is_empty());
+
+        let mut restarted = RuntimeState::new(dir.path().to_path_buf()).unwrap();
+        assert_eq!(reminded_ids(&mut restarted, &[], at), [2], "アプリで既読にした予約は保存からも消える");
+    }
+
+    #[test]
+    fn reminder_waits_until_polling_resumes() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut runtime, at) = runtime_with_reminders(dir.path());
+        runtime.persisted.paused = true;
+        assert!(reminded_ids(&mut runtime, &[], at).is_empty());
+        runtime.persisted.paused = false;
+        assert_eq!(reminded_ids(&mut runtime, &[], at), [1, 2]);
+    }
+
+    #[test]
+    fn switching_space_discards_reminders() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut runtime, at) = runtime_with_reminders(dir.path());
+        let next = Settings {
+            host: "b.backlog.jp".into(),
+            ..runtime.settings.clone()
+        };
+        runtime.replace_settings(next).unwrap();
+        assert!(reminded_ids(&mut runtime, &[], at).is_empty());
     }
 
     #[test]

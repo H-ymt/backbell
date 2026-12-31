@@ -9,7 +9,8 @@ const SHAPES = {
   "chevron-down": `<path d="M6 9L12 15L18 9"/>`,
   "chevron-left": `<path d="M15 6L9 12L15 18"/>`,
   "chevron-right": `<path d="M9 6L15 12L9 18"/>`,
-  x: `<path d="M6 6L18 18M18 6L6 18"/>`,
+  clock: `<path d="M12 6L12 12L17 12M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2Z"/>`,
+  x: `<path d="M7 7L17 17M17 7L7 17"/>`,
 } as const;
 
 /** 描画後の線幅は、サイズによらず 1.5px になる。 */

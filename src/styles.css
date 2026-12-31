@@ -689,14 +689,20 @@ ul.notifications > li {
 }
 
 .item-main .item-meta {
+  padding-right: 52px;
+}
+.reserved .item-meta {
   padding-right: 24px;
+}
+.reserved .item-main {
+  padding-bottom: 42px;
 }
 
 .item-time {
   margin-left: auto;
 }
 
-.item-open {
+.item-action {
   position: absolute;
   top: 5px;
   right: 6px;
@@ -710,6 +716,23 @@ ul.notifications > li {
   color: var(--muted);
 }
 
+.item-remind {
+  right: 34px;
+}
+
+.item-reminder {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .item-main:focus-visible {
   outline: none;
   border-color: color-mix(in srgb, var(--ink) 28%, transparent);
@@ -721,7 +744,7 @@ ul.notifications > li {
     border-color: color-mix(in srgb, var(--ink) 18%, transparent);
     background: var(--card-hover);
   }
-  .item-open:where(:not(:disabled)):hover {
+  .item-action:where(:not(:disabled)):hover {
     background: var(--control-hover);
     color: var(--ink);
   }
@@ -774,6 +797,40 @@ ul.notifications > li {
 .item-sender {
   color: var(--ink-soft);
   font-weight: 600;
+}
+
+.reminder-menu {
+  position: fixed;
+  right: auto;
+  z-index: 40;
+}
+
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--menu);
+  box-shadow: 0 12px 28px var(--shadow);
+}
+
+/* 隠すと読み上げの対象から外れ、次に出した文言が読まれないので、見えなくするだけにする。 */
+.toast:not(.shown) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.toast p {
+  margin: 0;
+  line-height: 27px;
+  overflow-wrap: anywhere;
 }
 
 /* 前後に移動してもボタンの位置が動かないよう、本文の長さによらず同じ大きさにする。 */

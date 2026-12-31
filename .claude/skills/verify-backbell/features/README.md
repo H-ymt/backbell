@@ -12,6 +12,7 @@
 
 - [設定と接続テスト](settings-connection.md)
 - [未読一覧](unread-list.md)
+- [あとで知らせる](remind-later.md)
 - [エラー表示](error-states.md)
 - [メニューバー常駐](tray-resident.md)
 - [OS 通知](os-notification.md)

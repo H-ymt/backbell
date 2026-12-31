@@ -47,6 +47,14 @@ export interface NotificationItem {
   body: string | null;
 }
 
+export type RemindWhen = "inOneHour" | "tomorrowMorning";
+
+/** `at` は再通知する時刻（UNIX 秒）。 */
+export interface Reminder {
+  id: number;
+  at: number;
+}
+
 export interface ConnectionTestResult {
   ok: boolean;
   userName: string | null;
