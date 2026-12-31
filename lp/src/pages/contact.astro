@@ -3,7 +3,6 @@ import PageTitle from "../components/PageTitle.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import { EMPTY, KINDS, LIMITS, submit } from "../contact";
 import Layout from "../layouts/Layout.astro";
-import { REPOSITORY } from "../links";
 
 export const prerender = false;
 
@@ -123,10 +122,6 @@ const sent = !error && Astro.url.searchParams.has("sent");
             </div>
             <p class="first-note">個人で開発しているため、返信に数日かかることがあります</p>
           </form>
-          <p class="public">
-            <a href={`${REPOSITORY}/issues`}>GitHub の Issues</a>{" "}
-            でも受け付けています。書いた内容は誰でも見られるため、課題の内容や会社の情報は書かないでください。
-          </p>
         </>
       )}
     </div>
@@ -231,10 +226,5 @@ const sent = !error && Astro.url.searchParams.has("sent");
     background: #fbeeec;
     color: #9c3728;
     font-weight: 700;
-  }
-  .public {
-    margin-top: 48px;
-    font-size: 14px;
-    color: var(--ink-soft);
   }
 </style>

@@ -51,8 +51,7 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
       {
         top: true,
         question: "Windows でも使える？",
-        answer:
-          "現在は Mac 版のみ配布しており、Windows 版の配布は検討中です（開発者向けには、ソースコードからの起動手順を GitHub で公開しています）",
+        answer: "現在は Mac 版のみ配布しており、Windows 版の配布は検討中です",
       },
     ],
   },
