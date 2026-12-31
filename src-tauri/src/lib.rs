@@ -24,7 +24,7 @@ use crate::settings::{
     data_dir, resolve_api_key, save_settings as persist_settings, validate_poll_interval,
     Appearance, PublicSettings, Settings,
 };
-use crate::urls::{api_key_settings_url, normalize_host};
+use crate::urls::{api_key_settings_url, is_in_space, normalize_host};
 use chrono::Utc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -489,6 +489,16 @@ fn open_click_target(app: &AppHandle, target: ClickTarget) {
     }
 }
 
+/// 画面が持つお知らせは、スペースを切り替える前のものかもしれない。
+/// id はスペースごとのものなので、そのまま使うと別のお知らせを既読にする。
+fn ensure_in_space(host: &str, item: &NotificationItem) -> Result<(), String> {
+    if is_in_space(host, &item.url) {
+        Ok(())
+    } else {
+        Err(format!("{} は接続中のスペースのお知らせではありません", error_subject(item)))
+    }
+}
+
 #[tauri::command]
 async fn open_notification(
     app: AppHandle,
@@ -496,6 +506,7 @@ async fn open_notification(
     item: NotificationItem,
 ) -> Result<(), String> {
     let host = state.lock().await.settings.host.clone();
+    ensure_in_space(&host, &item)?;
     open_item(&app, &host, &item).await
 }
 
@@ -510,6 +521,7 @@ async fn mark_notification_read(
         (guard.client.clone(), guard.settings.clone())
     };
     let host = settings.host.clone();
+    ensure_in_space(&host, &item)?;
     mark_as_read(&app, &client, settings, &item).await?;
     state.lock().await.mark_read(&host, item.id);
     emit_refresh(&app);

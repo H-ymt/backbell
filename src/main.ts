@@ -484,8 +484,10 @@ function renderNotifications(items: NotificationItem[]): void {
       if (event.detail > 1) {
         return;
       }
-      // 失敗は refresh が open-error に出す。
-      void invoke("open_notification", { item }).catch(() => {});
+      void invoke("open_notification", { item }).catch(() => {
+        // 失敗は Rust 側が open-error に残す。スペースが変わっていた場合は、一覧を取り直せば行が消える。
+        void refresh();
+      });
     });
     li.append(button, openButton);
     list.appendChild(li);

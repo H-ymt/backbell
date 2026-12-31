@@ -47,6 +47,11 @@ pub fn space_root_url(host: &str) -> Result<String, ApiError> {
     Ok(format!("https://{host}/"))
 }
 
+/// `url` が `host` のスペースのページか。
+pub fn is_in_space(host: &str, url: &str) -> bool {
+    space_root_url(host).is_ok_and(|root| url.starts_with(&root))
+}
+
 pub fn issue_url(host: &str, issue_key: &str) -> Result<String, ApiError> {
     let host = normalize_host(host)?;
     let key = issue_key.trim();
@@ -107,6 +112,22 @@ pub fn notification_target_url(host: &str, notification: &Notification) -> Resul
 mod tests {
     use super::*;
     use crate::backlog::{Issue, Notification, Project, PullRequest};
+
+    #[test]
+    fn only_https_pages_of_the_same_space_are_in_space() {
+        let host = "a.backlog.jp";
+        assert!(is_in_space(host, "https://a.backlog.jp/view/PROJ-1#comment-2"));
+        assert!(is_in_space(host, "https://a.backlog.jp/"));
+        for url in [
+            "https://b.backlog.jp/view/PROJ-1",
+            "https://a.backlog.jp.example.com/view/PROJ-1",
+            "https://a.backlog.jp@example.com/",
+            "http://a.backlog.jp/view/PROJ-1",
+            "file:///Applications/Calculator.app",
+        ] {
+            assert!(!is_in_space(host, url), "{url}");
+        }
+    }
 
     fn notification_with_issue(key: Option<&str>) -> Notification {
         Notification {
