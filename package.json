@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Backbell, unofficial desktop notifier for Backlog",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

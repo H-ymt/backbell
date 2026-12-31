@@ -3,6 +3,7 @@ name = "backbell"
 version = "0.1.0"
 description = "Backbell, unofficial desktop notifier for Backlog"
 authors = ["yamato-handai-dev"]
+license = "MIT"
 edition = "2021"
 rust-version = "1.97"
 publish = false
