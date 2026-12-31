@@ -672,7 +672,12 @@ ul.notifications {
   gap: 8px;
 }
 
-ul.notifications button.item {
+ul.notifications > li {
+  position: relative;
+  min-width: 0;
+}
+
+.item-main {
   display: block;
   width: 100%;
   text-align: left;
@@ -683,16 +688,42 @@ ul.notifications button.item {
   padding: 10px 12px;
 }
 
-ul.notifications button.item:focus-visible {
+.item-main .item-meta {
+  padding-right: 24px;
+}
+
+.item-time {
+  margin-left: auto;
+}
+
+.item-open {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.item-main:focus-visible {
   outline: none;
   border-color: color-mix(in srgb, var(--ink) 28%, transparent);
   background: var(--card-hover);
 }
 
 @media (hover: hover) {
-  ul.notifications button.item:hover {
+  .item-main:where(:not(:disabled)):hover {
     border-color: color-mix(in srgb, var(--ink) 18%, transparent);
     background: var(--card-hover);
+  }
+  .item-open:where(:not(:disabled)):hover {
+    background: var(--control-hover);
+    color: var(--ink);
   }
 }
 
@@ -725,13 +756,6 @@ ul.notifications button.item:focus-visible {
   font-size: 0.6875rem;
 }
 
-.item-end {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-
 .item-title {
   font-weight: 700;
   line-height: 1.35;
@@ -750,6 +774,112 @@ ul.notifications button.item:focus-visible {
 .item-sender {
   color: var(--ink-soft);
   font-weight: 600;
+}
+
+/* 前後に移動してもボタンの位置が動かないよう、本文の長さによらず同じ大きさにする。 */
+.modal {
+  width: min(640px, 100vw - 32px);
+  height: min(560px, 100dvh - 64px);
+  max-width: none;
+  max-height: none;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: inherit;
+  box-shadow: 0 12px 28px var(--shadow);
+  overscroll-behavior: contain;
+}
+
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.modal-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.modal-position {
+  margin: 0 auto 0 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.modal button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.modal-title {
+  font-size: 1rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.modal-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.modal-body:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 25%, transparent);
+}
+
+.modal-body a {
+  color: var(--primary);
+}
+
+.modal-error {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.modal-error:empty {
+  display: none;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .empty {

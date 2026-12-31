@@ -24,7 +24,7 @@ use crate::settings::{
     data_dir, resolve_api_key, save_settings as persist_settings, validate_poll_interval,
     Appearance, PublicSettings, Settings,
 };
-use crate::urls::{api_key_settings_url, normalize_host};
+use crate::urls::{api_key_settings_url, is_in_space, normalize_host};
 use chrono::Utc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -391,37 +391,50 @@ fn hide_window(app: AppHandle) {
     }
 }
 
+fn error_subject(item: &NotificationItem) -> String {
+    match &item.key {
+        Some(key) => key.clone(),
+        None => truncate_chars(&item.summary, MAX_ERROR_SUBJECT_CHARS),
+    }
+}
+
 /// 既読にできなくても課題や PR は読めるように、先にブラウザで開く。
 /// id はスペースごとのものなので、`host` が接続中のスペースでなければ既読化を送らない。
 async fn open_and_mark_as_read(
     app: &AppHandle,
     client: &BacklogClient,
-    mut settings: Settings,
+    settings: Settings,
     host: &str,
     item: &NotificationItem,
 ) -> Result<(), String> {
-    let subject = match &item.key {
-        Some(key) => key.clone(),
-        None => truncate_chars(&item.summary, MAX_ERROR_SUBJECT_CHARS),
-    };
     app.opener()
         .open_url(&item.url, None::<&str>)
-        .map_err(|err| format!("{subject} を開けませんでした: {err}"))?;
+        .map_err(|err| format!("{} を開けませんでした: {err}", error_subject(item)))?;
     if host != settings.host {
         return Ok(());
     }
+    mark_as_read(app, client, settings, item).await
+}
+
+/// `item` は `settings` のスペースのお知らせ。
+async fn mark_as_read(
+    app: &AppHandle,
+    client: &BacklogClient,
+    mut settings: Settings,
+    item: &NotificationItem,
+) -> Result<(), String> {
     // 通知のクリックで起動した直後は、まだキーを読み込んでいない。
     let marked = match ensure_api_key(&app.state::<SharedState>(), &mut settings).await {
-        Ok(()) => client.mark_as_read(host, &settings.api_key, item.id).await,
+        Ok(()) => client.mark_as_read(&settings.host, &settings.api_key, item.id).await,
         Err(err) => Err(err),
     };
     marked.map_err(|err| {
         log::warn!("既読化に失敗（ID: {}）: {}", item.id, err.log_label());
-        format!("{subject} を既読にできませんでした: {err}")
+        format!("{} を既読にできませんでした: {err}", error_subject(item))
     })
 }
 
-async fn open_item(app: &AppHandle, host: &str, item: &NotificationItem) {
+async fn open_item(app: &AppHandle, host: &str, item: &NotificationItem) -> Result<(), String> {
     let state = app.state::<SharedState>();
     let (client, settings) = {
         let mut guard = state.lock().await;
@@ -432,15 +445,17 @@ async fn open_item(app: &AppHandle, host: &str, item: &NotificationItem) {
     let result = open_and_mark_as_read(app, &client, settings, host, item).await;
     {
         let mut guard = state.lock().await;
-        match result {
+        match &result {
             Ok(()) => guard.mark_read(host, item.id),
-            Err(message) => guard.fail_open(host, item.id, message),
+            Err(message) => guard.fail_open(host, item.id, message.clone()),
         }
     }
     emit_refresh(app);
     update_tray(app).await;
+    result
 }
 
+/// 失敗は `open_error` としてメニューに出る。
 async fn open_notification_by_id(app: &AppHandle, id: u64) {
     let (host, item) = {
         let state = app.state::<SharedState>();
@@ -451,7 +466,9 @@ async fn open_notification_by_id(app: &AppHandle, id: u64) {
         )
     };
     match item {
-        Some(item) => open_item(app, &host, &item).await,
+        Some(item) => {
+            let _ = open_item(app, &host, &item).await;
+        }
         // 押した直後に一覧から外れていれば開くものはなく、表示だけを合わせる。
         None => {
             emit_refresh(app);
@@ -465,14 +482,62 @@ fn open_click_target(app: &AppHandle, target: ClickTarget) {
         ClickTarget::Inbox => show_main_window(app, "inbox"),
         ClickTarget::Item { host, item } => {
             let app = app.clone();
-            tauri::async_runtime::spawn(async move { open_item(&app, &host, &item).await });
+            tauri::async_runtime::spawn(async move {
+                let _ = open_item(&app, &host, &item).await;
+            });
         }
     }
 }
 
+/// 画面が持つお知らせは、スペースを切り替える前のものかもしれない。
+/// id はスペースごとのものなので、そのまま使うと別のお知らせを既読にする。
+fn ensure_in_space(host: &str, item: &NotificationItem) -> Result<(), String> {
+    if is_in_space(host, &item.url) {
+        Ok(())
+    } else {
+        Err(format!("{} は接続中のスペースのお知らせではありません", error_subject(item)))
+    }
+}
+
 #[tauri::command]
-async fn open_notification(app: AppHandle, id: u64) {
-    open_notification_by_id(&app, id).await;
+async fn open_notification(
+    app: AppHandle,
+    state: tauri::State<'_, SharedState>,
+    item: NotificationItem,
+) -> Result<(), String> {
+    let host = state.lock().await.settings.host.clone();
+    ensure_in_space(&host, &item)?;
+    open_item(&app, &host, &item).await
+}
+
+#[tauri::command]
+async fn mark_notification_read(
+    app: AppHandle,
+    state: tauri::State<'_, SharedState>,
+    item: NotificationItem,
+) -> Result<(), String> {
+    let (client, settings) = {
+        let guard = state.lock().await;
+        (guard.client.clone(), guard.settings.clone())
+    };
+    let host = settings.host.clone();
+    ensure_in_space(&host, &item)?;
+    mark_as_read(&app, &client, settings, &item).await?;
+    state.lock().await.mark_read(&host, item.id);
+    emit_refresh(&app);
+    update_tray(&app).await;
+    Ok(())
+}
+
+/// 本文は他人が書いたものなので、Web ページのほかは開かない。
+#[tauri::command]
+fn open_link(app: AppHandle, url: String) -> Result<(), String> {
+    if !url.starts_with("https://") && !url.starts_with("http://") {
+        return Err("開けるのは http と https の URL だけです".into());
+    }
+    app.opener()
+        .open_url(&url, None::<&str>)
+        .map_err(|err| format!("リンクを開けませんでした: {err}"))
 }
 
 fn emit_refresh(app: &AppHandle) {
@@ -949,6 +1014,8 @@ pub fn run() {
             resume_polling,
             hide_window,
             open_notification,
+            mark_notification_read,
+            open_link,
             updater::check_update,
             updater::install_update
         ])

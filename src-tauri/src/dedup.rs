@@ -54,6 +54,7 @@ mod tests {
             comment: None,
             repository: None,
             pull_request: None,
+            pull_request_comment: None,
             sender: None,
             created: None,
         }

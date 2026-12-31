@@ -52,6 +52,8 @@ pub struct Notification {
     pub repository: Option<Repository>,
     #[serde(rename = "pullRequest")]
     pub pull_request: Option<PullRequest>,
+    #[serde(rename = "pullRequestComment")]
+    pub pull_request_comment: Option<Comment>,
     pub sender: Option<Sender>,
     pub created: Option<String>,
 }
@@ -70,6 +72,14 @@ impl Notification {
             Some(pull_request) => Some(format!("PR #{}", pull_request.number)),
             None => self.issue_key().map(str::to_owned),
         }
+    }
+
+    pub fn comment_text(&self) -> Option<&str> {
+        self.comment
+            .as_ref()
+            .or(self.pull_request_comment.as_ref())
+            .and_then(|comment| comment.content.as_deref())
+            .filter(|content| !content.is_empty())
     }
 
     pub fn summary_text(&self) -> String {

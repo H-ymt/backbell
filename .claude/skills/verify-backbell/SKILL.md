@@ -48,13 +48,15 @@ control-backbell doctor
 control-backbell click "設定"                        # ボタン、チェックボックス
 control-backbell fill "Backlog スペースホスト" "example.backlog.jp"
 control-backbell wait-text "検証ユーザー" --timeout 8  # 画面に文字が出るまで待つ
+control-backbell key escape                         # キーを 1 回押す。escape / return / space / tab / left / right / up / down
+control-backbell focused                            # フォーカスのある要素を出す
 control-backbell close                              # ウィンドウの閉じるボタン
 control-backbell tray                               # メニューバーの項目を一覧
 control-backbell tray "お知らせを開く"                # メニューバーの項目を選ぶ
 control-backbell notifications --toggle             # 通知センターを開閉し、出ている Backbell の通知を一覧
 control-backbell click-notification "PROJ-3"         # その文字を含む通知を押す。重なっていれば広げる
 control-backbell capture-notification "PROJ-3" <名前>  # その通知の範囲だけを撮る
-control-backbell mock 429                           # 以後の API 応答を ok / slow / mark-500 / many / many-new / stream / 401 / 429 / drop に変える
+control-backbell mock 429                           # 以後の API 応答を ok / slow / mark-500 / many / many-new / stream / pr / pr-no-url / long / long-new / 401 / 429 / drop に変える
 control-backbell restart                            # データを残してアプリだけ起動し直す（ウィンドウは tray で開く）
 ```
 
