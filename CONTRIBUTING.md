@@ -78,6 +78,7 @@ pnpm --filter lp build
 
 API キーは macOS ではキーチェーン、Windows では資格情報マネージャーに保存します。
 それ以外の設定は `~/.config/backbell/` の `settings.json` に、通知済みのお知らせと一時停止の状態は同じフォルダの `state.json` に保存します。
+「あとで知らせる」の予約も `state.json` に保存し、通知に出す件名、送信者、コメントの先頭を含みます。再通知するか取り消すと消えます。
 環境変数 `XDG_CONFIG_HOME` を設定しているときは、その中の `backbell/` に保存します。
 Windows で `XDG_CONFIG_HOME` と `HOME` のどちらも設定していないときは、`%APPDATA%\backbell\` に保存します。
 普段の設定と分けて動作を確認するときは、環境変数 `BACKLOG_NOTIFY_DATA_DIR` に別のフォルダを指定すると、API キーとログも分けて保存されます。

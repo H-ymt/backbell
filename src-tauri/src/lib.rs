@@ -7,6 +7,7 @@ mod logging;
 #[cfg_attr(not(target_os = "macos"), path = "os_notification/plugin.rs")]
 mod os_notification;
 mod poller;
+mod reminder;
 mod settings;
 mod storage;
 mod throttle;
@@ -20,6 +21,7 @@ use crate::poller::{
     paused_tray_label, poll_if_changed, poll_once, save_persisted_state, status_from_error, AppStatus, ClickTarget,
     OsNotification, PollStatusKind, RuntimeState, SharedState,
 };
+use crate::reminder::RemindWhen;
 use crate::settings::{
     data_dir, resolve_api_key, save_settings as persist_settings, validate_poll_interval,
     Appearance, PublicSettings, Settings,
@@ -413,6 +415,7 @@ async fn open_and_mark_as_read(
     if host != settings.host {
         return Ok(());
     }
+    app.state::<SharedState>().lock().await.cancel_reminder(item.id);
     mark_as_read(app, client, settings, item).await
 }
 
@@ -526,6 +529,45 @@ async fn mark_notification_read(
     state.lock().await.mark_read(&host, item.id);
     emit_refresh(&app);
     update_tray(&app).await;
+    Ok(())
+}
+
+#[derive(serde::Serialize)]
+struct ReminderTime {
+    id: u64,
+    at: i64,
+}
+
+#[tauri::command]
+async fn get_reminders(state: tauri::State<'_, SharedState>) -> Result<Vec<ReminderTime>, String> {
+    let guard = state.lock().await;
+    Ok(guard
+        .persisted
+        .reminders
+        .iter()
+        .map(|reminder| ReminderTime { id: reminder.id, at: reminder.at })
+        .collect())
+}
+
+#[tauri::command]
+async fn remind_later(
+    app: AppHandle,
+    state: tauri::State<'_, SharedState>,
+    control: tauri::State<'_, Arc<PollControl>>,
+    id: u64,
+    when: RemindWhen,
+) -> Result<i64, String> {
+    let at = state.lock().await.remind_later(id, when)?;
+    // 次の再通知の時刻を、待っているループに読み直させる。
+    control.wake.notify_one();
+    emit_refresh(&app);
+    Ok(at)
+}
+
+#[tauri::command]
+async fn cancel_reminder(app: AppHandle, state: tauri::State<'_, SharedState>, id: u64) -> Result<(), String> {
+    state.lock().await.cancel_reminder(id);
+    emit_refresh(&app);
     Ok(())
 }
 
@@ -708,7 +750,7 @@ fn joined_ids(notifications: &[Notification]) -> String {
 async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
     let control = app.state::<Arc<PollControl>>();
     let _running = control.running.lock().await;
-    let (client, mut settings, full_check, before) = {
+    let (client, mut settings, full_check, reminder_due, before) = {
         let mut guard = state.lock().await;
         if guard.persisted.paused
             && is_snooze_expired(guard.persisted.paused_until, Utc::now().timestamp())
@@ -721,7 +763,8 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
         if guard.persisted.paused && !manual {
             return;
         }
-        let before = (guard.status.clone(), guard.recent.clone());
+        let before = (guard.status.clone(), guard.recent.clone(), guard.persisted.reminders.clone());
+        let reminder_due = guard.persisted.reminders.is_due(Utc::now().timestamp());
         // 自動確認は短い間隔で走るので、確認中の表示は利用者が頼んだときだけ出す。
         if manual {
             guard.status.kind = PollStatusKind::Polling;
@@ -734,7 +777,7 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                 PollStatusKind::Polling.tray_label().into()
             };
         }
-        (guard.client.clone(), guard.settings.clone(), guard.full_check, before)
+        (guard.client.clone(), guard.settings.clone(), guard.full_check, reminder_due, before)
     };
     if manual {
         emit_refresh(app);
@@ -748,7 +791,8 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
 
     let result = match ensure_api_key(state, &mut settings).await {
         Ok(()) => match full_check {
-            Some(last) if !manual => {
+            // 再通知の前には、Backlog で既読になっていないかを一覧で確かめる。
+            Some(last) if !manual && !reminder_due => {
                 poll_if_changed(&client, &settings, &mut dedup, last).await
             }
             _ => poll_once(&client, &settings, &mut dedup).await.map(Some),
@@ -757,14 +801,16 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
     };
     match result {
         Ok(outcome) => {
-            let due = {
+            let (due, reminders) = {
                 let mut guard = state.lock().await;
                 guard.log_check(Ok(()));
                 // 応答を待つ間に一時停止や再開があるので、ここで読む。
                 let paused = guard.persisted.paused;
                 let paused_until = guard.persisted.paused_until;
+                let mut reminders = Vec::new();
                 if let Some(outcome) = &outcome {
                     guard.persisted.dedup = dedup;
+                    reminders = guard.due_reminders(&outcome.read_ids, Utc::now().timestamp());
                     let _ = save_persisted_state(&guard.data_dir, &guard.persisted);
                     guard.list_unread(&outcome.unread);
                     guard.full_check = Some(outcome.full_check);
@@ -799,13 +845,19 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
                         joined_ids(&new_notifications)
                     );
                 }
-                guard.due_notifications(new_notifications)
+                (guard.due_notifications(new_notifications), reminders)
             };
 
             if !due.is_empty() {
                 log::info!("{} 件を通知（ID: {}）", due.len(), joined_ids(&due));
             }
-            spawn_show(app, build_os_notifications(&settings.host, &due));
+            if !reminders.is_empty() {
+                let ids: Vec<String> = reminders.iter().map(|it| it.id.to_string()).collect();
+                log::info!("{} 件を再通知（ID: {}）", reminders.len(), ids.join(", "));
+            }
+            let mut notifications = build_os_notifications(&settings.host, &due);
+            notifications.extend(reminders.into_iter().map(|it| it.notification));
+            spawn_show(app, notifications);
         }
         Err(err) => {
             let mut guard = state.lock().await;
@@ -822,7 +874,9 @@ async fn run_poll_cycle(app: &AppHandle, state: &SharedState, manual: bool) {
 
     let changed = {
         let guard = state.lock().await;
-        guard.status != before.0 || guard.recent != before.1
+        guard.status != before.0
+            || guard.recent != before.1
+            || guard.persisted.reminders != before.2
     };
     if manual {
         // 前の失敗で延ばした待ち時間を、今の結果で決め直させる。
@@ -905,6 +959,23 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// タイマーは Mac のスリープ中に進まないので、この間隔で時計を見直す。
+const REMINDER_CLOCK_CHECK: Duration = Duration::from_secs(15);
+
+/// 次の再通知の時刻まで待つ。予約がなければ終わらない。
+async fn reminder_due(state: &SharedState) {
+    loop {
+        let next_at = state.lock().await.persisted.reminders.next_at();
+        let Some(at) = next_at else {
+            return std::future::pending().await;
+        };
+        let Ok(remaining @ 1..) = u64::try_from(at - Utc::now().timestamp()) else {
+            return;
+        };
+        tokio::time::sleep(Duration::from_secs(remaining).min(REMINDER_CLOCK_CHECK)).await;
+    }
+}
+
 fn spawn_poll_loop(app: AppHandle, state: SharedState, control: Arc<PollControl>) {
     tauri::async_runtime::spawn(async move {
         // 一時停止中は確認が走らないので、保存済みキーの有無はここで画面に反映する。
@@ -931,11 +1002,12 @@ fn spawn_poll_loop(app: AppHandle, state: SharedState, control: Arc<PollControl>
         loop {
             run_poll_cycle(&app, &state, false).await;
             loop {
-                let (paused, paused_until, interval) = {
+                let (paused, paused_until, failed, interval) = {
                     let guard = state.lock().await;
                     (
                         guard.persisted.paused,
                         guard.persisted.paused_until,
+                        guard.status.kind.is_failure(),
                         guard.status.kind.next_check_secs(
                             guard
                                 .settings
@@ -965,6 +1037,8 @@ fn spawn_poll_loop(app: AppHandle, state: SharedState, control: Arc<PollControl>
                 } else {
                     tokio::select! {
                         _ = tokio::time::sleep(Duration::from_secs(interval)) => break,
+                        // 失敗した後は、時刻を過ぎた予約が残っていても間隔を空けて確認し直す。
+                        _ = reminder_due(&state), if !failed => break,
                         _ = control.wake.notified() => {
                             if control.poll_immediately.swap(false, Ordering::SeqCst) {
                                 break;
@@ -1016,6 +1090,9 @@ pub fn run() {
             open_notification,
             mark_notification_read,
             open_link,
+            get_reminders,
+            remind_later,
+            cancel_reminder,
             updater::check_update,
             updater::install_update
         ])

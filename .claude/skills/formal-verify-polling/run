@@ -41,7 +41,7 @@ SYNC="$(sed -n 's/^同期コミット: `\([0-9a-f]*\)`$/\1/p' "$SKILL_DIR/SKILL.
 git -C "$ROOT" cat-file -e "$SYNC^{commit}" 2>/dev/null || die "同期コミット '$SYNC' が見つかりません"
 
 source_at() { # source_at <sync|now> <path>
-  if [[ "$1" == sync ]]; then git -C "$ROOT" show "$SYNC:$2"; else cat "$ROOT/$2"; fi
+  if [[ "$1" == sync ]]; then git -C "$ROOT" show "$SYNC:$2" 2>/dev/null || true; else cat "$ROOT/$2"; fi
 }
 
 item() { # item <sync|now> <path> <fn または struct の宣言>
@@ -54,7 +54,7 @@ item() { # item <sync|now> <path> <fn または struct の宣言>
 
 covered() {
   local lib=src-tauri/src/lib.rs poller=src-tauri/src/poller.rs dedup=src-tauri/src/dedup.rs
-  local backlog=src-tauri/src/backlog.rs throttle=src-tauri/src/throttle.rs
+  local backlog=src-tauri/src/backlog.rs throttle=src-tauri/src/throttle.rs reminder=src-tauri/src/reminder.rs
   item "$1" $lib "fn run_poll_cycle"
   item "$1" $lib "fn set_host"
   item "$1" $lib "fn set_poll_interval"
@@ -69,6 +69,8 @@ covered() {
   item "$1" $lib "fn mark_notification_read"
   item "$1" $lib "fn open_notification_by_id"
   item "$1" $lib "fn open_click_target"
+  item "$1" $lib "fn remind_later"
+  item "$1" $lib "fn cancel_reminder"
   item "$1" $backlog "fn mark_as_read"
   item "$1" $poller "fn poll_once"
   item "$1" $poller "fn poll_if_changed"
@@ -77,13 +79,20 @@ covered() {
   item "$1" $poller "fn list_unread"
   item "$1" $poller "fn mark_read"
   item "$1" $poller "fn due_notifications"
+  item "$1" $poller "fn remind_later"
+  item "$1" $poller "fn cancel_reminder"
+  item "$1" $poller "fn due_reminders"
   item "$1" $poller "fn load_persisted_state"
   item "$1" $poller "fn save_persisted_state"
   item "$1" $dedup "struct DedupState"
   item "$1" $dedup "fn apply"
   item "$1" $throttle "fn admit"
-  echo "== 確認の開始と、dedup、一覧、既読の記録の読み書き（ファイル全体）"
-  source_at "$1" $lib | grep -E 'run_poll_cycle\(|spawn_show\(|\.dedup|\.persisted = |\.recent|\.read_ids|\.mark_read\(|\.list_unread\(' || true
+  item "$1" $reminder "fn set"
+  item "$1" $reminder "fn cancel"
+  item "$1" $reminder "fn cancel_read"
+  item "$1" $reminder "fn take_due"
+  echo "== 確認の開始と、dedup、一覧、既読の記録、予約の読み書き（ファイル全体）"
+  source_at "$1" $lib | grep -E 'run_poll_cycle\(|spawn_show\(|\.dedup|\.persisted = |\.recent|\.read_ids|\.mark_read\(|\.list_unread\(|\.reminders|remind_later\(|cancel_reminder\(|\.due_reminders\(' || true
 }
 
 DRIFT=0
@@ -100,13 +109,14 @@ fi
 
 cp "$SKILL_DIR/Polling.tla" "$OUT/"
 FAILED=0
+IDS="{n1, n2, n3}" REMIND_IDS="{}"
 
 check() { # check <名前> <Fault> <期待: pass または破れる不変条件> <説明> <不変条件...>
   local name="$1" fault="$2" expect="$3" label="$4" got log="$OUT/$1.log"
   shift 4
   {
     echo "SPECIFICATION Spec"
-    echo "CONSTANTS Ids = {n1, n2, n3} Cycles = {c1, c2} Fault = \"$fault\""
+    echo "CONSTANTS Ids = $IDS RemindIds = $REMIND_IDS Cycles = {c1, c2} Fault = \"$fault\""
     printf 'INVARIANT %s\n' "$@"
   } >"$OUT/$name.cfg"
   # 1 ワーカーの幅優先探索なので、反例は毎回同じ最短のものになる。
@@ -137,6 +147,14 @@ PROPS="ShownAtMostOnce BaselineNeverShown ReadNeverListed"
   check fault-save saveClearsSeenIds ShownAtMostOnce "故障を検出: 設定保存で seen_ids を消す" ShownAtMostOnce
   check fault-stale readIdsIgnored ReadNeverListed "故障を検出: 古い応答から既読にした id を除かない" ReadNeverListed
   check fault-overlap overlap ShownAtMostOnce "故障を検出: 確認の直列化を外す" ShownAtMostOnce
+
+  # 予約を加えると状態が大きく増えるので、id を 2 種類に減らして調べる。
+  IDS="{n1, n2}" REMIND_IDS="{n1}"
+  check remind none pass "予約を加えても上の性質は変わらず、再通知は予約 1 回につき 1 回まで、既読にした予約は残らない" \
+    $PROPS RemindedAtMostOncePerReservation ReadNeverReserved
+  check reachable-remind none NothingEverReminded "モデルは再通知に到達できる" NothingEverReminded
+  check fault-remind reminderKept RemindedAtMostOncePerReservation "故障を検出: 再通知した予約を消さない" RemindedAtMostOncePerReservation
+  check fault-remind-read readKeepsReminder ReadNeverReserved "故障を検出: 既読にしても予約を消さない" ReadNeverReserved
 }
 
 echo
