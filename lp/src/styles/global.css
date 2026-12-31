@@ -42,7 +42,6 @@ dt,
 dd,
 summary {
   line-break: strict;
-  text-wrap: pretty;
 }
 ul,
 ol {
