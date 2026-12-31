@@ -166,9 +166,24 @@ def stream(seconds: float) -> list[dict]:
     ] + many(1100)
 
 
+def assigned(id_: int, *, comment: bool) -> dict:
+    """今、担当者になったお知らせ。同時に書かれたコメントは、Backlog では別のお知らせにならずここに入る。"""
+    return {
+        "id": id_,
+        "alreadyRead": False,
+        "reason": 1,
+        "issue": {"issueKey": f"ASSIGN-{id_ - 4000}", "summary": "担当者になった課題"},
+        "comment": {"id": id_ * 10, "content": "対応をお願いします" if comment else None},
+        "sender": {"name": "sender-f"},
+        "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
 PAYLOADS = {"many": many(1100), "many-new": many(1101), "pr": PR, "pr-no-url": PR_NO_URL, "long": LONG, "long-new": LONG_NEW, "lp": lp()}
+# 選ぶたびに、担当者になったお知らせが 1 件ずつ増える。
+ASSIGNED = {"assigned": False, "assigned-comment": True}
 # GET は成功する応答の変種。slow は未読一覧を先に決めてから遅れて返し、mark-500 は既読化だけ失敗させる。
-GET_OK = {"ok", "slow", "mark-500", "stream", *PAYLOADS}
+GET_OK = {"ok", "slow", "mark-500", "stream", *ASSIGNED, *PAYLOADS}
 SLOW_SECONDS = 8
 MARK_AS_READ = re.compile(r"/api/v2/notifications/(\d+)/markAsRead")
 
@@ -177,6 +192,7 @@ class Handler(BaseHTTPRequestHandler):
     poll_count = 0
     mode = "ok"
     mode_since = 0.0
+    assigned: list[dict] = []
     read_ids: set[int] = set()
     log_path: Path | None = None
 
@@ -219,6 +235,9 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/control":
             Handler.mode = query["mode"][0]
             Handler.mode_since = time.monotonic()
+            if Handler.mode in ASSIGNED:
+                id_ = 4001 + len(Handler.assigned)
+                Handler.assigned.insert(0, assigned(id_, comment=ASSIGNED[Handler.mode]))
             self._send(200, {"mode": Handler.mode})
             return
         if self._rejected(query):
@@ -230,6 +249,8 @@ class Handler(BaseHTTPRequestHandler):
             Handler.poll_count += 1
             if Handler.mode == "stream":
                 payload = stream(time.monotonic() - Handler.mode_since)
+            elif Handler.mode in ASSIGNED:
+                payload = Handler.assigned + WITH_NEW
             else:
                 payload = PAYLOADS.get(Handler.mode) or (BASELINE if Handler.poll_count == 1 else WITH_NEW)
             count = int((query.get("count") or ["20"])[0])

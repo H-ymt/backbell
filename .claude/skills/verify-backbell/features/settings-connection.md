@@ -12,6 +12,7 @@
 - `settings-presets`: 「10秒」「30秒」「1分」「3分」「5分」が間隔の欄を書き換え、すぐ保存する。
 - `settings-key-page`: 「Backlog で API キーを発行」が、入力中のホストの発行ページをブラウザで開く。ホストが空なら入力を促す。
 - `settings-appearance`: 「システム」「ライト」「ダーク」を選ぶと、すぐ画面の配色が変わり、再起動後も残る。
+- `settings-notify-assigned`: 「担当者になったときに通知」を切り替える。初期状態はオン。[OS 通知](os-notification.md) の `notify-assigned` で確かめる。
 - `settings-autostart`: 「OS ログイン時に自動起動」を切り替える。
 - `settings-test-notification`: 「テスト通知を送る」が OS 通知を 1 件出す。
 - `settings-update`: 「更新を確認」が新しい版の有無を出す。

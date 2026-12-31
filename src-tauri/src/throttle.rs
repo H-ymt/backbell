@@ -16,15 +16,15 @@ pub struct Throttle {
 
 impl Throttle {
     /// 新着を受け取り、今通知するものを返す。新着がなくても、ためた分を出すために確認のたびに呼ぶ。
-    /// `is_unread` が偽のものは、待つ間に既読になったとみなして捨てる。
+    /// ためた分も含めて、`is_wanted` が偽のものは通知せずに捨てる。
     pub fn admit(
         &mut self,
         mut new_notifications: Vec<Notification>,
         now: Instant,
-        is_unread: impl Fn(u64) -> bool,
+        is_wanted: impl Fn(&Notification) -> bool,
     ) -> Vec<Notification> {
         new_notifications.append(&mut self.held);
-        new_notifications.retain(|item| is_unread(item.id));
+        new_notifications.retain(is_wanted);
         if new_notifications.is_empty() {
             return Vec::new();
         }
@@ -57,14 +57,14 @@ mod tests {
     }
 
     /// (経過秒, 届いた id) の順に渡し、それぞれの時点で通知した id を返す。
-    fn shown(arrivals: &[(u64, &[u64])], is_unread: impl Fn(u64) -> bool) -> Vec<Vec<u64>> {
+    fn shown(arrivals: &[(u64, &[u64])]) -> Vec<Vec<u64>> {
         let start = Instant::now();
         let mut throttle = Throttle::default();
         arrivals
             .iter()
             .map(|(secs, ids)| {
                 throttle
-                    .admit(arrive(ids), start + Duration::from_secs(*secs), &is_unread)
+                    .admit(arrive(ids), start + Duration::from_secs(*secs), |_| true)
                     .iter()
                     .map(|item| item.id)
                     .collect()
@@ -76,7 +76,6 @@ mod tests {
     fn steady_arrivals_are_held_after_two_and_released_together_each_minute() {
         let result = shown(
             &[(0, &[1]), (10, &[2]), (20, &[3]), (30, &[4]), (50, &[5]), (60, &[]), (70, &[6]), (120, &[7])],
-            |_| true,
         );
         let expected: [&[u64]; 8] = [&[1], &[2], &[], &[], &[], &[5, 4, 3], &[], &[7, 6]];
         assert_eq!(result, expected);
@@ -84,14 +83,14 @@ mod tests {
 
     #[test]
     fn simultaneous_arrivals_are_shown_at_once_and_later_ones_wait() {
-        let result = shown(&[(0, &[3, 2, 1]), (10, &[4]), (60, &[])], |_| true);
+        let result = shown(&[(0, &[3, 2, 1]), (10, &[4]), (60, &[])]);
         let expected: [&[u64]; 3] = [&[3, 2, 1], &[], &[4]];
         assert_eq!(result, expected);
     }
 
     #[test]
     fn arrival_after_a_quiet_minute_is_shown_immediately() {
-        let result = shown(&[(0, &[2, 1]), (90, &[3])], |_| true);
+        let result = shown(&[(0, &[2, 1]), (90, &[3])]);
         let expected: [&[u64]; 2] = [&[2, 1], &[3]];
         assert_eq!(result, expected);
     }
@@ -102,7 +101,7 @@ mod tests {
         let mut throttle = Throttle::default();
         throttle.admit(arrive(&[2, 1]), start, |_| true);
         assert!(throttle.admit(arrive(&[4, 3]), start, |_| true).is_empty());
-        let released = throttle.admit(Vec::new(), start + WINDOW, |id| id != 3);
+        let released = throttle.admit(Vec::new(), start + WINDOW, |item| item.id != 3);
         assert_eq!(released, arrive(&[4]));
     }
 }

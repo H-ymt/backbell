@@ -20,6 +20,7 @@ export interface PublicSettings {
   apiKeySet: boolean;
   pollIntervalSecs: number;
   minPollIntervalSecs: number;
+  notifyAssigned: boolean;
 }
 
 export type Appearance = "system" | "light" | "dark";

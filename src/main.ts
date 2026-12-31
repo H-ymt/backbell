@@ -192,6 +192,17 @@ function renderShell(): void {
           <div class="group-card">
             <div class="setting-row">
               <div>
+                <label for="notify-assigned-toggle">担当者になったときに通知</label>
+                <p class="result" id="notify-assigned-note">オフにしても未読一覧には表示します。コメントが付いているときは通知します。</p>
+                <p class="result error-text" id="notify-assigned-result" role="status"></p>
+              </div>
+              <label class="toggle-control">
+                <input type="checkbox" id="notify-assigned-toggle" aria-describedby="notify-assigned-note" />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
                 <label for="autostart-toggle">OS ログイン時に自動起動</label>
                 <p class="result" id="autostart-result" role="status"></p>
               </div>
@@ -363,6 +374,7 @@ function applySettings(settings: PublicSettings): void {
   showSavedValue("api-key", "");
   showSavedValue("interval", String(settings.pollIntervalSecs));
   syncIntervalPresetButtons();
+  el<HTMLInputElement>("notify-assigned-toggle").checked = settings.notifyAssigned;
 }
 
 function refreshRelativeTimes(): void {
@@ -553,6 +565,22 @@ async function onAutostartChange(): Promise<void> {
     result.className = "result error-text";
     result.textContent = String(err);
   } finally {
+    toggle.disabled = false;
+  }
+}
+
+async function onNotifyAssignedChange(): Promise<void> {
+  const toggle = el<HTMLInputElement>("notify-assigned-toggle");
+  const result = el("notify-assigned-result");
+  toggle.disabled = true;
+  result.textContent = "";
+  try {
+    await invoke("set_notify_assigned", { enabled: toggle.checked });
+  } catch (err) {
+    result.textContent = String(err);
+  } finally {
+    // 保存の前に始まった画面の更新が後から届くと、スイッチが前の状態に戻って見える。
+    await refresh();
     toggle.disabled = false;
   }
 }
@@ -939,6 +967,9 @@ async function main(): Promise<void> {
   });
   el("autostart-toggle").addEventListener("change", () => {
     void onAutostartChange();
+  });
+  el("notify-assigned-toggle").addEventListener("change", () => {
+    void onNotifyAssignedChange();
   });
   for (const input of appearanceInputs()) {
     input.addEventListener("change", () => {
