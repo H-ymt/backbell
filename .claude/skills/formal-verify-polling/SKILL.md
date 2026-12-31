@@ -30,7 +30,7 @@ description: Backbell が同じ Backlog お知らせを二度通知しないか�
 
 ## 対象コード
 
-同期コミット: `9f674c0`
+同期コミット: `af99193`
 
 `run` は次の範囲を同期コミットと作業ツリーで比べる。ここに差分がなければ、この検査をやり直す必要はない。
 
@@ -40,7 +40,7 @@ description: Backbell が同じ Backlog お知らせを二度通知しないか�
 | `CopyDedup` | `run_poll_cycle` の `guard.persisted.dedup.clone()` |
 | `FetchOk` / `FetchErr` | `src-tauri/src/poller.rs` `poll_once` と、それを呼ぶ `poll_if_changed`（「変化なし」は `FetchErr` と同じく何も変えない）、その中の `src-tauri/src/dedup.rs` `DedupState::apply` |
 | `Store` | `run_poll_cycle` の `Ok` 分岐のロック区間（`guard.persisted.dedup = dedup`、`save_persisted_state`、`src-tauri/src/poller.rs` `list_unread`、予約を見直す `due_reminders`）。再通知を `spawn_show` に渡すところまで含む |
-| `Enqueue` | `run_poll_cycle` の `guard.due_notifications(...)`（`src-tauri/src/throttle.rs` `Throttle::admit`。超えた分をためる）と `spawn_show(...)`。送信を別のタスクに任せ、確認は先に終わる |
+| `Enqueue` | `run_poll_cycle` の `guard.due_notifications(...)`（`src-tauri/src/throttle.rs` `Throttle::admit`。超えた分をためる。既読と、オフにした担当者のお知らせは捨てる）と `spawn_show(...)`。送信を別のタスクに任せ、確認は先に終わる |
 | `Show` | `spawn_show` のタスクが `os_notification::show` で送る 1 件分。`PollControl.running` を持たないので、次の確認のどの区間とも重なる |
 | `ShowReminder` | `spawn_show` のタスクが送る再通知 1 件分 |
 | `Reserve` | `remind_later` のロック区間 |

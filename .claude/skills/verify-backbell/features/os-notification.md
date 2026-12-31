@@ -9,6 +9,7 @@
 - `notify-open-pr`: PR の通知は `PR #<番号>` と PR の件名を出し、押すとその PR が開く。
 - `notify-open-summary`: 新着が 3 件以上のときのまとめ通知を押すと、お知らせ画面が開く。どのお知らせも既読にならない。
 - `notify-throttle`: 続けて届いたとき、個別の通知は 1 分に 2 通まで。残りはため、1 分たった後の確認でまとめて出す。待つ間に既読になったものは出さない。
+- `notify-assigned`: 設定の「担当者になったときに通知」がオフの間に、課題の担当者になっただけのお知らせは通知しない。一覧と未読の件数には出る。コメントが付いていれば通知する。オンに戻しても、オフの間に届いたものは通知しない。
 - `notify-resident`: ウィンドウを閉じて常駐しているときも、押すと同じ動作をする。
 - `notify-older`: 通知が複数残っているとき、押した通知のお知らせが開く。
 - `notify-restarted`: アプリを起動し直す前に出た通知も、押すと同じ動作をする。
@@ -77,8 +78,39 @@ sleep 30
 control-backbell notifications --toggle    # 「新着お知らせ 4 件」が 1 通増える
 ```
 
+`notify-assigned` は、起動し直して保存まで終えてから確かめる。モックの `assigned` は選ぶたびに担当者になったお知らせを 1 件増やし、`assigned-comment` はコメントの付いたものを増やす。`ASSIGN-1` から順に番号が付く。
+
+```bash
+control-backbell click "お知らせ"
+control-backbell click "今すぐ確認"                    # PROJ-3 を先に取得する
+sleep 60
+control-backbell mock assigned
+control-backbell click "今すぐ確認"                    # ASSIGN-1 を通知する
+control-backbell click "設定"
+control-backbell click "担当者になったときに通知"        # オフ
+control-backbell restart
+control-backbell tray "設定..."
+control-backbell capture os-notification/assigned-off  # スイッチはオフのまま
+control-backbell click "お知らせ"
+sleep 60
+control-backbell mock assigned
+control-backbell click "今すぐ確認"                    # ASSIGN-2 は一覧と未読の件数にだけ出る
+control-backbell mock assigned-comment
+control-backbell click "今すぐ確認"                    # ASSIGN-3 を通知する
+control-backbell mock assigned                       # ASSIGN-4。まだ取得していない間にオンへ戻す
+sleep 60
+control-backbell click "設定"
+control-backbell click "担当者になったときに通知"        # オン
+control-backbell click "お知らせ"
+control-backbell click "今すぐ確認"                    # ASSIGN-4 は一覧にだけ出る
+control-backbell mock assigned
+control-backbell click "今すぐ確認"                    # ASSIGN-5 を通知する
+control-backbell capture os-notification/assigned-on
+```
+
 合格の条件:
 
+- `notify-assigned` で通知したのは `ASSIGN-1`、`ASSIGN-3`、`ASSIGN-5` だけ。`ASSIGN-1` から `ASSIGN-5` のすべてが一覧に残り、POST はない。
 - `restarted.mock.log` の POST は `12/markAsRead`、`1101/markAsRead` の順の 2 件だけ。
 - ブラウザで `https://example.backlog.jp/view/PROJ-3` と `https://example.backlog.jp/view/MANY-1101` が開く。未ログインならログイン画面に移り、URL の `url=` に同じ行き先が入る。
 - PR の通知の題名は `Backlog: PR #8（PRにコメント）`、本文は PR の件名、送信者、コメント。付いている課題 `PROJ-9` は出ない。

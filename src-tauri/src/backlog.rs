@@ -82,6 +82,12 @@ impl Notification {
             .filter(|content| !content.is_empty())
     }
 
+    /// 課題の担当者になっただけのお知らせか。担当者の変更と同時に書かれたコメントは、
+    /// 別のお知らせにならずこのお知らせに入って届くので、コメントがあれば含めない。
+    pub fn is_plain_assignment(&self) -> bool {
+        self.reason == REASON_ASSIGNED && self.comment_text().is_none()
+    }
+
     pub fn summary_text(&self) -> String {
         if let Some(pull_request) = &self.pull_request {
             return pull_request
@@ -116,9 +122,11 @@ pub struct Myself {
     pub name: String,
 }
 
+const REASON_ASSIGNED: i32 = 1;
+
 pub fn reason_label(reason: i32) -> &'static str {
     match reason {
-        1 => "担当者に設定",
+        REASON_ASSIGNED => "担当者に設定",
         2 => "コメント",
         3 => "課題を追加",
         4 => "課題を更新",

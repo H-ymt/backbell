@@ -260,6 +260,11 @@ async fn set_poll_interval(
 }
 
 #[tauri::command]
+async fn set_notify_assigned(state: tauri::State<'_, SharedState>, enabled: bool) -> Result<(), String> {
+    state.lock().await.set_notify_assigned(enabled, Utc::now().timestamp())
+}
+
+#[tauri::command]
 async fn get_appearance(state: tauri::State<'_, SharedState>) -> Result<Appearance, String> {
     Ok(state.lock().await.settings.appearance)
 }
@@ -1073,6 +1078,7 @@ pub fn run() {
             set_host,
             set_api_key,
             set_poll_interval,
+            set_notify_assigned,
             get_appearance,
             set_appearance,
             get_status,

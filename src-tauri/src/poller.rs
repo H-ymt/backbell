@@ -328,6 +328,13 @@ impl RuntimeState {
         Ok(())
     }
 
+    pub fn set_notify_assigned(&mut self, on: bool, now: i64) -> Result<(), String> {
+        self.replace_settings(Settings {
+            assigned_notice: self.settings.assigned_notice.switched(on, now),
+            ..self.settings.clone()
+        })
+    }
+
     /// 確認は短い間隔で走るので、結果が前回から変わったときだけログに書く。
     pub fn log_check(&mut self, result: Result<(), &ApiError>) {
         let result = result.map_err(ApiError::log_label);
@@ -352,8 +359,9 @@ impl RuntimeState {
     /// 新着のうち、今 OS 通知を出すものを返す。`list_unread` の後に呼ぶ。
     pub fn due_notifications(&mut self, new_notifications: Vec<Notification>) -> Vec<Notification> {
         let recent = &self.recent;
-        self.throttle.admit(new_notifications, Instant::now(), |id| {
-            recent.iter().any(|item| item.id == id)
+        let assigned_notice = self.settings.assigned_notice;
+        self.throttle.admit(new_notifications, Instant::now(), |new| {
+            assigned_notice.allows(new) && recent.iter().any(|item| item.id == new.id)
         })
     }
 
@@ -740,6 +748,48 @@ mod tests {
         };
         save_settings(dir, &settings).unwrap();
         RuntimeState::new(dir.to_path_buf()).unwrap()
+    }
+
+    /// id と作成時刻が同じ値の、担当者になったお知らせ。
+    fn assigned(id: u64, comment: Option<&str>) -> Notification {
+        Notification {
+            reason: 1,
+            created: Some(Utc.timestamp_opt(id as i64, 0).unwrap().to_rfc3339()),
+            ..sample_notification(id, "PROJ-1", None, comment)
+        }
+    }
+
+    /// `arrived` が新着として届いたときに通知する id。
+    fn notified_ids(runtime: &mut RuntimeState, arrived: &[Notification]) -> Vec<u64> {
+        runtime.throttle = Throttle::default();
+        runtime.list_unread(arrived);
+        runtime.due_notifications(arrived.to_vec()).iter().map(|item| item.id).collect()
+    }
+
+    #[test]
+    fn plain_assignment_is_listed_but_not_notified_while_off() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut runtime = runtime_on(dir.path(), "a.backlog.jp");
+        let arrived = [
+            assigned(1, None),
+            assigned(2, Some("お願いします")),
+            sample_notification(3, "PROJ-3", None, None),
+        ];
+        assert_eq!(notified_ids(&mut runtime, &arrived), [1, 2, 3]);
+
+        runtime.set_notify_assigned(false, 10).unwrap();
+        let mut restarted = RuntimeState::new(dir.path().to_path_buf()).unwrap();
+        assert_eq!(notified_ids(&mut restarted, &arrived), [2, 3]);
+        assert_eq!(listed_ids(&restarted), [1, 2, 3]);
+    }
+
+    #[test]
+    fn assignment_made_while_off_is_not_notified_after_turning_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut runtime = runtime_on(dir.path(), "a.backlog.jp");
+        runtime.set_notify_assigned(false, 10).unwrap();
+        runtime.set_notify_assigned(true, 20).unwrap();
+        assert_eq!(notified_ids(&mut runtime, &[assigned(19, None), assigned(20, None)]), [20]);
     }
 
     fn listed_ids(runtime: &RuntimeState) -> Vec<u64> {

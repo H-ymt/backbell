@@ -1,4 +1,6 @@
+use crate::backlog::Notification;
 use crate::storage::{read_json, write_json};
+use chrono::DateTime;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tauri::Theme;
@@ -27,6 +29,49 @@ impl Appearance {
     }
 }
 
+/// 課題の担当者になったお知らせを通知するか。
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum AssignedNotice {
+    Off,
+    /// `since`（UNIX 秒）より前に作られたお知らせは、オフの間に届いたものなので通知しない。
+    On { since: i64 },
+}
+
+impl Default for AssignedNotice {
+    fn default() -> Self {
+        Self::On { since: 0 }
+    }
+}
+
+impl AssignedNotice {
+    pub fn is_on(self) -> bool {
+        matches!(self, Self::On { .. })
+    }
+
+    pub fn switched(self, on: bool, now: i64) -> Self {
+        match (self, on) {
+            (_, false) => Self::Off,
+            (Self::Off, true) => Self::On { since: now },
+            (Self::On { .. }, true) => self,
+        }
+    }
+
+    pub fn allows(self, item: &Notification) -> bool {
+        if !item.is_plain_assignment() {
+            return true;
+        }
+        match self {
+            Self::Off => false,
+            Self::On { since } => item
+                .created
+                .as_deref()
+                .and_then(|created| DateTime::parse_from_rfc3339(created).ok())
+                .is_none_or(|created| created.timestamp() >= since),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -37,6 +82,8 @@ pub struct Settings {
     pub poll_interval_secs: u64,
     #[serde(default)]
     pub appearance: Appearance,
+    #[serde(default)]
+    pub assigned_notice: AssignedNotice,
 }
 
 impl Default for Settings {
@@ -46,6 +93,7 @@ impl Default for Settings {
             api_key: String::new(),
             poll_interval_secs: DEFAULT_POLL_INTERVAL_SECS,
             appearance: Appearance::default(),
+            assigned_notice: AssignedNotice::default(),
         }
     }
 }
@@ -57,6 +105,7 @@ pub struct PublicSettings {
     pub api_key_set: bool,
     pub poll_interval_secs: u64,
     pub min_poll_interval_secs: u64,
+    pub notify_assigned: bool,
 }
 
 impl Settings {
@@ -66,6 +115,7 @@ impl Settings {
             api_key_set: !self.api_key.trim().is_empty(),
             poll_interval_secs: self.poll_interval_secs,
             min_poll_interval_secs: MIN_POLL_INTERVAL_SECS,
+            notify_assigned: self.assigned_notice.is_on(),
         }
     }
 }
@@ -142,7 +192,7 @@ mod tests {
     }
 
     #[test]
-    fn settings_file_without_appearance_keeps_other_values() {
+    fn settings_file_of_older_version_keeps_other_values() {
         let dir = tempfile::tempdir().unwrap();
         fs::write(
             dir.path().join(SETTINGS_FILE),
@@ -153,6 +203,7 @@ mod tests {
         assert_eq!(settings.host, "example.backlog.jp");
         assert_eq!(settings.poll_interval_secs, 180);
         assert_eq!(settings.appearance, Appearance::System);
+        assert!(settings.assigned_notice.is_on());
     }
 
     #[test]
