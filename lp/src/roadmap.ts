@@ -11,7 +11,8 @@ export const building: Plan[] = [];
 export const next: Plan[] = [
   {
     name: "複数のスペースに対応",
-    description: "複数のスペースを登録し、お知らせをまとめて受け取れます",
+    description:
+      "いま登録できるスペースは 1 つだけです。複数を登録し、お知らせをまとめて受け取れるようにします",
     art: "spaces",
   },
 ];
@@ -24,12 +25,13 @@ export const considering: Plan[] = [
   },
   {
     name: "Homebrew に対応",
-    description: "ほかのアプリと一緒に、コマンドで入れて管理できるように",
+    description: "Mac のアプリをコマンドで管理するツール「Homebrew」で、インストールできるように",
     art: "brew",
   },
   {
     name: "もっと前の未読も表示",
-    description: "最新 100 件より前に届いた未読のお知らせも、一覧で確かめられるように",
+    description:
+      "いま一覧に出るのは、既読を含む最新 100 件のうち、未読のものだけです。それより前の未読も確かめられるように",
     art: "unread",
   },
 ];
