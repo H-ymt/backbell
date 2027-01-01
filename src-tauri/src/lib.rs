@@ -356,10 +356,8 @@ fn add_autostart_arg(app: &AppHandle) {
         return;
     }
     let manager = app.autolaunch();
-    if manager.is_enabled().unwrap_or(false) {
-        if let Err(err) = manager.enable() {
-            log::warn!("自動起動を登録し直せません: {err}");
-        }
+    if manager.is_enabled().unwrap_or(false) && manager.enable().is_err() {
+        log::warn!("自動起動を登録し直せません");
     }
 }
 
