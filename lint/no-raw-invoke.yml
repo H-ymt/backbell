@@ -1,0 +1,18 @@
+id: no-raw-tauri-invoke
+language: ts
+severity: error
+message: "Tauri コマンドの呼び出しは src/ipc.ts の invokeCommand を使う（CommandMap でコマンド名と引数を検証する）"
+files: ["src/**"]
+ignores: ["src/ipc.ts"]
+rule:
+  kind: import_statement
+  all:
+    - has:
+        kind: string
+        regex: '^["'']@tauri-apps/api/core["'']$'
+    - has:
+        kind: import_specifier
+        stopBy: end
+        has:
+          kind: identifier
+          regex: "^invoke$"

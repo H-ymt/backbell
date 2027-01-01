@@ -133,4 +133,30 @@ mod tests {
         assert!(taken(&mut reminders, 100).is_empty());
         assert_eq!(taken(&mut reminders, 200), [1]);
     }
+
+    #[test]
+    fn remind_when_matches_typescript_union() {
+        let source = include_str!("../../src/types.ts");
+        let union = source
+            .split_once("export type RemindWhen =")
+            .and_then(|(_, rest)| rest.split_once(';'))
+            .expect("src/types.ts の RemindWhen")
+            .0;
+        let ts_values: Vec<String> =
+            union.split('"').skip(1).step_by(2).map(str::to_owned).collect();
+        let parsed: Vec<RemindWhen> = ts_values
+            .iter()
+            .map(|value| {
+                serde_json::from_value(serde_json::Value::String(value.clone()))
+                    .unwrap_or_else(|err| panic!("RemindWhen にない値 {value}: {err}"))
+            })
+            .collect();
+        let expected = [RemindWhen::InOneHour, RemindWhen::TomorrowMorning];
+        for variant in expected {
+            match variant {
+                RemindWhen::InOneHour | RemindWhen::TomorrowMorning => {}
+            }
+        }
+        assert_eq!(parsed, expected);
+    }
 }

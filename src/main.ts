@@ -1,8 +1,8 @@
 import { getVersion } from "@tauri-apps/api/app";
-import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { appearanceScene, type Scheme } from "./appearance-scene";
 import { icon } from "./icons";
+import { invokeCommand, type CommandMap } from "./ipc";
 import {
   notificationModalHtml,
   setupNotificationModal,
@@ -11,14 +11,7 @@ import {
 import { remindersHtml, setupReminders, type ReminderControls } from "./reminders";
 import "./styles.css";
 import { formatAbsoluteTime, formatRelativeTime } from "./time";
-import type {
-  Appearance,
-  AppStatus,
-  ConnectionTestResult,
-  NotificationItem,
-  PublicSettings,
-  Reminder,
-} from "./types";
+import type { Appearance, AppStatus, NotificationItem, PublicSettings } from "./types";
 
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const RELATIVE_TIME_TICK_MS = 60 * 1000;
@@ -502,7 +495,7 @@ function renderNotifications(items: NotificationItem[]): void {
       if (event.detail > 1) {
         return;
       }
-      void invoke("open_notification", { item }).catch(() => {
+      void invokeCommand("open_notification", { item }).catch(() => {
         // 失敗は Rust 側が open-error に残す。スペースが変わっていた場合は、一覧を取り直せば行が消える。
         void refresh();
       });
@@ -521,11 +514,11 @@ function renderNotifications(items: NotificationItem[]): void {
 async function refresh(): Promise<void> {
   const current = ++latestRefresh;
   const [status, settings, notifications, reserved, openError] = await Promise.all([
-    invoke<AppStatus>("get_status"),
-    invoke<PublicSettings>("get_settings"),
-    invoke<NotificationItem[]>("get_recent_notifications"),
-    invoke<Reminder[]>("get_reminders"),
-    invoke<string | null>("get_open_error"),
+    invokeCommand("get_status"),
+    invokeCommand("get_settings"),
+    invokeCommand("get_recent_notifications"),
+    invokeCommand("get_reminders"),
+    invokeCommand("get_open_error"),
   ]);
   // 先に始めた取得が後から届くと、外したお知らせが戻って見える。
   if (current !== latestRefresh) {
@@ -543,7 +536,7 @@ async function loadAutostart(): Promise<void> {
   const toggle = el<HTMLInputElement>("autostart-toggle");
   const result = el("autostart-result");
   try {
-    toggle.checked = await invoke<boolean>("get_autostart");
+    toggle.checked = await invokeCommand("get_autostart");
     result.textContent = "";
   } catch (err) {
     toggle.disabled = true;
@@ -559,7 +552,7 @@ async function onAutostartChange(): Promise<void> {
   result.className = "result";
   result.textContent = "";
   try {
-    toggle.checked = await invoke<boolean>("set_autostart", { enabled: desired });
+    toggle.checked = await invokeCommand("set_autostart", { enabled: desired });
   } catch (err) {
     toggle.checked = !desired;
     result.className = "result error-text";
@@ -575,7 +568,7 @@ async function onNotifyAssignedChange(): Promise<void> {
   toggle.disabled = true;
   result.textContent = "";
   try {
-    await invoke("set_notify_assigned", { enabled: toggle.checked });
+    await invokeCommand("set_notify_assigned", { enabled: toggle.checked });
   } catch (err) {
     result.textContent = String(err);
   } finally {
@@ -590,18 +583,18 @@ function appearanceInputs(): NodeListOf<HTMLInputElement> {
 }
 
 async function loadAppearance(): Promise<void> {
-  const current = await invoke<Appearance>("get_appearance");
+  const current = await invokeCommand("get_appearance");
   for (const input of appearanceInputs()) {
     input.checked = input.value === current;
   }
 }
 
-async function changeAppearance(appearance: string): Promise<void> {
+async function changeAppearance(appearance: Appearance): Promise<void> {
   const result = el("appearance-result");
   result.className = "result";
   result.textContent = "";
   try {
-    await invoke("set_appearance", { appearance });
+    await invokeCommand("set_appearance", { appearance });
   } catch (err) {
     result.className = "result error-text";
     result.textContent = String(err);
@@ -609,10 +602,12 @@ async function changeAppearance(appearance: string): Promise<void> {
   }
 }
 
-async function saveField(
+type SettingSaveCommand = "set_host" | "set_api_key" | "set_poll_interval";
+
+async function saveField<K extends SettingSaveCommand>(
   id: SettingField,
-  command: string,
-  args: Record<string, unknown>,
+  command: K,
+  args: CommandMap[K]["args"],
 ): Promise<void> {
   const input = el<HTMLInputElement>(id);
   const result = el(`${id}-result`);
@@ -622,7 +617,7 @@ async function saveField(
   }
   savingValues.set(id, sent);
   try {
-    const saved = await invoke<PublicSettings>(command, args);
+    const saved = await invokeCommand(command, args);
     // 保存を待つ間に書き換えられた値は残り、次に確定したときに保存する。
     shownValues[id] = sent;
     result.textContent = "";
@@ -691,7 +686,7 @@ async function testConnection(): Promise<void> {
   const host = el<HTMLInputElement>("host").value.trim();
   const apiKey = el<HTMLInputElement>("api-key").value;
   try {
-    const result = await invoke<ConnectionTestResult>("test_connection", { host, apiKey });
+    const result = await invokeCommand("test_connection", { host, apiKey });
     if (result.ok) {
       resultEl.className = "result ok-text";
       resultEl.textContent = `接続できました: ${result.userName ?? ""} (${result.userId ?? ""})`;
@@ -718,7 +713,7 @@ async function openApiKeyPage(): Promise<void> {
     return;
   }
   try {
-    await invoke("open_api_key_page", { host });
+    await invokeCommand("open_api_key_page", { host });
   } catch (err) {
     setError(String(err));
   }
@@ -731,7 +726,7 @@ async function sendTestNotification(): Promise<void> {
   result.className = "result";
   result.textContent = "送信中…";
   try {
-    await invoke("send_test_notification");
+    await invokeCommand("send_test_notification");
     result.className = "result ok-text";
     result.textContent = "テスト通知を送りました（届かない場合は OS の通知設定を確認してください）";
   } catch (err) {
@@ -747,7 +742,7 @@ async function checkNow(): Promise<void> {
   const button = el<HTMLButtonElement>("check-now");
   button.disabled = true;
   try {
-    await invoke("check_now");
+    await invokeCommand("check_now");
     await refresh();
   } catch (err) {
     setError(String(err));
@@ -762,9 +757,9 @@ async function togglePause(): Promise<void> {
   button.disabled = true;
   try {
     if (currentStatus?.paused) {
-      await invoke("resume_polling");
+      await invokeCommand("resume_polling");
     } else {
-      await invoke("pause_for", { minutes: null });
+      await invokeCommand("pause_for", { minutes: null });
     }
     await refresh();
   } catch (err) {
@@ -780,7 +775,7 @@ async function pauseFor(minutes: number): Promise<void> {
   const button = el<HTMLButtonElement>("toggle-pause");
   button.disabled = true;
   try {
-    await invoke("pause_for", { minutes });
+    await invokeCommand("pause_for", { minutes });
     await refresh();
   } catch (err) {
     setError(String(err));
@@ -790,7 +785,7 @@ async function pauseFor(minutes: number): Promise<void> {
 }
 
 async function checkUpdate(): Promise<string | null> {
-  const version = await invoke<string | null>("check_update");
+  const version = await invokeCommand("check_update");
   el("update-banner").hidden = version === null;
   if (version !== null) {
     el("update-message").textContent = `Backbell v${version} が利用できます`;
@@ -829,7 +824,7 @@ async function installUpdate(): Promise<void> {
   button.disabled = true;
   button.textContent = "更新中…";
   try {
-    await invoke("install_update");
+    await invokeCommand("install_update");
   } catch (err) {
     el("update-message").textContent = String(err);
     button.disabled = false;
@@ -892,7 +887,7 @@ function handleKeydown(event: KeyboardEvent): void {
     }
     if (!isEditableElement(event.target)) {
       event.preventDefault();
-      void invoke("hide_window");
+      void invokeCommand("hide_window");
     }
     return;
   }
@@ -973,7 +968,10 @@ async function main(): Promise<void> {
   });
   for (const input of appearanceInputs()) {
     input.addEventListener("change", () => {
-      void changeAppearance(input.value);
+      const option = APPEARANCES.find(({ value }) => value === input.value);
+      if (option) {
+        void changeAppearance(option.value);
+      }
     });
   }
   el("check-now").addEventListener("click", () => {

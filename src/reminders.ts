@@ -1,5 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
 import { icon } from "./icons";
+import { invokeCommand } from "./ipc";
 import { formatReminderTime } from "./time";
 import type { NotificationItem, Reminder, RemindWhen } from "./types";
 
@@ -113,7 +113,7 @@ export function setupReminders(focusRow: (id: number) => void): ReminderControls
 
   async function reserve(id: number, when: RemindWhen): Promise<void> {
     try {
-      const at = await invoke<number>("remind_later", { id, when });
+      const at = await invokeCommand("remind_later", { id, when });
       showToast(`${formatReminderTime(at)} に通知します`, id);
     } catch (err) {
       showToast(`予約できませんでした: ${String(err)}`, null);
@@ -123,7 +123,7 @@ export function setupReminders(focusRow: (id: number) => void): ReminderControls
   async function cancel(id: number): Promise<void> {
     hideToast();
     try {
-      await invoke("cancel_reminder", { id });
+      await invokeCommand("cancel_reminder", { id });
     } catch (err) {
       showToast(`取り消せませんでした: ${String(err)}`, null);
     }

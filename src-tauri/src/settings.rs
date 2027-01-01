@@ -224,4 +224,30 @@ mod tests {
         std::env::set_var("BACKLOG_NOTIFY_API_BASE", "http://127.0.0.1:9");
         assert_eq!(api_base_override(), None);
     }
+
+    #[test]
+    fn appearance_matches_typescript_union() {
+        let source = include_str!("../../src/types.ts");
+        let union = source
+            .split_once("export type Appearance =")
+            .and_then(|(_, rest)| rest.split_once(';'))
+            .expect("src/types.ts の Appearance")
+            .0;
+        let ts_values: std::collections::HashSet<String> =
+            union.split('"').skip(1).step_by(2).map(str::to_owned).collect();
+        let rust_values: std::collections::HashSet<String> = [
+            Appearance::System,
+            Appearance::Light,
+            Appearance::Dark,
+        ]
+        .into_iter()
+        .map(|value| {
+            match value {
+                Appearance::System | Appearance::Light | Appearance::Dark => {}
+            }
+            serde_json::from_value(serde_json::to_value(value).unwrap()).unwrap()
+        })
+        .collect();
+        assert_eq!(rust_values, ts_values);
+    }
 }
