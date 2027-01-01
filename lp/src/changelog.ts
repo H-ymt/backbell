@@ -7,6 +7,15 @@ type Release = {
 
 export const releases: Release[] = [
   {
+    version: "0.1.2",
+    date: "2027-01-01",
+    summary: "設定画面を使いやすくしました",
+    changes: [
+      "確認の間隔を、ボタンを押すだけで選べるようにしました",
+      "設定画面の項目を整理しました",
+    ],
+  },
+  {
     version: "0.1.1",
     date: "2027-01-01",
     summary: "お知らせをアプリで読めるようになり、通知を調整できるようになりました",
