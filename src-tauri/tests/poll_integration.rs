@@ -10,7 +10,6 @@ fn settings_for(host: &str) -> Settings {
     Settings {
         host: host.to_string(),
         api_key: "test-api-key-not-real".into(),
-        poll_interval_secs: 60,
         ..Settings::default()
     }
 }

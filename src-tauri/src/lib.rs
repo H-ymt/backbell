@@ -23,8 +23,8 @@ use crate::poller::{
 };
 use crate::reminder::RemindWhen;
 use crate::settings::{
-    data_dir, resolve_api_key, save_settings as persist_settings, validate_poll_interval,
-    Appearance, PublicSettings, Settings,
+    data_dir, resolve_api_key, save_settings as persist_settings, Appearance, PollInterval,
+    PublicSettings, Settings,
 };
 use crate::urls::{api_key_settings_url, is_in_space, normalize_host};
 use chrono::Utc;
@@ -246,9 +246,8 @@ async fn set_api_key(
 async fn set_poll_interval(
     state: tauri::State<'_, SharedState>,
     control: tauri::State<'_, Arc<PollControl>>,
-    secs: u64,
-) -> Result<PublicSettings, String> {
-    validate_poll_interval(secs)?;
+    secs: PollInterval,
+) -> Result<(), String> {
     let mut guard = state.lock().await;
     let next = Settings {
         poll_interval_secs: secs,
@@ -256,7 +255,7 @@ async fn set_poll_interval(
     };
     guard.replace_settings(next)?;
     control.wake.notify_one();
-    Ok(guard.settings.public_view())
+    Ok(())
 }
 
 #[tauri::command]
@@ -1036,12 +1035,7 @@ fn spawn_poll_loop(
                         guard.persisted.paused,
                         guard.persisted.paused_until,
                         guard.status.kind.is_failure(),
-                        guard.status.kind.next_check_secs(
-                            guard
-                                .settings
-                                .poll_interval_secs
-                                .max(crate::settings::MIN_POLL_INTERVAL_SECS),
-                        ),
+                        guard.status.kind.next_check_secs(guard.settings.poll_interval_secs.as_secs()),
                     )
                 };
 
