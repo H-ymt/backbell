@@ -1,5 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
 import { icon } from "./icons";
+import { invokeCommand } from "./ipc";
 import { linkify } from "./linkify";
 import { formatAbsoluteTime } from "./time";
 import type { NotificationItem } from "./types";
@@ -113,7 +113,7 @@ export function setupNotificationModal(
     sending = true;
     error.textContent = "";
     syncButtons();
-    const failure = await invoke(command, { item: items[index] }).then(
+    const failure = await invokeCommand(command, { item: items[index] }).then(
       () => null,
       (err: unknown) => String(err),
     );
@@ -160,7 +160,7 @@ export function setupNotificationModal(
     }
     // 既定の動作では、アプリの画面そのものがリンク先に変わる。
     event.preventDefault();
-    void invoke("open_link", { url: link.href }).catch((err: unknown) => {
+    void invokeCommand("open_link", { url: link.href }).catch((err: unknown) => {
       error.textContent = String(err);
     });
   };
