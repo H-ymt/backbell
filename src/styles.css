@@ -10,15 +10,13 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f7f7f8, #161618);
-  --sidebar: light-dark(#efeff1, #1b1b1e);
-  --card: light-dark(#ffffff, #1f1f22);
-  --card-hover: light-dark(#fbfbfc, #252529);
-  --field: light-dark(#ffffff, #19191c);
-  --menu: light-dark(#ffffff, #26262a);
-  --selected: light-dark(#e0e0e4, #2e2e33);
-  --control: light-dark(#efeff1, #2a2a2e);
-  --control-hover: light-dark(#e3e3e7, #35353a);
+  --bg: light-dark(#ffffff, #000000);
+  --hover: light-dark(#f5f5f6, #121214);
+  --field: light-dark(#ffffff, #0a0a0b);
+  --menu: light-dark(#ffffff, #161618);
+  --selected: light-dark(#ededf0, #1c1c1f);
+  --control: light-dark(#f1f1f3, #1a1a1c);
+  --control-hover: light-dark(#e6e6ea, #26262a);
   --track: light-dark(#c4c4ca, #3a3a40);
   --primary: light-dark(#0b7551, #4fd1a1);
   --primary-hover: light-dark(#095f42, #6bdcb3);
@@ -77,31 +75,47 @@ h3,
 
 .shell {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr);
   height: 100%;
   overflow: hidden;
 }
 
+/* 上の余白は信号ボタンの行。本文側の見出しも同じ行に置く。 */
 .sidebar {
-  background: var(--sidebar);
   border-right: 1px solid var(--line);
-  padding: 42px 12px 16px;
+  padding: 46px 8px 12px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 10px;
   min-width: 0;
   min-height: 0;
   overflow: auto;
 }
 
 .sidebar-brand {
-  padding: 0 11px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  padding: 0 10px;
+  line-height: 1.3;
+}
+
+.app-icon {
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+}
+
+.sidebar-brand h1 {
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .sidebar-brand p {
-  margin: 2px 0 0;
+  margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
 }
 
 h1,
@@ -109,20 +123,20 @@ h2,
 h3 {
   margin: 0;
 }
-h1 {
-  font-size: 0.875rem;
-}
 h2 {
-  font-size: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 h3 {
-  margin: 24px 0 8px;
-  font-size: 0.8125rem;
+  margin: 20px 0 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .nav {
   display: grid;
-  gap: 4px;
+  gap: 2px;
 }
 
 .nav-item {
@@ -133,9 +147,9 @@ h3 {
   background: transparent;
   color: var(--muted);
   border: 1px solid transparent;
-  border-radius: 8px;
-  min-height: 32px;
-  padding: 6px 10px;
+  border-radius: 6px;
+  min-height: 30px;
+  padding: 5px 10px;
   text-align: left;
 }
 
@@ -179,7 +193,7 @@ h3 {
   gap: 8px;
   align-items: flex-start;
   min-width: 0;
-  padding: 0 11px;
+  padding: 0 10px;
 }
 
 .monitor > div {
@@ -211,7 +225,8 @@ h3 {
 
 .monitor-label {
   margin: 0;
-  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
 }
 .monitor small,
 .status-line,
@@ -236,7 +251,7 @@ h3 {
   min-height: 0;
   overflow: auto;
   container-type: inline-size;
-  padding: 42px 22px 22px;
+  padding: 8px 20px 20px;
 }
 
 .topbar {
@@ -244,18 +259,26 @@ h3 {
   justify-content: space-between;
   gap: 12px;
   align-items: center;
-  min-height: 32px;
+  min-height: 30px;
 }
 
 .quick-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px;
   align-items: center;
+  margin-right: -8px;
 }
 
 .quick-actions button {
   white-space: nowrap;
+}
+
+button.ghost {
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
 }
 
 .pause-group {
@@ -276,8 +299,7 @@ h3 {
 .snooze-trigger {
   display: inline-flex;
   align-items: center;
-  padding: 6px 9px;
-  border-left: 0;
+  padding-inline: 6px;
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
@@ -319,7 +341,7 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 12px 0 16px;
+  margin: 10px 0 12px;
 }
 
 .status-line {
@@ -354,9 +376,6 @@ h3 {
 }
 
 .group-card {
-  background: var(--card);
-  border-radius: 12px;
-  padding: 14px;
   min-width: 0;
 }
 
@@ -369,16 +388,12 @@ input[type="number"] {
   grid-template-columns: minmax(0, 1fr);
   gap: 10px 20px;
   align-items: center;
-  padding: 14px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
 
 .setting-row:last-child {
   border-bottom: 0;
-  padding-bottom: 0;
-}
-.setting-row:first-child {
-  padding-top: 0;
 }
 .setting-row > * {
   min-width: 0;
@@ -395,7 +410,7 @@ input[type="number"] {
 
 .setting-title {
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .label-stack {
@@ -515,8 +530,7 @@ input[type="number"] {
   display: grid;
   gap: 8px;
   padding: 8px;
-  border-radius: 12px;
-  background: var(--card);
+  border-radius: 10px;
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--muted);
   font-weight: 500;
@@ -580,7 +594,7 @@ input[type="number"] {
 
 label {
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .result {
@@ -633,6 +647,10 @@ button.secondary {
   button.secondary:where(:not(:disabled)):hover {
     background: var(--control-hover);
   }
+  button.ghost:where(:not(:disabled)):hover {
+    background: var(--control);
+    color: var(--ink);
+  }
   button.preset-btn.active:where(:not(:disabled)):hover {
     background: var(--primary-hover);
   }
@@ -669,7 +687,9 @@ ul.notifications {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 2px;
+  /* 行の文字を見出しの左端に揃え、選択の面だけを外へ広げる。 */
+  margin-inline: -12px;
 }
 
 ul.notifications > li {
@@ -681,10 +701,10 @@ ul.notifications > li {
   display: block;
   width: 100%;
   text-align: left;
-  background: var(--card);
+  background: transparent;
   color: inherit;
   border-color: transparent;
-  border-radius: 10px;
+  border-radius: 8px;
   padding: 10px 12px;
 }
 
@@ -736,13 +756,12 @@ ul.notifications > li {
 .item-main:focus-visible {
   outline: none;
   border-color: color-mix(in srgb, var(--ink) 28%, transparent);
-  background: var(--card-hover);
+  background: var(--hover);
 }
 
 @media (hover: hover) {
   .item-main:where(:not(:disabled)):hover {
-    border-color: color-mix(in srgb, var(--ink) 18%, transparent);
-    background: var(--card-hover);
+    background: var(--hover);
   }
   .item-action:where(:not(:disabled)):hover {
     background: var(--control-hover);
@@ -780,7 +799,7 @@ ul.notifications > li {
 }
 
 .item-title {
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
 }
 
@@ -842,7 +861,7 @@ ul.notifications > li {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--card);
+  background: var(--menu);
   color: inherit;
   box-shadow: 0 12px 28px var(--shadow);
   overscroll-behavior: contain;
@@ -963,7 +982,7 @@ ul.notifications > li {
     grid-template-rows: auto minmax(0, 1fr);
   }
   .sidebar {
-    padding: 38px 16px 10px;
+    padding: 46px 8px 10px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
     gap: 10px;
