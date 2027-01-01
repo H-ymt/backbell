@@ -1,6 +1,6 @@
 [package]
 name = "backbell"
-version = "0.1.1"
+version = "0.1.2"
 description = "Backbell, unofficial desktop notifier for Backlog"
 authors = ["yamato-handai-dev"]
 edition = "2021"
