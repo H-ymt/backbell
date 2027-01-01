@@ -33,14 +33,3 @@ export const considering: Plan[] = [
     art: "unread",
   },
 ];
-
-export const declined: { name: string; reason: string }[] = [
-  {
-    name: "課題の編集やコメントの投稿",
-    reason: "お知らせに気づいて、すぐ開けることに絞ります。書き込みは Backlog の画面で行えます",
-  },
-  {
-    name: "お知らせの内容を集めること",
-    reason: "仕事の内容が外に出ないよう、アプリは Backlog と直接やり取りします",
-  },
-];
