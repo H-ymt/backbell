@@ -8,12 +8,7 @@ Backbell をソースコードから起動、ビルド、リリースする手�
 
 ## 起動手順（開発）
 
-Rust 1.97 以降、Node.js 26 以上、pnpm が必要です。
-さらに、OS ごとに次のものを導入してください。
-
-- macOS: Xcode Command Line Tools
-- Windows: Microsoft C++ Build Tools と WebView2 Runtime
-- Linux: [`build.yml`](.github/workflows/build.yml) の「Install Linux Tauri dependencies」に記載した apt パッケージ
+開発は macOS で行います。Rust 1.97 以降、Node.js 26 以上、pnpm、Xcode Command Line Tools が必要です。
 
 ```bash
 git clone https://github.com/H-ymt/backbell.git
@@ -23,7 +18,6 @@ pnpm tauri dev
 ```
 
 macOS では、アプリの形（`.app`）で起動しないと通知を出すことができません。`pnpm tauri dev` では通知が出ないため、「[ビルド](#ビルド)」で生成したアプリで確認してください。
-Windows で開発中に表示する通知は、発信元が PowerShell と表示されることがあります。
 
 ## ビルド
 
