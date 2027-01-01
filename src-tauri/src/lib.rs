@@ -347,6 +347,23 @@ async fn open_api_key_page(app: AppHandle, host: String) -> Result<String, Strin
     Ok(url)
 }
 
+/// ログイン時の自動起動にだけ付く。付いていない起動は、利用者が自分で開いたものとして扱う。
+const AUTOSTART_ARG: &str = "--autostart";
+
+/// 引数を付けずに登録された自動起動を、引数付きで登録し直す。
+/// 登録は実行中のファイルを指すので、手元でビルドしたものが配布版の登録を書き換えないよう、配布版だけで行う。
+fn add_autostart_arg(app: &AppHandle) {
+    if cfg!(any(debug_assertions, feature = "api-base-override")) {
+        return;
+    }
+    let manager = app.autolaunch();
+    if manager.is_enabled().unwrap_or(false) {
+        if let Err(err) = manager.enable() {
+            log::warn!("自動起動を登録し直せません: {err}");
+        }
+    }
+}
+
 #[tauri::command]
 fn get_autostart(app: AppHandle) -> Result<bool, String> {
     app.autolaunch().is_enabled().map_err(|err| err.to_string())
@@ -981,7 +998,13 @@ async fn reminder_due(state: &SharedState) {
     }
 }
 
-fn spawn_poll_loop(app: AppHandle, state: SharedState, control: Arc<PollControl>) {
+/// `opened_by_user` のときは、設定が済んでいてもウィンドウを開く。開かないと、起動したことが分からない。
+fn spawn_poll_loop(
+    app: AppHandle,
+    state: SharedState,
+    control: Arc<PollControl>,
+    opened_by_user: bool,
+) {
     tauri::async_runtime::spawn(async move {
         // 一時停止中は確認が走らないので、保存済みキーの有無はここで画面に反映する。
         let mut settings = state.lock().await.settings.clone();
@@ -998,7 +1021,7 @@ fn spawn_poll_loop(app: AppHandle, state: SharedState, control: Arc<PollControl>
                 unread_count,
             );
         }
-        if needs_setup {
+        if needs_setup || opened_by_user {
             show_main_window(&app, "inbox");
         }
         emit_refresh(&app);
@@ -1065,12 +1088,20 @@ pub fn run() {
         tray: Mutex::new(None),
     });
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // 2 つ目の起動をほかの準備より先に見つけるため、最初に登録する。
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+        if !args.iter().any(|arg| arg == AUTOSTART_ARG) {
+            show_main_window(app, "inbox");
+        }
+    }));
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
-            None,
+            Some(vec![AUTOSTART_ARG]),
         ))
         .manage(control.clone())
         .invoke_handler(tauri::generate_handler![
@@ -1124,16 +1155,22 @@ pub fn run() {
             app.set_theme(theme);
             setup_tray(app.handle())?;
 
+            let opened_by_user = !std::env::args().any(|arg| arg == AUTOSTART_ARG);
+            if opened_by_user {
+                add_autostart_arg(app.handle());
+            }
             let handle = app.handle().clone();
-            spawn_poll_loop(handle, shared, control.clone());
+            spawn_poll_loop(handle, shared, control.clone(), opened_by_user);
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
-        .run(|_, event| {
-            if matches!(event, RunEvent::Exit) {
-                log::info!("終了");
-            }
+        .run(|_app, event| match event {
+            RunEvent::Exit => log::info!("終了"),
+            // 起動中に Finder や Spotlight から開き直したとき。
+            #[cfg(target_os = "macos")]
+            RunEvent::Reopen { .. } => show_main_window(_app, "inbox"),
+            _ => {}
         });
 }
 

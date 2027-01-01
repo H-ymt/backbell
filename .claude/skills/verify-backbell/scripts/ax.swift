@@ -252,6 +252,21 @@ case ("close", 3):
         fail("閉じるボタンがない")
     }
     press(button)
+case ("reopen", 3):
+    // 起動中のアプリを Finder や Spotlight から開き直したときに、macOS が送るイベント。
+    // `open` はバンドル ID で相手を選ぶので、利用者の Backbell に届きうる。pid で送る。
+    let event = NSAppleEventDescriptor(
+        eventClass: AEEventClass(kCoreEventClass),
+        eventID: AEEventID(kAEReopenApplication),
+        targetDescriptor: NSAppleEventDescriptor(processIdentifier: pid),
+        returnID: AEReturnID(kAutoGenerateReturnID),
+        transactionID: AETransactionID(kAnyTransactionID)
+    )
+    do {
+        try event.sendEvent(options: .noReply, timeout: 5)
+    } catch {
+        fail("開き直しのイベントを送れない: \(error.localizedDescription)")
+    }
 case ("tray-tree", 3):
     let menu = openTrayMenu(app)
     for item in children(menu) where !name(item).isEmpty {

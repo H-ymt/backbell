@@ -57,7 +57,9 @@ control-backbell notifications --toggle             # 通知センターを開�
 control-backbell click-notification "PROJ-3"         # その文字を含む通知を押す。重なっていれば広げる
 control-backbell capture-notification "PROJ-3" <名前>  # その通知の範囲だけを撮る
 control-backbell mock 429                           # 以後の API 応答を ok / slow / mark-500 / many / many-new / stream / pr / pr-no-url / long / long-new / assigned / assigned-comment / 401 / 429 / drop に変える
-control-backbell restart                            # データを残してアプリだけ起動し直す（ウィンドウは tray で開く）
+control-backbell restart                            # データを残し、ログイン時の自動起動と同じ形で起動し直す（ウィンドウは tray で開く）
+control-backbell restart --opened                   # データを残し、利用者が開いたときと同じ形で起動し直す（ウィンドウが出る）
+control-backbell reopen                             # 起動中のアプリを Finder から開き直したときのイベントを送る
 ```
 
 名前は画面の表示と同じ文字列で指定する。完全一致を優先し、なければ部分一致で探す。1 件に決まらなければ操作せず、候補を出して失敗する。
