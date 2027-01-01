@@ -11,6 +11,12 @@ export const next: Plan[] = [
       "いま登録できるスペースは 1 つだけです。複数を登録し、お知らせをまとめて受け取れるようにします",
     art: "spaces",
   },
+  {
+    name: "Homebrew に対応",
+    description:
+      "Mac のアプリをコマンドで管理するツール「Homebrew」で、インストールできるようにします",
+    art: "brew",
+  },
 ];
 
 export const considering: Plan[] = [
@@ -18,11 +24,6 @@ export const considering: Plan[] = [
     name: "Windows 版",
     description: "Windows でも、自分宛てのお知らせに気づけるように",
     art: "windows",
-  },
-  {
-    name: "Homebrew に対応",
-    description: "Mac のアプリをコマンドで管理するツール「Homebrew」で、インストールできるように",
-    art: "brew",
   },
   {
     name: "もっと前の未読も表示",

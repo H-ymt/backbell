@@ -1,7 +1,9 @@
 ---
+import { releases } from "../changelog";
 import PageTitle from "../components/PageTitle.astro";
 import PlanArt from "../components/PlanArt.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import { formatDate } from "../date";
 import Layout from "../layouts/Layout.astro";
 import { building, considering, next } from "../roadmap";
 
@@ -15,7 +17,7 @@ const stages = [
 <Layout
   title="ロードマップ: Backbell"
   ogTitle="ロードマップ: Backbell"
-  description="Backbell でこれから作るものと、考えているものをまとめています。"
+  description="Backbell でこれから作るもの、考えているもの、これまでの更新をまとめています。"
 >
   <SiteHeader />
   <main>
@@ -50,6 +52,36 @@ const stages = [
         ))}
       </div>
     </div>
+
+    <section class="land released" id="released">
+      <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 40C260 120 560 110 820 62S1260 -10 1440 50V121H0Z" />
+      </svg>
+      <div class="wrap">
+        <h2>Released</h2>
+        <ol>
+          {releases.map(({ version, date, summary, changes }, index) => (
+            <li>
+              {index === 0 && (
+                <svg aria-hidden="true">
+                  <use href="#app-icon" />
+                </svg>
+              )}
+              <h3>バージョン {version}</h3>
+              <p class="date">
+                {date ? <time datetime={date}>{formatDate(date)}</time> : "公開準備中"}
+              </p>
+              <p>{summary}</p>
+              <ul>
+                {changes.map((change) => (
+                  <li>{change}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
 
     <div class="land request">
       <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
@@ -114,6 +146,63 @@ const stages = [
   .text p {
     margin-top: 4px;
     color: var(--ink-soft);
+  }
+
+  .released {
+    --land: #fff;
+    margin-top: calc(var(--ridge) * -1);
+    padding-top: calc(var(--ridge) + clamp(40px, 6vw, 72px));
+  }
+  .released ol {
+    margin-top: var(--below-heading);
+  }
+  .released ol > li {
+    position: relative;
+    padding: 0 0 clamp(40px, 6vw, 56px) clamp(56px, 8vw, 72px);
+  }
+  .released ol > li:last-child {
+    padding-bottom: 0;
+  }
+  .released ol > li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 16px;
+    bottom: -16px;
+    left: 18px;
+    width: 4px;
+    background: #93e6c8;
+  }
+  .released ol > li:not(:first-child)::after {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 11px;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 4px solid var(--green);
+    border-radius: 50%;
+    background: #fff;
+  }
+  .released ol svg {
+    position: absolute;
+    z-index: 1;
+    top: -4px;
+    left: 0;
+    width: 40px;
+    height: 40px;
+  }
+  .date {
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .released ul {
+    display: grid;
+    gap: 6px;
+    margin-top: 10px;
+    padding-left: 1.3em;
+    list-style: disc;
   }
 
   .request {
