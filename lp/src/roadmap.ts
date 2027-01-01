@@ -23,7 +23,7 @@ export const considering: Plan[] = [
     art: "windows",
   },
   {
-    name: "Homebrew でインストール",
+    name: "Homebrew に対応",
     description: "ほかのアプリと一緒に、コマンドで入れて管理できるように",
     art: "brew",
   },

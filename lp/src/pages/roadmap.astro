@@ -62,10 +62,8 @@ const stages = [
           </svg>
           <div class="leg milestone">
             <Road paved={decided} />
-            <div class="post">
-              <h2>{title}</h2>
-              <p>{note}</p>
-            </div>
+            <h2>{title}</h2>
+            <p>{note}</p>
           </div>
           <ul>
             {plans.map(({ name, description, art }, index) => (
@@ -120,15 +118,16 @@ const stages = [
   const roads = [...document.querySelectorAll<SVGElement>(".road")];
 
   const follow = () => {
-    const top = trail.getBoundingClientRect().top;
-    const first = roads[0].getBoundingClientRect();
-    const last = roads.at(-1)!.getBoundingClientRect();
-    const y = Math.min(Math.max(innerHeight * 0.55, first.top - 50), last.bottom - 60);
+    const area = trail.getBoundingClientRect();
+    const start = roads[0].getBoundingClientRect().top;
+    const end = roads.at(-1)!.getBoundingClientRect().bottom - 60;
+    const y = Math.min(Math.max(innerHeight * 0.55, start), end);
     const road = roads.findLast((it) => it.getBoundingClientRect().top <= y) ?? roads[0];
     const box = road.getBoundingClientRect();
-    const progress = Math.min(Math.max((y - box.top) / box.height, 0), 1);
-    const x = swayRatio(road.dataset.side as Side, progress) * box.width;
-    guide.style.translate = `calc(-50% + ${x}px) calc(-50% + ${y - top}px)`;
+    const progress = Math.min((y - box.top) / box.height, 1);
+    const x = box.left + box.width * (0.5 + swayRatio(road.dataset.side as Side, progress));
+    guide.style.left = `${x - area.left}px`;
+    guide.style.top = `${y - area.top}px`;
   };
 
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -141,6 +140,8 @@ const stages = [
 <style>
   main {
     --ridge: clamp(44px, 8vw, 116px);
+    --lane: 60px;
+    --beside: 64px;
     padding-top: clamp(32px, 5vw, 64px);
     overflow: clip;
   }
@@ -187,25 +188,33 @@ const stages = [
   }
 
   .start .leg {
-    display: grid;
-    place-items: end center;
-    height: calc(190px + var(--ridge));
-    padding-bottom: calc(var(--ridge) + 6px);
+    height: calc(160px + var(--ridge));
   }
   .start :global(.road) {
     top: auto;
-    height: calc(var(--ridge) + 8px);
+    height: calc(var(--ridge) + 80px);
   }
   .here {
-    position: relative;
-    z-index: 2;
+    position: absolute;
+    bottom: calc(var(--ridge) + 80px);
+    left: var(--beside);
     padding: 9px 20px;
     border-radius: 999px;
-    background: var(--ink);
-    color: #fff;
-    font-size: 14px;
+    background: #fff;
+    color: var(--green);
+    font-size: 15px;
     font-weight: 700;
     text-decoration: none;
+    translate: 0 50%;
+  }
+  .here::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: calc(100% - 7px);
+    border: 8px solid transparent;
+    border-right: 14px solid #fff;
+    translate: 0 -50%;
   }
   @media (hover: hover) {
     .here:hover {
@@ -216,35 +225,23 @@ const stages = [
   .guide {
     position: absolute;
     z-index: 1;
-    top: 0;
-    left: 50%;
-    width: clamp(76px, 9vw, 112px);
-    translate: -50% calc(-50% + var(--ridge) * 0.6 + 98px);
-    filter: drop-shadow(0 8px 10px rgb(8 60 42 / 0.22));
+    top: calc(var(--ridge) * 0.6 + 80px);
+    left: 40px;
+    width: 46px;
+    translate: -50% -50%;
+    filter: drop-shadow(0 6px 8px rgb(8 60 42 / 0.25));
+    pointer-events: none;
   }
 
   .milestone {
-    display: grid;
-    justify-items: center;
-    padding-block: calc(var(--ridge) + 28px) 56px;
+    padding: calc(var(--ridge) + 36px) 0 20px var(--lane);
   }
-  .post {
-    position: relative;
-    z-index: 2;
-    padding: 16px 32px 18px;
-    border-radius: 24px;
-    background: #fff;
-    text-align: center;
+  .milestone h2 {
+    font-size: clamp(26px, 3.4vw, 38px);
+    text-align: left;
   }
-  .decided .post {
-    background: var(--green);
-    color: #fff;
-  }
-  .post h2 {
-    font-size: clamp(24px, 3vw, 32px);
-  }
-  .post p {
-    font-size: 14px;
+  .milestone p {
+    color: #2f5546;
   }
 
   .stage ul {
@@ -252,17 +249,13 @@ const stages = [
   }
   .stage li {
     display: flex;
-    padding-bottom: 88px;
+    padding: 0 0 24px var(--lane);
   }
   .stage li:last-child {
     padding-bottom: 72px;
   }
-  .stage li:nth-child(even) {
-    justify-content: flex-end;
-  }
   .sign {
     position: relative;
-    z-index: 2;
     width: 100%;
     padding: 12px 12px 24px;
     border: 3px dashed #4bb891;
@@ -297,18 +290,28 @@ const stages = [
     color: var(--ink-soft);
   }
   @media (min-width: 840px) {
-    .sign {
-      width: 43%;
+    main {
+      --lane: 0px;
+      --beside: calc(50% + 78px);
     }
-    .decided .sign {
-      width: 46%;
+    .trail :global(.road) {
+      width: 100%;
+    }
+    .guide {
+      left: 50%;
+      width: clamp(72px, 9vw, 104px);
     }
     .stage li {
-      padding-bottom: 24px;
+      padding-block: 56px;
     }
-    .stage li:last-child,
-    .decided li {
-      padding-bottom: 72px;
+    .stage li:first-child {
+      padding-top: 0;
+    }
+    .stage li:nth-child(even) {
+      justify-content: flex-end;
+    }
+    .sign {
+      width: 43%;
     }
   }
 
