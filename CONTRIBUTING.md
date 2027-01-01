@@ -34,6 +34,7 @@ macOS 版には、通知を出すために必要な簡易署名（ad-hoc 署名�
 pnpm lint
 pnpm fmt:check
 pnpm typecheck
+pnpm test
 pnpm build
 
 cd src-tauri
