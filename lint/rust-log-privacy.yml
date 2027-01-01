@@ -1,0 +1,38 @@
+id: rust-log-no-raw-error
+language: rust
+severity: error
+message: "エラー文言にはホスト名や URL が入りうるため、log::*! に生のエラーを出さない。ApiError::log_label() や err.kind() など決まった種類だけを書く"
+files: ["src-tauri/src/**"]
+rule:
+  kind: macro_invocation
+  all:
+    - has:
+        kind: scoped_identifier
+        regex: "^log::(error|warn|info|debug|trace)$"
+    - has:
+        kind: token_tree
+        any:
+          - has:
+              kind: string_literal
+              regex: '\{(?:err|error|e)(?::[^}]*)?\}'
+          - regex: ',\s*&?\s*(?:err|error|e)(?:\s*\.\s*(?:to_string|localizedDescription)\s*\(\s*\))?\s*[,)]'
+---
+id: rust-log-no-sensitive-data
+language: rust
+severity: error
+message: "API キー・ホスト名・URL・課題内容・利用者名はログに書かない（CONTRIBUTING.md のログ規約）"
+files: ["src-tauri/src/**"]
+rule:
+  kind: macro_invocation
+  all:
+    - has:
+        kind: scoped_identifier
+        regex: "^log::(error|warn|info|debug|trace)$"
+    - has:
+        kind: token_tree
+        any:
+          - has:
+              kind: string_literal
+              regex: '\{(?:host|api_key|url|summary|body|sender_name|issue_key|title)(?::[^}]*)?\}'
+          - regex: '\.\s*(?:host|api_key|url|summary|body|key|sender_name|issue_key|content|title|comment)\b'
+          - regex: ',\s*&?\s*(?:host|api_key|url|summary|body|sender_name|issue_key)\b'
