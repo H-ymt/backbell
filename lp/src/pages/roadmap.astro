@@ -23,41 +23,28 @@ const stages = [
   <main>
     <div class="wrap">
       <PageTitle>ロードマップ</PageTitle>
-    </div>
-
-    <div class="land">
-      <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 74C220 4 470 -14 760 34S1240 92 1440 30V121H0Z" />
-      </svg>
-      <div class="wrap stages">
-        {stages.map(({ title, plans }) => (
-          <section>
-            <h2>{title}</h2>
-            <ul>
-              {plans.map(({ name, description, art }) => (
-                <li>
-                  {art && (
-                    <div class="art">
-                      <PlanArt art={art} />
-                    </div>
-                  )}
-                  <div class="text">
-                    <h3>{name}</h3>
-                    <p>{description}</p>
+      {stages.map(({ title, plans }) => (
+        <section>
+          <h2>{title}</h2>
+          <ul class="plans">
+            {plans.map(({ name, description, art }) => (
+              <li>
+                {art && (
+                  <div class="art">
+                    <PlanArt art={art} />
                   </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </div>
+                )}
+                <div class="text">
+                  <h3>{name}</h3>
+                  <p>{description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
-    <section class="land released" id="released">
-      <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 40C260 120 560 110 820 62S1260 -10 1440 50V121H0Z" />
-      </svg>
-      <div class="wrap">
+      <section class="released" id="released">
         <h2>Released</h2>
         <ol>
           {releases.map(({ version, date, summary, changes }, index) => (
@@ -80,79 +67,51 @@ const stages = [
             </li>
           ))}
         </ol>
-      </div>
-    </section>
+      </section>
 
-    <div class="land request">
-      <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 70C260 -10 560 -10 860 40C1140 86 1300 60 1440 20V121H0Z" />
-      </svg>
-      <p>ほしい機能があれば、教えてください</p>
-      <a class="button" href="/contact/">
-        要望を送る
-      </a>
+      <div class="request">
+        <p>ほしい機能があれば、教えてください</p>
+        <a class="button" href="/contact/">
+          要望を送る
+        </a>
+      </div>
     </div>
   </main>
 </Layout>
 
 <style>
   main {
-    --ridge: clamp(44px, 8vw, 116px);
-    padding-top: clamp(32px, 5vw, 64px);
+    padding-block: clamp(32px, 5vw, 64px) var(--section);
   }
-  .land {
-    --land: #d3f3e7;
-    position: relative;
-    margin-top: 20px;
-    padding-block: calc(var(--ridge) + 16px) calc(var(--ridge) + clamp(40px, 6vw, 72px));
-    background: linear-gradient(var(--land), var(--land)) 0 var(--ridge) / 100% no-repeat;
+  .wrap {
+    max-width: 760px;
   }
-  .ridge {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: calc(var(--ridge) + 1px);
-    fill: var(--land);
-  }
-
-  .stages {
-    display: grid;
-    gap: clamp(56px, 7vw, 88px);
+  section {
+    margin-top: clamp(56px, 7vw, 88px);
   }
   h2 {
     text-align: left;
   }
-  .stages ul {
+  .plans {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-    gap: 20px;
+    gap: 36px 20px;
     margin-top: var(--below-heading);
-  }
-  .stages li {
-    padding: 16px;
-    border-radius: var(--panel);
-    background: #fff;
   }
   .art {
     overflow: hidden;
     aspect-ratio: 400 / 190;
-    border-radius: calc(var(--panel) - 12px);
+    border-radius: var(--panel);
     background: var(--mint-wash);
   }
   .text {
-    padding: 16px 8px 8px;
+    margin-top: 16px;
   }
   .text p {
     margin-top: 4px;
     color: var(--ink-soft);
   }
 
-  .released {
-    --land: #fff;
-    margin-top: calc(var(--ridge) * -1);
-    padding-top: calc(var(--ridge) + clamp(40px, 6vw, 72px));
-  }
   .released ol {
     margin-top: var(--below-heading);
   }
@@ -206,29 +165,13 @@ const stages = [
   }
 
   .request {
-    --land: var(--green);
     display: grid;
     justify-items: center;
     gap: 14px;
-    margin-top: calc(var(--ridge) * -1);
-    padding-block: calc(var(--ridge) + clamp(40px, 6vw, 80px)) clamp(56px, 7vw, 96px);
+    margin-top: var(--section);
     text-align: center;
   }
   .request p {
-    color: #fff;
     font-weight: 700;
-  }
-  .request .button {
-    background: #fff;
-    color: var(--green);
-  }
-  .request .button:focus-visible {
-    outline-color: var(--yellow);
-    outline-offset: 3px;
-  }
-  @media (hover: hover) {
-    .request .button:hover {
-      background: var(--mint-wash);
-    }
   }
 </style>

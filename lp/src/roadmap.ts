@@ -7,8 +7,7 @@ export const building: Plan[] = [];
 export const next: Plan[] = [
   {
     name: "複数のスペースに対応",
-    description:
-      "いま登録できるスペースは 1 つだけです。複数を登録し、お知らせをまとめて受け取れるようにします",
+    description: "スペースを 2 つ以上登録して、お知らせをまとめて受け取れるようにします",
     art: "spaces",
   },
   {
@@ -27,8 +26,7 @@ export const considering: Plan[] = [
   },
   {
     name: "もっと前の未読も表示",
-    description:
-      "いま一覧に出るのは、既読を含む最新 100 件のうち、未読のものだけです。それより前の未読も確かめられるように",
+    description: "いまの一覧には出ない、最新 100 件より前のお知らせも、未読なら確かめられるように",
     art: "unread",
   },
 ];
