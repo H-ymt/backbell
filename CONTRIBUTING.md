@@ -60,6 +60,7 @@ PR ではこのビルドを実行しないため、OS に固有のコードを�
 
 ```bash
 pnpm --filter lp dev
+pnpm --filter lp test
 pnpm --filter lp build
 ```
 
