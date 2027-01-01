@@ -1,6 +1,7 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { appIcon } from "./app-icon";
 import { appearanceScene, type Scheme } from "./appearance-scene";
 import { icon } from "./icons";
 import {
@@ -16,6 +17,7 @@ import type {
   AppStatus,
   ConnectionTestResult,
   NotificationItem,
+  PollIntervalSecs,
   PublicSettings,
   Reminder,
 } from "./types";
@@ -24,13 +26,13 @@ const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const RELATIVE_TIME_TICK_MS = 60 * 1000;
 /** 見えるのは 2 行だけだが、スクリーンリーダーは行の文字をすべて読むので、2 行に足りる長さで切る。 */
 const MAX_ROW_BODY_CHARS = 300;
-const INTERVAL_PRESETS = [
-  { label: "10秒", secs: 10 },
-  { label: "30秒", secs: 30 },
-  { label: "1分", secs: 60 },
-  { label: "3分", secs: 180 },
-  { label: "5分", secs: 300 },
-] as const;
+const INTERVALS: readonly { secs: PollIntervalSecs; label: string }[] = [
+  { secs: 10, label: "10秒" },
+  { secs: 30, label: "30秒" },
+  { secs: 60, label: "1分" },
+  { secs: 180, label: "3分" },
+  { secs: 300, label: "5分" },
+];
 
 const APPEARANCES: readonly { value: Appearance; label: string; schemes: readonly Scheme[] }[] = [
   { value: "system", label: "システム", schemes: ["light", "dark"] },
@@ -40,12 +42,12 @@ const APPEARANCES: readonly { value: Appearance; label: string; schemes: readonl
 
 type TabId = "inbox" | "settings";
 
-const SETTING_FIELDS = ["host", "api-key", "interval"] as const;
+const SETTING_FIELDS = ["host", "api-key"] as const;
 type SettingField = (typeof SETTING_FIELDS)[number];
 
 let currentTab: TabId = "inbox";
 /** 各欄に最後に表示した保存済みの値。欄の値がこれと違えば未保存の入力なので、画面の更新で上書きしない。 */
-const shownValues: Record<SettingField, string> = { host: "", "api-key": "", interval: "10" };
+const shownValues: Record<SettingField, string> = { host: "", "api-key": "" };
 /** 保存中の値。1 回の確定で Enter と blur などが重なっても、二重に保存しない。 */
 const savingValues = new Map<SettingField, string>();
 let currentNotifications: NotificationItem[] = [];
@@ -67,9 +69,12 @@ function renderShell(): void {
   if (!root) {
     return;
   }
-  const presetButtons = INTERVAL_PRESETS.map(
-    (preset) =>
-      `<button type="button" class="preset-btn secondary" data-interval-secs="${preset.secs}">${preset.label}</button>`,
+  const intervalOptions = INTERVALS.map(
+    ({ secs, label }) => `
+      <label class="interval-option">
+        <input type="radio" name="interval" value="${secs}" />
+        <span>${label}</span>
+      </label>`,
   ).join("");
   const appearanceOptions = APPEARANCES.map(
     ({ value, label, schemes }) => `
@@ -84,6 +89,7 @@ function renderShell(): void {
     <div class="shell">
       <aside class="sidebar">
         <div class="sidebar-brand" data-tauri-drag-region>
+          ${appIcon}
           <h1>Backbell</h1>
           <p>Backlog 非公式</p>
         </div>
@@ -111,10 +117,10 @@ function renderShell(): void {
         <header class="topbar" data-tauri-drag-region>
           <h2 id="page-title">お知らせ</h2>
           <div class="quick-actions" id="quick-actions">
-            <button type="button" id="check-now">今すぐ確認</button>
+            <button type="button" class="ghost" id="check-now">今すぐ確認</button>
             <div class="pause-group">
-              <button type="button" class="secondary" id="toggle-pause">一時停止</button>
-              <button type="button" class="secondary snooze-trigger" id="snooze-trigger" title="時間指定で一時停止" aria-label="時間指定で一時停止" aria-haspopup="menu" aria-expanded="false">${icon("chevron-down", 12)}</button>
+              <button type="button" class="ghost" id="toggle-pause">一時停止</button>
+              <button type="button" class="ghost snooze-trigger" id="snooze-trigger" title="時間指定で一時停止" aria-label="時間指定で一時停止" aria-haspopup="menu" aria-expanded="false">${icon("chevron-down", 12)}</button>
               <div class="snooze-menu" id="snooze-menu" role="menu" hidden>
                 <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="30">30分</button>
                 <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="60">1時間</button>
@@ -128,7 +134,7 @@ function renderShell(): void {
           <button type="button" class="secondary" id="install-update">更新して再起動</button>
         </div>
 
-        <div class="status-bar">
+        <div class="status-bar" id="status-bar">
           <p class="status-line" id="status-message">読み込み中…</p>
           <button type="button" class="secondary compact-btn" id="status-settings-action" hidden>設定を開く</button>
         </div>
@@ -174,13 +180,10 @@ function renderShell(): void {
           <div class="group-card">
             <div class="setting-row">
               <div>
-                <div class="label-stack">
-                  <label for="interval">確認間隔（秒）</label>
-                  <div class="interval-presets" id="interval-presets">${presetButtons}</div>
-                </div>
+                <p class="setting-title" id="interval-title">確認間隔</p>
                 <p class="result error-text" id="interval-result" role="status"></p>
               </div>
-              <input id="interval" name="interval" type="number" min="10" step="1" value="10" />
+              <div class="interval-options" role="radiogroup" aria-labelledby="interval-title">${intervalOptions}</div>
             </div>
           </div>
 
@@ -188,22 +191,11 @@ function renderShell(): void {
           <div class="appearance-options" role="radiogroup" aria-labelledby="appearance-title">${appearanceOptions}</div>
           <p class="result" id="appearance-result" role="status"></p>
 
-          <h3>通知と起動</h3>
+          <h3>起動と通知</h3>
           <div class="group-card">
             <div class="setting-row">
               <div>
-                <label for="notify-assigned-toggle">担当者になったときに通知</label>
-                <p class="result" id="notify-assigned-note">オフにしても未読一覧には表示します。コメントが付いているときは通知します。</p>
-                <p class="result error-text" id="notify-assigned-result" role="status"></p>
-              </div>
-              <label class="toggle-control">
-                <input type="checkbox" id="notify-assigned-toggle" aria-describedby="notify-assigned-note" />
-                <span class="toggle-track" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="setting-row">
-              <div>
-                <label for="autostart-toggle">OS ログイン時に自動起動</label>
+                <label for="autostart-toggle">ログイン時に自動起動</label>
                 <p class="result" id="autostart-result" role="status"></p>
               </div>
               <label class="toggle-control">
@@ -213,9 +205,17 @@ function renderShell(): void {
             </div>
             <div class="setting-row">
               <div>
-                <p class="setting-title">OS 通知のテスト</p>
-                <p class="result" id="test-notification-result" role="status"></p>
+                <label for="notify-assigned-toggle">担当者になったときに通知</label>
+                <p class="result" id="notify-assigned-note">オフでも、コメントが付いていれば通知します。</p>
+                <p class="result error-text" id="notify-assigned-result" role="status"></p>
               </div>
+              <label class="toggle-control">
+                <input type="checkbox" id="notify-assigned-toggle" aria-describedby="notify-assigned-note" />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <p class="result" id="test-notification-result" role="status"></p>
               <button type="button" class="secondary" id="send-test-notification">テスト通知を送る</button>
             </div>
           </div>
@@ -238,9 +238,12 @@ function renderShell(): void {
   `;
 }
 
-function updateSettingsAction(): void {
-  el("status-settings-action").hidden =
-    currentTab !== "inbox" || currentStatus?.kind !== "auth_error";
+function updateStatusBar(): void {
+  const inbox = currentTab === "inbox";
+  // 設定画面では、設定を直す手がかりになるエラーの理由だけを出す。
+  el("status-bar").hidden =
+    !inbox && (currentStatus === null || monitorLabel(currentStatus) !== "エラー");
+  el("status-settings-action").hidden = !inbox || currentStatus?.kind !== "auth_error";
 }
 
 function setTab(tab: TabId): void {
@@ -260,7 +263,7 @@ function setTab(tab: TabId): void {
   el("panel-inbox").hidden = !inbox;
   el("panel-settings").hidden = inbox;
   el("page-title").textContent = inbox ? "お知らせ" : "設定";
-  updateSettingsAction();
+  updateStatusBar();
   el("main").scrollTop = 0;
 }
 
@@ -270,7 +273,7 @@ function monitorLabel(status: AppStatus): string {
   }
   switch (status.kind) {
     case "ok":
-      return "自動確認はオン";
+      return "自動確認中";
     case "polling":
       return "確認中";
     case "idle":
@@ -316,22 +319,17 @@ function toggleSnoozeMenu(): void {
   el("snooze-trigger").setAttribute("aria-expanded", String(!nextHidden));
 }
 
-function syncIntervalPresetButtons(): void {
-  const current = Number(el<HTMLInputElement>("interval").value);
-  const buttons = document.querySelectorAll<HTMLButtonElement>(".preset-btn");
-  for (const btn of buttons) {
-    const secs = Number(btn.dataset.intervalSecs);
-    btn.classList.toggle("active", secs === current);
-  }
-}
-
 function applyStatus(status: AppStatus): void {
   currentStatus = status;
   el("status-message").textContent = status.message;
   if (status.paused && status.pausedUntil) {
     el("status-meta").textContent = `${status.pausedUntil} に再開`;
   } else {
-    el("status-meta").textContent = status.lastCheckedAt ? `最終確認: ${status.lastCheckedAt}` : "";
+    // キーが未設定の間は Backlog に確認していない。
+    el("status-meta").textContent =
+      status.lastCheckedAt && status.kind !== "missing_key"
+        ? `最終確認: ${status.lastCheckedAt}`
+        : "";
   }
 
   const badge = el("status-badge");
@@ -354,7 +352,7 @@ function applyStatus(status: AppStatus): void {
     closeSnoozeMenu();
   }
 
-  updateSettingsAction();
+  updateStatusBar();
 }
 
 function showSavedValue(id: SettingField, value: string): void {
@@ -366,14 +364,10 @@ function showSavedValue(id: SettingField, value: string): void {
 }
 
 function applySettings(settings: PublicSettings): void {
-  el<HTMLInputElement>("interval").min = String(settings.minPollIntervalSecs);
-  el<HTMLInputElement>("api-key").placeholder = settings.apiKeySet
-    ? "保存済み（変更する場合のみ入力）"
-    : "未設定";
+  el<HTMLInputElement>("api-key").placeholder = settings.apiKeySet ? "保存済み" : "未設定";
   showSavedValue("host", settings.host);
   showSavedValue("api-key", "");
-  showSavedValue("interval", String(settings.pollIntervalSecs));
-  syncIntervalPresetButtons();
+  checkRadio("interval", String(settings.pollIntervalSecs));
   el<HTMLInputElement>("notify-assigned-toggle").checked = settings.notifyAssigned;
 }
 
@@ -399,7 +393,6 @@ function applyEmptyState(
     status.lastCheckedAt !== null &&
     status.kind !== "missing_key" &&
     monitorLabel(status) !== "エラー";
-  el("check-now").classList.toggle("secondary", !settings.apiKeySet);
   el("connect-prompt").hidden = !empty || settings.apiKeySet;
   el("notifications-empty").hidden = !empty || !settings.apiKeySet || !checked;
 }
@@ -585,15 +578,31 @@ async function onNotifyAssignedChange(): Promise<void> {
   }
 }
 
-function appearanceInputs(): NodeListOf<HTMLInputElement> {
-  return document.querySelectorAll<HTMLInputElement>('input[name="appearance"]');
+function radioInputs(name: string): NodeListOf<HTMLInputElement> {
+  return document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`);
+}
+
+function checkRadio(name: string, value: string): void {
+  for (const input of radioInputs(name)) {
+    input.checked = input.value === value;
+  }
+}
+
+async function changeInterval(secs: number): Promise<void> {
+  const result = el("interval-result");
+  result.textContent = "";
+  try {
+    await invoke("set_poll_interval", { secs });
+  } catch (err) {
+    result.textContent = String(err);
+  } finally {
+    // 保存の前に始まった画面の更新が後から届くと、選択が前の状態に戻って見える。
+    await refresh();
+  }
 }
 
 async function loadAppearance(): Promise<void> {
-  const current = await invoke<Appearance>("get_appearance");
-  for (const input of appearanceInputs()) {
-    input.checked = input.value === current;
-  }
+  checkRadio("appearance", await invoke<Appearance>("get_appearance"));
 }
 
 async function changeAppearance(appearance: string): Promise<void> {
@@ -650,20 +659,9 @@ async function saveApiKey(): Promise<void> {
   await saveField("api-key", "set_api_key", { apiKey });
 }
 
-async function saveInterval(): Promise<void> {
-  const input = el<HTMLInputElement>("interval");
-  syncIntervalPresetButtons();
-  if (!input.checkValidity()) {
-    el("interval-result").textContent = `${input.min} 秒以上の整数を入力してください`;
-    return;
-  }
-  await saveField("interval", "set_poll_interval", { secs: input.valueAsNumber });
-}
-
 const SAVE_FIELD: Record<SettingField, () => Promise<void>> = {
   host: saveHost,
   "api-key": saveApiKey,
-  interval: saveInterval,
 };
 
 function commitField(id: SettingField): void {
@@ -711,9 +709,7 @@ async function openApiKeyPage(): Promise<void> {
   setError("");
   const host = el<HTMLInputElement>("host").value.trim();
   if (!host) {
-    const resultEl = el("connection-result");
-    resultEl.className = "result error-text";
-    resultEl.textContent = "先に Backlog スペースホストを入力してください";
+    el("host-result").textContent = "先に Backlog スペースホストを入力してください";
     el<HTMLInputElement>("host").focus();
     return;
   }
@@ -949,10 +945,9 @@ async function main(): Promise<void> {
       }
     });
   }
-  for (const btn of document.querySelectorAll<HTMLButtonElement>(".preset-btn")) {
-    btn.addEventListener("click", () => {
-      el<HTMLInputElement>("interval").value = btn.dataset.intervalSecs ?? "";
-      void saveInterval();
+  for (const input of radioInputs("interval")) {
+    input.addEventListener("change", () => {
+      void changeInterval(Number(input.value));
     });
   }
 
@@ -971,7 +966,7 @@ async function main(): Promise<void> {
   el("notify-assigned-toggle").addEventListener("change", () => {
     void onNotifyAssignedChange();
   });
-  for (const input of appearanceInputs()) {
+  for (const input of radioInputs("appearance")) {
     input.addEventListener("change", () => {
       void changeAppearance(input.value);
     });

@@ -10,6 +10,9 @@
 - `tray-snooze`: 30 分または 1 時間だけ止める。再開する時刻を画面とメニューバーに出し、時刻が来ると自動で再開する。
 - `tray-recent`: 未読を新しい順に 5 件までメニューに出し、選ぶとブラウザで開き、Backlog でも既読にしてメニューと未読数から外す。既読にできなければ項目を残し、その下に理由を出す。未読数をアイコンの横に出す。
 - `tray-quit`: 「終了」でプロセスが終わる。
+- `launch-opened`: 利用者が開いたときは、設定が済んでいても「お知らせ」のウィンドウが出る。
+- `launch-at-login`: ログイン時の自動起動（引数 `--autostart`）では、設定が済んでいればウィンドウを出さない。未設定なら出す。
+- `launch-reopen`: 起動中に Finder や Spotlight から開き直すと、ウィンドウが前に出る。
 
 ## How to get to it (user POV)
 
@@ -30,7 +33,7 @@ control-backbell wait-text "自動確認を一時停止しています（"
 control-backbell capture tray-resident/snoozed
 control-backbell tray                    # 「一時停止中（HH:MM まで）」と「自動確認を再開」が出る
 control-backbell click "再開"
-control-backbell wait-text "自動確認はオン"
+control-backbell wait-text "自動確認中"
 control-backbell close
 control-backbell capture tray-resident/closed   # 「表示中のウィンドウがない」で失敗する
 control-backbell doctor
@@ -44,10 +47,23 @@ control-backbell tray "再開するまで"
 control-backbell wait-text "自動確認を一時停止しています"
 control-backbell capture tray-resident/paused
 control-backbell tray "自動確認を再開"
-control-backbell wait-text "自動確認はオン"
+control-backbell wait-text "自動確認中"
 control-backbell tray "終了"
 sleep 2
 control-backbell doctor
+```
+
+起動のしかたによる違いは、設定を保存した状態から続けて確かめる。
+
+```bash
+control-backbell close
+control-backbell reopen
+control-backbell wait-text "PROJ-1"             # 開き直すとウィンドウが戻る
+control-backbell restart
+control-backbell capture tray-resident/at-login  # 「表示中のウィンドウがない」で失敗する
+control-backbell restart --opened
+control-backbell wait-text "PROJ-1"
+control-backbell capture tray-resident/opened
 ```
 
 合格の条件: 時間指定で止めている間は `state.json` の `pausedUntil` に時刻が入り、「再開するまで」では `null` になる。閉じた後の `doctor` は通り、「終了」の後の `doctor` は `appPid のプロセスがない` で失敗する。
@@ -60,4 +76,5 @@ control-backbell doctor
 - 閉じている間は画面の文字を読めない。`wait-text` と `capture` は開き直してから使う。
 - メニューの `PROJ-1` などの項目を選ぶと、利用者のブラウザが `example.backlog.jp` を実際に開く。利用者の了解を得てから試す。
 - 時刻が来たときの自動再開は 30 分以上かかり、再起動をまたいだ停止はデータを残して起動し直す手段がハーネスにない。確かめていなければ未検証と報告する。
+- 引数を付けずに登録済みの自動起動を登録し直す処理は、配布版でしか動かず、利用者のログイン項目を書き換える。Windows と Linux で 2 つ目の起動を 1 つ目に渡す動作も、ハーネスでは確かめられない。どちらも未検証と報告する。
 - 「終了」の後も `cleanup` を実行する。モックと検証用データが残っている。

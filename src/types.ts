@@ -9,17 +9,12 @@ export type PollStatusKind =
   | "ok"
   | "error";
 
-export interface Settings {
-  host: string;
-  apiKey: string;
-  pollIntervalSecs: number;
-}
+export type PollIntervalSecs = 10 | 30 | 60 | 180 | 300;
 
 export interface PublicSettings {
   host: string;
   apiKeySet: boolean;
-  pollIntervalSecs: number;
-  minPollIntervalSecs: number;
+  pollIntervalSecs: PollIntervalSecs;
   notifyAssigned: boolean;
 }
 
