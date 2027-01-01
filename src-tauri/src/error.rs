@@ -4,7 +4,7 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum ApiError {
-    #[error("APIキーが設定されていません")]
+    #[error("API キーが設定されていません")]
     MissingApiKey,
     #[error("スペースホストは example.backlog.jp の形で入力してください（backlog.jp / backlog.com / backlogtool.com）")]
     InvalidHost,
@@ -41,7 +41,7 @@ impl ApiError {
     /// ログに書く失敗の種類。`Display` はホスト名や応答の一部を含みうるので、ログには使わない。
     pub fn log_label(&self) -> String {
         match self {
-            Self::MissingApiKey => "APIキー未設定".into(),
+            Self::MissingApiKey => "API キー未設定".into(),
             Self::InvalidHost => "ホストの形式".into(),
             Self::Keychain(_) => "キーチェーン".into(),
             Self::Auth { status } | Self::Http { status } => format!("HTTP {status}"),

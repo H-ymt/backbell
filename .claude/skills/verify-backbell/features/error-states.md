@@ -20,7 +20,7 @@
 キー未設定は、起動直後に確かめる。
 
 ```bash
-control-backbell wait-text "APIキーが設定されていません"
+control-backbell wait-text "API キーが設定されていません"
 control-backbell capture error-states/missing-key
 ```
 
@@ -46,7 +46,7 @@ control-backbell capture error-states/recover
 
 | 原因 | サイドバー | メニューバーの状態の行 |
 |---|---|---|
-| キー未設定 | 未設定 | APIキー未設定 |
+| キー未設定 | 未設定 | API キー未設定 |
 | 401 / 403 | エラー | 認証エラー |
 | 429 | エラー | レート制限 |
 | 接続が切れた | エラー | ネットワークエラー |

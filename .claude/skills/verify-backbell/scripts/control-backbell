@@ -168,7 +168,7 @@ def cmd_launch(_: argparse.Namespace) -> None:
     )
     # 起動直後の確認が終わる前は状態の表示が変わるので、操作させない。
     wait_until(
-        lambda: "APIキーが設定されていません" in ax("tree", str(state["appPid"]), check=False).stdout,
+        lambda: "API キーが設定されていません" in ax("tree", str(state["appPid"]), check=False).stdout,
         10,
         "起動直後の確認が終わらない",
     )

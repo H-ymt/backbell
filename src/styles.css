@@ -128,7 +128,7 @@ h2 {
   font-weight: 600;
 }
 h3 {
-  margin: 20px 0 4px;
+  margin: 30px 0 4px;
   color: var(--muted);
   font-size: 0.75rem;
   font-weight: 500;
@@ -250,6 +250,9 @@ h3 {
   min-width: 0;
   min-height: 0;
   overflow: auto;
+  /* 画面を切り替えたときに、スクロールバーの有無で中身が横にずれないようにする。 */
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
   container-type: inline-size;
   padding: 8px 20px 20px;
 }
@@ -379,22 +382,14 @@ button.ghost {
   min-width: 0;
 }
 
-input[type="number"] {
-  font-variant-numeric: tabular-nums;
-}
-
 .setting-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px 20px;
   align-items: center;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
 }
 
-.setting-row:last-child {
-  border-bottom: 0;
-}
 .setting-row > * {
   min-width: 0;
 }
@@ -406,11 +401,6 @@ input[type="number"] {
 }
 .setting-row * + .result:not(:empty) {
   margin-top: 4px;
-}
-
-.setting-title {
-  font-size: 0.8125rem;
-  font-weight: 500;
 }
 
 .label-stack {
@@ -444,22 +434,33 @@ input[type="number"] {
   }
 }
 
-.interval-presets {
-  display: flex;
-  flex-wrap: wrap;
+.interval-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
 
-.preset-btn {
-  padding: 4px 9px;
-  font-size: 0.75rem;
-  border-radius: 6px;
+.interval-option {
+  position: relative;
+  padding: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--control);
+  font-weight: 400;
+  text-align: center;
+  cursor: pointer;
 }
 
-.preset-btn.active {
+.interval-option:has(input:checked) {
+  border-color: transparent;
   background: var(--primary);
   color: var(--on-primary);
-  border-color: transparent;
+}
+
+@media (hover: hover) {
+  .interval-option:not(:has(input:checked)):hover {
+    background: var(--control-hover);
+  }
 }
 
 .toggle-control {
@@ -523,6 +524,7 @@ input[type="number"] {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+  padding-block: 10px;
 }
 
 .appearance-option {
@@ -538,6 +540,7 @@ input[type="number"] {
   cursor: pointer;
 }
 
+.interval-option input,
 .appearance-option input {
   position: absolute;
   opacity: 0;
@@ -550,6 +553,7 @@ input[type="number"] {
   color: var(--ink);
 }
 
+.interval-option:has(input:focus-visible),
 .appearance-option:has(input:focus-visible) {
   outline: 2px solid color-mix(in srgb, var(--ink) 40%, transparent);
   outline-offset: 2px;
@@ -576,9 +580,6 @@ input[type="number"] {
 }
 
 #appearance-result {
-  margin: 8px 0 0;
-}
-#appearance-result:empty {
   margin: 0;
 }
 
@@ -592,7 +593,8 @@ input[type="number"] {
   }
 }
 
-label {
+label,
+.setting-title {
   font-size: 0.8125rem;
   font-weight: 500;
 }
@@ -603,8 +605,7 @@ label {
 }
 
 input[type="text"],
-input[type="password"],
-input[type="number"] {
+input[type="password"] {
   width: 100%;
   min-width: 0;
   padding: 6px 10px;
@@ -650,9 +651,6 @@ button.secondary {
   button.ghost:where(:not(:disabled)):hover {
     background: var(--control);
     color: var(--ink);
-  }
-  button.preset-btn.active:where(:not(:disabled)):hover {
-    background: var(--primary-hover);
   }
   .nav-item:where(:not(:disabled, [aria-current="page"])):hover {
     background: color-mix(in srgb, var(--ink) 4%, transparent);
