@@ -3,7 +3,7 @@
 Backlog の自分宛てのお知らせを、Mac の通知で受け取ることができるアプリです。
 メニューバーに常駐し、ブラウザを閉じていても新着を知らせます。
 
-**[macOS 版をダウンロード](https://github.com/H-ymt/backbell/releases)**
+**[macOS 版をダウンロード](https://backbell.h-ymt.dev/)**
 
 ![Mac の画面右上に、Backlog の課題へのコメントを知らせる通知が表示されているイメージ](lp/src/assets/solution-poster.png)
 
@@ -21,13 +21,11 @@ Backbell は Backlog 非公式のアプリです。
 
 ## はじめかた
 
-1. [ダウンロードページ](https://github.com/H-ymt/backbell/releases)から macOS 版をダウンロードし、「アプリケーション」フォルダに入れて起動します。初回は macOS の警告が出るため、[初めて開くときの手順](https://backbell.h-ymt.dev/#first-open)で許可してください。
+1. [Backbell のサイト](https://backbell.h-ymt.dev/)から macOS 版をダウンロードし、「アプリケーション」フォルダに入れて起動します。初回は macOS の警告が出るため、[初めて開くときの手順](https://backbell.h-ymt.dev/#first-open)で許可してください。
 2. 「接続を設定」を選択し、普段使っている Backlog のホスト（例: `example.backlog.jp`）を入力します。
 3. 設定画面のリンク「Backlog で API キーを発行」から API キーを取得し、入力します。API キーは、アプリが Backlog に接続するための鍵です。
 4. 「接続テスト」を選択し、自分のユーザー名が表示されることを確認します。
 5. 「テスト通知を送る」を選択し、通知が表示されれば準備は完了です。
-
-ダウンロードページに macOS 版が無いときは、[開発ガイド](CONTRIBUTING.md)に沿ってソースコードから起動してください。
 
 ## よくある質問
 
@@ -74,10 +72,6 @@ macOS のシステム設定の「通知」で、Backbell を許可してくだ�
 - 不具合の調査に使うログは Mac の中だけに保存し、外部には送信しません。API キー、スペースのホスト名、お知らせの内容は書きません。
 - 打ち間違えたホストに API キーを送信しないよう、接続先は `backlog.jp`、`backlog.com`、`backlogtool.com` のスペースに限定しています。
 
-## 開発に参加する
+## 開発
 
 ソースコードからの起動、ビルド、テスト、リリースの手順は[開発ガイド](CONTRIBUTING.md)を参照してください。
-
-## ライセンス
-
-[MIT License](LICENSE) で公開しています。
