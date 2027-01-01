@@ -41,7 +41,7 @@ export const FAQ: { title: string; id?: string; questions: Question[] }[] = [
         top: true,
         question: "お知らせの内容が開発者に送られることはない？",
         answer:
-          "アプリが Backlog と直接やり取りして開発者のサーバーは通らないため、お知らせの内容が送られることはありません。Backlog のほかに通信するのも、アプリの更新を確認・ダウンロードするための GitHub だけです",
+          "アプリが Backlog と直接やり取りして開発者のサーバーは通らないため、お知らせの内容が送られることはありません。Backlog のほかに通信するのも、アプリの更新を確認・ダウンロードするためのこのサイトだけです",
       },
       {
         top: true,
