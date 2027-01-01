@@ -42,8 +42,8 @@ jobs:
             patchelf
       - name: Install frontend dependencies
         run: pnpm install
-      - name: Frontend lint, format check, typecheck and build
-        run: pnpm lint && pnpm fmt:check && pnpm typecheck && pnpm build
+      - name: Frontend lint, format check, typecheck, test and build
+        run: pnpm lint && pnpm fmt:check && pnpm typecheck && pnpm test && pnpm build
       - name: Build landing page
         run: pnpm --filter lp build
       - name: Rust check, lint, and tests
