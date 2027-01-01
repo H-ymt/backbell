@@ -98,7 +98,7 @@ cargo-about 0.9.3、Rust のターゲット `x86_64-apple-darwin` と `aarch64-a
 3. できたアプリを実機で確認します。
 4. `pnpm release:publish` を実行し、R2 のバケット `backbell-downloads` に配布するファイルを置きます。
 5. `git tag v<version>` でタグを付け、`git push origin v<version>` で送ります。
-6. [`lp/src/changelog.ts`](lp/src/changelog.ts) に変更点と公開日を書きます。[`lp/src/roadmap.ts`](lp/src/roadmap.ts) からは、できた項目を消して `UPDATED` を今日の日付に直します。両方を `main` にマージすると、[LP](#lp) が自動で公開されます。
+6. [`lp/src/changelog.ts`](lp/src/changelog.ts) に変更点と公開日を書きます。[`lp/src/roadmap.ts`](lp/src/roadmap.ts) からは、できた項目を消します。両方を `main` にマージすると、[LP](#lp) が自動で公開されます。
 
 `pnpm release:publish` が置くファイルは次の3つです。LP の Worker がこれらをそのまま返します。
 

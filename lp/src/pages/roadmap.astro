@@ -1,21 +1,14 @@
 ---
-import { releases } from "../changelog";
 import PageTitle from "../components/PageTitle.astro";
 import PlanArt from "../components/PlanArt.astro";
 import SiteHeader from "../components/SiteHeader.astro";
-import { formatDate } from "../date";
 import Layout from "../layouts/Layout.astro";
-import { building, considering, next, UPDATED } from "../roadmap";
+import { building, considering, next } from "../roadmap";
 
 const stages = [
-  { title: "作っています", note: "いま手を動かしています", plans: building, decided: true },
-  { title: "次に作ります", note: "作ることを決めています", plans: next, decided: true },
-  {
-    title: "考えています",
-    note: "作るかどうかは、まだ決めていません",
-    plans: considering,
-    decided: false,
-  },
+  { title: "Active", plans: building },
+  { title: "Planned", plans: next },
+  { title: "Exploring", plans: considering },
 ].filter(({ plans }) => plans.length > 0);
 ---
 
@@ -27,47 +20,28 @@ const stages = [
   <SiteHeader />
   <main>
     <div class="wrap">
-      <PageTitle>
-        <span class="phrase">Backbell の</span>
-        <wbr />
-        <span class="phrase">これから</span>
-      </PageTitle>
-      <p class="lead">予定は変わることがあり、時期はお約束できません</p>
-      <p class="date">
-        最終更新日 <time datetime={UPDATED}>{formatDate(UPDATED)}</time>
-      </p>
+      <PageTitle>ロードマップ</PageTitle>
     </div>
 
     <div class="land">
       <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 74C220 4 470 -14 760 34S1240 92 1440 30V121H0Z" />
       </svg>
-      <div class="timeline">
-        <div class="row now decided">
-          <svg viewBox="10 10 74 80" aria-hidden="true">
-            <use href="#flying-ghost" />
-          </svg>
-          <a href="/changelog/">いまはバージョン {releases[0].version}</a>
-        </div>
-        {stages.map(({ title, note, plans, decided }) => (
-          <section class:list={{ decided }}>
-            <div class="row stage">
-              <h2>{title}</h2>
-              <p>{note}</p>
-            </div>
+      <div class="wrap stages">
+        {stages.map(({ title, plans }) => (
+          <section>
+            <h2>{title}</h2>
             <ul>
               {plans.map(({ name, description, art }) => (
-                <li class="row">
-                  <div class="card">
-                    <div class="text">
-                      <h3>{name}</h3>
-                      <p>{description}</p>
+                <li>
+                  {art && (
+                    <div class="art">
+                      <PlanArt art={art} />
                     </div>
-                    {art && (
-                      <div class="art">
-                        <PlanArt art={art} />
-                      </div>
-                    )}
+                  )}
+                  <div class="text">
+                    <h3>{name}</h3>
+                    <p>{description}</p>
                   </div>
                 </li>
               ))}
@@ -92,16 +66,8 @@ const stages = [
 <style>
   main {
     --ridge: clamp(44px, 8vw, 116px);
-    --rail: 52px;
     padding-top: clamp(32px, 5vw, 64px);
   }
-  .date {
-    margin-top: 8px;
-    font-size: 14px;
-    text-align: center;
-    color: var(--ink-soft);
-  }
-
   .land {
     --land: #d3f3e7;
     position: relative;
@@ -118,125 +84,36 @@ const stages = [
     fill: var(--land);
   }
 
-  .timeline {
-    width: min(100% - 40px, 800px);
-    margin-inline: auto;
+  .stages {
+    display: grid;
+    gap: clamp(56px, 7vw, 88px);
   }
-  .row {
-    --dot: 18px;
-    --dot-top: 28px;
-    position: relative;
-    padding: 0 0 20px var(--rail);
-  }
-  .row::before {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    left: 18px;
-    border-left: 4px dashed #4bb891;
-  }
-  .decided .row::before,
-  .now::before {
-    border-left-style: solid;
-    border-color: var(--green);
-  }
-  .row::after {
-    content: "";
-    position: absolute;
-    top: var(--dot-top);
-    left: 20px;
-    box-sizing: border-box;
-    width: var(--dot);
-    height: var(--dot);
-    border: 4px solid #4bb891;
-    border-radius: 50%;
-    background: #fff;
-    translate: -50% 0;
-  }
-  .decided .row::after {
-    border-color: var(--green);
-  }
-
-  .now {
-    display: flex;
-    align-items: center;
-    min-height: 56px;
-    padding-bottom: 0;
-  }
-  .now::before {
-    top: 50%;
-  }
-  .now::after {
-    content: none;
-  }
-  .now svg {
-    position: absolute;
-    left: 20px;
-    width: 48px;
-    translate: -50% 0;
-    filter: drop-shadow(0 4px 6px rgb(8 60 42 / 0.25));
-  }
-  .now a {
-    color: var(--green);
-    font-weight: 700;
-    text-decoration: none;
-  }
-  @media (hover: hover) {
-    .now a:hover {
-      text-decoration: underline;
-    }
-  }
-
-  .stage {
-    --dot: 28px;
-    --dot-top: calc(48px + (1.4 * clamp(24px, 3vw, 32px) - var(--dot)) / 2);
-    padding-block: 48px 20px;
-  }
-  .stage h2 {
-    font-size: clamp(24px, 3vw, 32px);
-    line-height: 1.4;
+  h2 {
     text-align: left;
   }
-  .stage p {
-    color: #2f5546;
-  }
-  .decided .stage::after {
-    background: var(--green);
-  }
-
-  li:last-child {
-    padding-bottom: 0;
-  }
-  .card {
+  .stages ul {
     display: grid;
-    gap: 16px;
-    padding: 20px;
-    border-radius: 24px;
-    background: #fff;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 20px;
+    margin-top: var(--below-heading);
   }
-  .text p {
-    margin-top: 4px;
-    color: var(--ink-soft);
+  .stages li {
+    padding: 16px;
+    border-radius: var(--panel);
+    background: #fff;
   }
   .art {
     overflow: hidden;
     aspect-ratio: 400 / 190;
-    border-radius: 14px;
+    border-radius: calc(var(--panel) - 12px);
     background: var(--mint-wash);
   }
-  @media (min-width: 720px) {
-    main {
-      --rail: 72px;
-    }
-    .card {
-      grid-template-columns: 1fr 240px;
-      align-items: center;
-      gap: 28px;
-      padding-left: 28px;
-    }
-    .text:only-child {
-      grid-column: 1 / -1;
-    }
+  .text {
+    padding: 16px 8px 8px;
+  }
+  .text p {
+    margin-top: 4px;
+    color: var(--ink-soft);
   }
 
   .request {

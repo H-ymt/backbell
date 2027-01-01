@@ -1,10 +1,6 @@
-import type { DateText } from "./date";
-
 export type Art = "spaces" | "windows" | "brew" | "unread";
 
 export type Plan = { name: string; description: string; art?: Art };
-
-export const UPDATED: DateText = "2027-01-02";
 
 export const building: Plan[] = [];
 

@@ -16,8 +16,13 @@ import Layout from "../layouts/Layout.astro";
     <div class="wrap">
       <PageTitle>更新履歴</PageTitle>
       <ol>
-        {releases.map(({ version, date, summary, changes }) => (
+        {releases.map(({ version, date, summary, changes }, index) => (
           <li>
+            {index === 0 && (
+              <svg aria-hidden="true">
+                <use href="#app-icon" />
+              </svg>
+            )}
             <h2>バージョン {version}</h2>
             <p class="date">
               {date ? <time datetime={date}>{formatDate(date)}</time> : "公開準備中"}
@@ -33,7 +38,7 @@ import Layout from "../layouts/Layout.astro";
       </ol>
       <p class="more">
         <a href="/roadmap/">
-          これから作るものを見る
+          ロードマップを見る
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M4 10H16M11 5L16 10L11 15" />
           </svg>
@@ -51,14 +56,43 @@ import Layout from "../layouts/Layout.astro";
     max-width: 760px;
   }
   ol {
-    display: grid;
-    gap: 20px;
     margin-top: var(--below-heading);
   }
   ol > li {
-    padding: clamp(24px, 4vw, 36px);
-    border-radius: var(--panel);
-    background: var(--mint-wash);
+    position: relative;
+    padding: 0 0 clamp(40px, 6vw, 56px) clamp(56px, 8vw, 72px);
+  }
+  ol > li:last-child {
+    padding-bottom: 0;
+  }
+  ol > li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 16px;
+    bottom: -16px;
+    left: 18px;
+    width: 4px;
+    background: #93e6c8;
+  }
+  ol > li:not(:first-child)::after {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 11px;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 4px solid var(--green);
+    border-radius: 50%;
+    background: #fff;
+  }
+  ol svg {
+    position: absolute;
+    z-index: 1;
+    top: -4px;
+    left: 0;
+    width: 40px;
+    height: 40px;
   }
   h2 {
     font-size: 22px;
