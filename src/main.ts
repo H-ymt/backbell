@@ -1,6 +1,7 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { appIcon } from "./app-icon";
 import { appearanceScene, type Scheme } from "./appearance-scene";
 import { icon } from "./icons";
 import {
@@ -84,6 +85,7 @@ function renderShell(): void {
     <div class="shell">
       <aside class="sidebar">
         <div class="sidebar-brand" data-tauri-drag-region>
+          ${appIcon}
           <h1>Backbell</h1>
           <p>Backlog 非公式</p>
         </div>
@@ -111,10 +113,10 @@ function renderShell(): void {
         <header class="topbar" data-tauri-drag-region>
           <h2 id="page-title">お知らせ</h2>
           <div class="quick-actions" id="quick-actions">
-            <button type="button" id="check-now">今すぐ確認</button>
+            <button type="button" class="ghost" id="check-now">今すぐ確認</button>
             <div class="pause-group">
-              <button type="button" class="secondary" id="toggle-pause">一時停止</button>
-              <button type="button" class="secondary snooze-trigger" id="snooze-trigger" title="時間指定で一時停止" aria-label="時間指定で一時停止" aria-haspopup="menu" aria-expanded="false">${icon("chevron-down", 12)}</button>
+              <button type="button" class="ghost" id="toggle-pause">一時停止</button>
+              <button type="button" class="ghost snooze-trigger" id="snooze-trigger" title="時間指定で一時停止" aria-label="時間指定で一時停止" aria-haspopup="menu" aria-expanded="false">${icon("chevron-down", 12)}</button>
               <div class="snooze-menu" id="snooze-menu" role="menu" hidden>
                 <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="30">30分</button>
                 <button type="button" class="snooze-option" role="menuitem" data-snooze-minutes="60">1時間</button>
@@ -399,7 +401,6 @@ function applyEmptyState(
     status.lastCheckedAt !== null &&
     status.kind !== "missing_key" &&
     monitorLabel(status) !== "エラー";
-  el("check-now").classList.toggle("secondary", !settings.apiKeySet);
   el("connect-prompt").hidden = !empty || settings.apiKeySet;
   el("notifications-empty").hidden = !empty || !settings.apiKeySet || !checked;
 }
