@@ -8,7 +8,7 @@
 - `error-auth`: 401 または 403。お知らせの画面に「設定を開く」が出る。
 - `error-rate-limit`: 429。
 - `error-network`: 接続が切れた。
-- `error-recover`: 原因がなくなると、次の確認で「自動確認はオン」に戻る。一時停止中は「一時停止中」のまま。
+- `error-recover`: 原因がなくなると、次の確認で「自動確認中」に戻る。一時停止中は「一時停止中」のまま。
 
 ## How to get to it (user POV)
 
@@ -20,7 +20,7 @@
 キー未設定は、起動直後に確かめる。
 
 ```bash
-control-backbell wait-text "APIキーが設定されていません"
+control-backbell wait-text "API キーが設定されていません"
 control-backbell capture error-states/missing-key
 ```
 
@@ -38,7 +38,7 @@ control-backbell mock drop && control-backbell click "今すぐ確認"
 control-backbell wait-text "ネットワークエラー"
 control-backbell capture error-states/network
 control-backbell mock ok && control-backbell click "今すぐ確認"
-control-backbell wait-text "自動確認はオン"
+control-backbell wait-text "自動確認中"
 control-backbell capture error-states/recover
 ```
 
@@ -46,11 +46,11 @@ control-backbell capture error-states/recover
 
 | 原因 | サイドバー | メニューバーの状態の行 |
 |---|---|---|
-| キー未設定 | 未設定 | APIキー未設定 |
+| キー未設定 | 未設定 | API キー未設定 |
 | 401 / 403 | エラー | 認証エラー |
 | 429 | エラー | レート制限 |
 | 接続が切れた | エラー | ネットワークエラー |
-| 復旧 | 自動確認はオン | 自動確認はオン |
+| 復旧 | 自動確認中 | 自動確認中 |
 
 一覧に未読が残っていると、状態の行の後ろに「（未読 2 件）」が付く。
 

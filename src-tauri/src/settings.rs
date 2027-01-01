@@ -5,9 +5,44 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tauri::Theme;
 
-pub const MIN_POLL_INTERVAL_SECS: u64 = 10;
-pub const DEFAULT_POLL_INTERVAL_SECS: u64 = 10;
 const SETTINGS_FILE: &str = "settings.json";
+
+/// 確認間隔の選択肢。値は秒数。
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(from = "u64", into = "u64")]
+pub enum PollInterval {
+    #[default]
+    TenSeconds = 10,
+    ThirtySeconds = 30,
+    OneMinute = 60,
+    ThreeMinutes = 180,
+    FiveMinutes = 300,
+}
+
+impl PollInterval {
+    pub fn as_secs(self) -> u64 {
+        self as u64
+    }
+}
+
+impl From<PollInterval> for u64 {
+    fn from(interval: PollInterval) -> Self {
+        interval.as_secs()
+    }
+}
+
+/// 選択肢にない秒数は、それより長い直近の選択肢に寄せる。失敗にすると、設定ファイル全体が初期値に戻る。
+impl From<u64> for PollInterval {
+    fn from(secs: u64) -> Self {
+        match secs {
+            0..=10 => Self::TenSeconds,
+            11..=30 => Self::ThirtySeconds,
+            31..=60 => Self::OneMinute,
+            61..=180 => Self::ThreeMinutes,
+            _ => Self::FiveMinutes,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -72,30 +107,18 @@ impl AssignedNotice {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub host: String,
     /// キーチェーンから読む。ファイルには書かない。
     #[serde(skip)]
     pub api_key: String,
-    pub poll_interval_secs: u64,
+    pub poll_interval_secs: PollInterval,
     #[serde(default)]
     pub appearance: Appearance,
     #[serde(default)]
     pub assigned_notice: AssignedNotice,
-}
-
-impl Default for Settings {
-    fn default() -> Self {
-        Self {
-            host: String::new(),
-            api_key: String::new(),
-            poll_interval_secs: DEFAULT_POLL_INTERVAL_SECS,
-            appearance: Appearance::default(),
-            assigned_notice: AssignedNotice::default(),
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -103,8 +126,7 @@ impl Default for Settings {
 pub struct PublicSettings {
     pub host: String,
     pub api_key_set: bool,
-    pub poll_interval_secs: u64,
-    pub min_poll_interval_secs: u64,
+    pub poll_interval_secs: PollInterval,
     pub notify_assigned: bool,
 }
 
@@ -114,19 +136,9 @@ impl Settings {
             host: self.host.clone(),
             api_key_set: !self.api_key.trim().is_empty(),
             poll_interval_secs: self.poll_interval_secs,
-            min_poll_interval_secs: MIN_POLL_INTERVAL_SECS,
             notify_assigned: self.assigned_notice.is_on(),
         }
     }
-}
-
-pub fn validate_poll_interval(secs: u64) -> Result<(), String> {
-    if secs < MIN_POLL_INTERVAL_SECS {
-        return Err(format!(
-            "確認間隔は {MIN_POLL_INTERVAL_SECS} 秒以上にしてください"
-        ));
-    }
-    Ok(())
 }
 
 /// 普段の設定と分けて動かすときの保存先。
@@ -186,9 +198,18 @@ mod tests {
     use std::fs;
 
     #[test]
-    fn rejects_interval_below_guard() {
-        assert!(validate_poll_interval(9).unwrap_err().contains("10"));
-        assert!(validate_poll_interval(10).is_ok());
+    fn interval_outside_choices_is_rounded_up_without_losing_other_values() {
+        let dir = tempfile::tempdir().unwrap();
+        for (saved, expected) in [(45, 60), (200, 300), (900, 300)] {
+            fs::write(
+                dir.path().join(SETTINGS_FILE),
+                format!(r#"{{"host":"example.backlog.jp","pollIntervalSecs":{saved}}}"#),
+            )
+            .unwrap();
+            let settings = load_settings(dir.path());
+            assert_eq!(settings.host, "example.backlog.jp");
+            assert_eq!(settings.poll_interval_secs.as_secs(), expected);
+        }
     }
 
     #[test]
@@ -201,7 +222,7 @@ mod tests {
         .unwrap();
         let settings = load_settings(dir.path());
         assert_eq!(settings.host, "example.backlog.jp");
-        assert_eq!(settings.poll_interval_secs, 180);
+        assert_eq!(settings.poll_interval_secs, PollInterval::ThreeMinutes);
         assert_eq!(settings.appearance, Appearance::System);
         assert!(settings.assigned_notice.is_on());
     }

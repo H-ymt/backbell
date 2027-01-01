@@ -97,10 +97,11 @@ def cmd_build(_: argparse.Namespace) -> None:
     )
 
 
-def start_app(state: dict) -> None:
+def start_app(state: dict, at_login: bool = False) -> None:
+    """`at_login` は、ログイン時の自動起動と同じ引数を付ける。"""
     with (SCRATCH / "app.log").open("a") as log:
         app = subprocess.Popen(
-            [str(BINARY)],
+            [str(BINARY), *(["--autostart"] if at_login else [])],
             env={
                 **os.environ,
                 "BACKLOG_NOTIFY_DATA_DIR": str(DATA_DIR),
@@ -167,7 +168,7 @@ def cmd_launch(_: argparse.Namespace) -> None:
     )
     # 起動直後の確認が終わる前は状態の表示が変わるので、操作させない。
     wait_until(
-        lambda: "APIキーが設定されていません" in ax("tree", str(state["appPid"]), check=False).stdout,
+        lambda: "API キーが設定されていません" in ax("tree", str(state["appPid"]), check=False).stdout,
         10,
         "起動直後の確認が終わらない",
     )
@@ -175,16 +176,31 @@ def cmd_launch(_: argparse.Namespace) -> None:
     print(json.dumps({"ready": True, "evidence": str(evidence)}, ensure_ascii=False))
 
 
-def cmd_restart(_: argparse.Namespace) -> None:
-    """データとモックを残してアプリだけ起動し直す。設定済みならウィンドウは出ないので、トレイを待つ。"""
+def cmd_restart(args: argparse.Namespace) -> None:
+    """データとモックを残してアプリだけ起動し直す。
+
+    既定はログイン時の自動起動と同じで、設定済みならウィンドウは出ないので、トレイを待つ。
+    `--opened` は利用者が開いたときと同じで、ウィンドウが出るのを待つ。
+    """
     state = load_state()
     stop(state, "appPid")
-    start_app(state)
-    wait_until(
-        lambda: "お知らせを開く" in ax("tray-tree", str(state["appPid"]), check=False).stdout,
-        20,
-        "メニューバーの項目が表示されない",
-    )
+    start_app(state, at_login=not args.opened)
+    if args.opened:
+        wait_until(
+            lambda: READY_TEXT in ax("tree", str(state["appPid"]), check=False).stdout,
+            20,
+            "画面の中身が表示されない",
+        )
+    else:
+        wait_until(
+            lambda: "お知らせを開く" in ax("tray-tree", str(state["appPid"]), check=False).stdout,
+            20,
+            "メニューバーの項目が表示されない",
+        )
+
+
+def cmd_reopen(_: argparse.Namespace) -> None:
+    app_ax("reopen")
 
 
 def cmd_doctor(_: argparse.Namespace) -> None:
@@ -304,7 +320,8 @@ def main() -> None:
 
     command("build", cmd_build)
     command("launch", cmd_launch)
-    command("restart", cmd_restart)
+    command("restart", cmd_restart, ("--opened", {"action": "store_true"}))
+    command("reopen", cmd_reopen)
     command("doctor", cmd_doctor)
     command("click", cmd_click, ("name", {}))
     command("fill", cmd_fill, ("name", {}), ("value", {}))

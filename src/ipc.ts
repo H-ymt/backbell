@@ -4,6 +4,7 @@ import type {
   AppStatus,
   ConnectionTestResult,
   NotificationItem,
+  PollIntervalSecs,
   PublicSettings,
   Reminder,
   RemindWhen,
@@ -13,7 +14,7 @@ export interface CommandMap {
   get_settings: { args: undefined; result: PublicSettings };
   set_host: { args: { host: string }; result: PublicSettings };
   set_api_key: { args: { apiKey: string }; result: PublicSettings };
-  set_poll_interval: { args: { secs: number }; result: PublicSettings };
+  set_poll_interval: { args: { secs: PollIntervalSecs }; result: void };
   set_notify_assigned: { args: { enabled: boolean }; result: void };
   get_appearance: { args: undefined; result: Appearance };
   set_appearance: { args: { appearance: Appearance }; result: void };

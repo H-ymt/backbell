@@ -58,11 +58,11 @@ impl PollStatusKind {
             Self::Idle => "待機中",
             Self::Polling => "確認中",
             Self::Paused => "一時停止中",
-            Self::MissingKey => "APIキー未設定",
+            Self::MissingKey => "API キー未設定",
             Self::AuthError => "認証エラー",
             Self::NetworkError => "ネットワークエラー",
             Self::RateLimited => "レート制限",
-            Self::Ok => "自動確認はオン",
+            Self::Ok => "自動確認中",
             Self::Error => "エラー",
         }
     }
