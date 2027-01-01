@@ -1,6 +1,8 @@
+import type { DateText } from "./date";
+
 type Release = {
   version: string;
-  date?: `${number}-${number}-${number}`;
+  date?: DateText;
   summary: string;
   changes: string[];
 };

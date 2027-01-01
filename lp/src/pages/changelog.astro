@@ -2,12 +2,8 @@
 import { releases } from "../changelog";
 import PageTitle from "../components/PageTitle.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import { formatDate } from "../date";
 import Layout from "../layouts/Layout.astro";
-
-const formatDate = (date: string) => {
-  const [year, month, day] = date.split("-").map(Number);
-  return `${year}年${month}月${day}日`;
-};
 ---
 
 <Layout
@@ -35,6 +31,14 @@ const formatDate = (date: string) => {
           </li>
         ))}
       </ol>
+      <p class="more">
+        <a href="/roadmap/">
+          これから作るものを見る
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 10H16M11 5L16 10L11 15" />
+          </svg>
+        </a>
+      </p>
     </div>
   </main>
 </Layout>

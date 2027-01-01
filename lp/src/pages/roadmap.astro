@@ -1,0 +1,359 @@
+---
+import { releases } from "../changelog";
+import PageTitle from "../components/PageTitle.astro";
+import PlanArt from "../components/PlanArt.astro";
+import Road from "../components/Road.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import { formatDate } from "../date";
+import Layout from "../layouts/Layout.astro";
+import { building, considering, declined, next, UPDATED } from "../roadmap";
+
+const stages = [
+  { title: "作っています", note: "いま手を動かしています", plans: building, decided: true },
+  { title: "次に作ります", note: "作ることを決めています", plans: next, decided: true },
+  {
+    title: "考えています",
+    note: "作るかどうかは、まだ決めていません",
+    plans: considering,
+    decided: false,
+  },
+].filter(({ plans }) => plans.length > 0);
+---
+
+<Layout
+  title="ロードマップ: Backbell"
+  ogTitle="ロードマップ: Backbell"
+  description="Backbell でこれから作るもの、考えているもの、やらないことをまとめています。"
+>
+  <SiteHeader />
+  <main>
+    <div class="wrap intro">
+      <PageTitle>
+        <span class="phrase">Backbell の</span>
+        <wbr />
+        <span class="phrase">これから</span>
+      </PageTitle>
+      <p class="lead">予定は変わることがあり、時期はお約束できません</p>
+      <p class="date">
+        最終更新日 <time datetime={UPDATED}>{formatDate(UPDATED)}</time>
+      </p>
+    </div>
+
+    <div class="trail">
+      <div class="start">
+        <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 74C220 4 470 -14 760 34S1240 92 1440 30V121H0Z" />
+        </svg>
+        <div class="leg">
+          <Road paved />
+          <a class="here" href="/changelog/">
+            いまはバージョン {releases[0].version}
+          </a>
+        </div>
+      </div>
+      <svg class="guide" viewBox="10 10 74 80" aria-hidden="true">
+        <use href="#flying-ghost" />
+      </svg>
+
+      {stages.map(({ title, note, plans, decided }) => (
+        <section class:list={["stage", { decided }]}>
+          <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 40C260 120 560 110 820 62S1260 -10 1440 50V121H0Z" />
+          </svg>
+          <div class="leg milestone">
+            <Road paved={decided} />
+            <div class="post">
+              <h2>{title}</h2>
+              <p>{note}</p>
+            </div>
+          </div>
+          <ul>
+            {plans.map(({ name, description, art }, index) => (
+              <li class="leg">
+                <Road side={index % 2 === 0 ? "right" : "left"} paved={decided} />
+                <div class="sign">
+                  {art && (
+                    <div class="art">
+                      <PlanArt art={art} />
+                    </div>
+                  )}
+                  <h3>{name}</h3>
+                  <p>{description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+
+    <section class="declined">
+      <svg class="ridge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 70C260 -10 560 -10 860 40C1140 86 1300 60 1440 20V121H0Z" />
+      </svg>
+      <div class="wrap">
+        <h2>やらないこと</h2>
+        <ul>
+          {declined.map(({ name, reason }) => (
+            <li>
+              <h3>{name}</h3>
+              <p>{reason}</p>
+            </li>
+          ))}
+        </ul>
+        <div class="request">
+          <p>ほしい機能があれば、教えてください</p>
+          <a class="button" href="/contact/">
+            要望を送る
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  import { swayRatio, type Side } from "../trail";
+
+  const trail = document.querySelector<HTMLElement>(".trail")!;
+  const guide = document.querySelector<SVGElement>(".guide")!;
+  const roads = [...document.querySelectorAll<SVGElement>(".road")];
+
+  const follow = () => {
+    const top = trail.getBoundingClientRect().top;
+    const first = roads[0].getBoundingClientRect();
+    const last = roads.at(-1)!.getBoundingClientRect();
+    const y = Math.min(Math.max(innerHeight * 0.55, first.top - 50), last.bottom - 60);
+    const road = roads.findLast((it) => it.getBoundingClientRect().top <= y) ?? roads[0];
+    const box = road.getBoundingClientRect();
+    const progress = Math.min(Math.max((y - box.top) / box.height, 0), 1);
+    const x = swayRatio(road.dataset.side as Side, progress) * box.width;
+    guide.style.translate = `calc(-50% + ${x}px) calc(-50% + ${y - top}px)`;
+  };
+
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    addEventListener("scroll", follow, { passive: true });
+    addEventListener("resize", follow);
+    follow();
+  }
+</script>
+
+<style>
+  main {
+    --ridge: clamp(44px, 8vw, 116px);
+    padding-top: clamp(32px, 5vw, 64px);
+    overflow: clip;
+  }
+  .date {
+    margin-top: 8px;
+    font-size: 14px;
+    text-align: center;
+    color: var(--ink-soft);
+  }
+
+  .trail {
+    position: relative;
+    margin-top: 20px;
+  }
+  .start,
+  .stage,
+  .declined {
+    position: relative;
+    background: linear-gradient(var(--land), var(--land)) 0 var(--ridge) / 100% no-repeat;
+  }
+  .ridge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(var(--ridge) + 1px);
+    fill: var(--land);
+  }
+  .start {
+    --land: #74d9b4;
+    padding-top: calc(var(--ridge) * 0.6);
+  }
+  .stage {
+    --land: #d3f3e7;
+    margin-top: calc(var(--ridge) * -1);
+  }
+  .stage.decided {
+    --land: #93e6c8;
+  }
+  .leg {
+    position: relative;
+    width: min(100% - 40px, 1080px);
+    margin-inline: auto;
+  }
+
+  .start .leg {
+    display: grid;
+    place-items: end center;
+    height: calc(190px + var(--ridge));
+    padding-bottom: calc(var(--ridge) + 6px);
+  }
+  .start :global(.road) {
+    top: auto;
+    height: calc(var(--ridge) + 8px);
+  }
+  .here {
+    position: relative;
+    z-index: 2;
+    padding: 9px 20px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .here:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .guide {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 50%;
+    width: clamp(76px, 9vw, 112px);
+    translate: -50% calc(-50% + var(--ridge) * 0.6 + 98px);
+    filter: drop-shadow(0 8px 10px rgb(8 60 42 / 0.22));
+  }
+
+  .milestone {
+    display: grid;
+    justify-items: center;
+    padding-block: calc(var(--ridge) + 28px) 56px;
+  }
+  .post {
+    position: relative;
+    z-index: 2;
+    padding: 16px 32px 18px;
+    border-radius: 24px;
+    background: #fff;
+    text-align: center;
+  }
+  .decided .post {
+    background: var(--green);
+    color: #fff;
+  }
+  .post h2 {
+    font-size: clamp(24px, 3vw, 32px);
+  }
+  .post p {
+    font-size: 14px;
+  }
+
+  .stage ul {
+    padding-bottom: calc(var(--ridge) + 24px);
+  }
+  .stage li {
+    display: flex;
+    padding-bottom: 88px;
+  }
+  .stage li:last-child {
+    padding-bottom: 72px;
+  }
+  .stage li:nth-child(even) {
+    justify-content: flex-end;
+  }
+  .sign {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 12px 12px 24px;
+    border: 3px dashed #4bb891;
+    border-radius: 32px;
+    background: #f3fbf8;
+  }
+  .decided .sign {
+    border: 3px solid #fff;
+    background: #fff;
+  }
+  .decided .sign::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    inset-inline: 22%;
+    height: 44px;
+    border-inline: 12px solid var(--green);
+  }
+  .art {
+    overflow: hidden;
+    aspect-ratio: 400 / 190;
+    margin-bottom: 18px;
+    border-radius: 20px;
+    background: var(--mint-wash);
+  }
+  .sign h3,
+  .sign p {
+    padding-inline: 12px;
+  }
+  .sign p {
+    margin-top: 2px;
+    color: var(--ink-soft);
+  }
+  @media (min-width: 840px) {
+    .sign {
+      width: 43%;
+    }
+    .decided .sign {
+      width: 46%;
+    }
+    .stage li {
+      padding-bottom: 24px;
+    }
+    .stage li:last-child,
+    .decided li {
+      padding-bottom: 72px;
+    }
+  }
+
+  .declined {
+    --land: var(--green);
+    margin-top: calc(var(--ridge) * -1);
+    padding-block: calc(var(--ridge) + clamp(40px, 6vw, 80px)) clamp(56px, 7vw, 96px);
+    color: #fff;
+  }
+  .declined ul {
+    display: grid;
+    gap: 32px 48px;
+    margin-top: var(--below-heading);
+  }
+  .declined p {
+    margin-top: 6px;
+    color: #d3f3e7;
+  }
+  @media (min-width: 720px) {
+    .declined ul {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .request {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    margin-top: clamp(56px, 7vw, 88px);
+    text-align: center;
+  }
+  .request p {
+    color: #fff;
+    font-weight: 700;
+  }
+  .request .button {
+    background: #fff;
+    color: var(--green);
+  }
+  .request .button:focus-visible {
+    outline-color: var(--yellow);
+    outline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .request .button:hover {
+      background: var(--mint-wash);
+    }
+  }
+</style>
