@@ -1,0 +1,64 @@
+id: lp-no-text-wrap-pretty
+language: css
+severity: error
+message: "Safari で行末に余白を残して早く改行されるため、text-wrap: pretty は使わない。line-break: strict を使う"
+files: ["lp/**"]
+rule:
+  kind: declaration
+  all:
+    - has:
+        kind: property_name
+        regex: "^text-wrap$"
+    - has:
+        kind: plain_value
+        regex: "^pretty$"
+---
+id: lp-no-word-break-auto-phrase
+language: css
+severity: error
+message: "Safari で効かないため word-break: auto-phrase は使わない。文節の折り返しは phrases.ts と --phrase: inline-block で制御する"
+files: ["lp/**"]
+rule:
+  kind: declaration
+  all:
+    - has:
+        kind: property_name
+        regex: "^word-break$"
+    - has:
+        kind: plain_value
+        regex: "^auto-phrase$"
+---
+id: lp-no-phrase-inline-block
+language: css
+severity: error
+message: ".phrase に display: inline-block を直接指定すると左揃えの本文も行の途中で早く折り返される。display: var(--phrase, inline) を使い、中央揃えの親で --phrase: inline-block を指定する"
+files: ["lp/**"]
+rule:
+  kind: rule_set
+  all:
+    - has:
+        kind: class_selector
+        regex: '^\.phrase$'
+        stopBy: end
+    - has:
+        kind: declaration
+        stopBy: end
+        all:
+          - has:
+              kind: property_name
+              regex: "^display$"
+          - has:
+              kind: plain_value
+              regex: "^inline-block$"
+---
+id: lp-no-nbsp-in-subset-fonts
+language: js
+severity: error
+message: "U+00A0 をフォントに含めると Safari で全角幅になるため入れない"
+files: ["lp/subset-fonts.mjs"]
+rule:
+  any:
+    - kind: number
+      regex: "^(?:0[xX]0*[aA]0|160)$"
+    - kind: string
+      regex: '(?:\\[xX][aA]0|\\[uU]00[aA]0|\\u\{0*[aA]0\}|\u00a0)'

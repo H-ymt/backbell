@@ -54,6 +54,7 @@ Windows 版はビルドを確かめていません。
 
 ```bash
 pnpm --filter lp dev
+pnpm --filter lp test
 pnpm --filter lp build
 ```
 
