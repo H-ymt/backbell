@@ -1,0 +1,115 @@
+---
+import type { Art } from "../roadmap";
+
+interface Props {
+  art: Art;
+}
+const { art } = Astro.props;
+---
+
+<svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <path d="M0 140C90 104 190 112 270 132S370 144 400 132V190H0Z" fill="#c9f0e1" />
+  {art === "spaces" && (
+    <>
+      <g
+        fill="none"
+        stroke="#0b7551"
+        stroke-width="3"
+        stroke-linecap="round"
+        stroke-dasharray="1 9"
+      >
+        <path d="M222 44C190 46 172 60 158 78" />
+        <path d="M244 96H168" />
+        <path d="M222 148C192 146 172 134 160 116" />
+      </g>
+      {[
+        { x: 226, y: 20, color: "#0b7551" },
+        { x: 250, y: 72, color: "#3f86bd" },
+        { x: 226, y: 124, color: "#c8683a" },
+      ].map(({ x, y, color }) => (
+        <g transform={`translate(${x} ${y})`}>
+          <rect width="136" height="46" rx="13" fill={color} />
+          <rect x="9" y="9" width="28" height="28" rx="8" fill="#fff" />
+          <path
+            d="M16 19l3 3 5-6M16 28l3 3 5-6"
+            fill="none"
+            stroke={color}
+            stroke-width="2.600"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <rect x="47" y="14" width="56" height="7" rx="3.500" fill="#fff" />
+          <rect x="47" y="27" width="74" height="6" rx="3" fill="#fff" fill-opacity=".55" />
+        </g>
+      ))}
+      <use href="#flying-ghost" transform="translate(34 32) scale(1.3)" />
+    </>
+  )}
+  {art === "windows" && (
+    <>
+      <rect x="62" y="22" width="276" height="150" rx="14" fill="#fff" />
+      <rect x="69" y="29" width="262" height="136" rx="9" fill="#cfe3f5" />
+      <path d="M69 120C130 92 200 104 250 116S310 122 331 112V143H69Z" fill="#a9cdec" />
+      <path d="M69 143H331V156Q331 165 322 165H78Q69 165 69 156Z" fill="#fff" fill-opacity=".85" />
+      <g>
+        <rect x="163" y="148" width="12" height="12" rx="3" fill="#3f86bd" />
+        <rect x="183" y="148" width="12" height="12" rx="3" fill="#f3a978" />
+        <rect x="203" y="148" width="12" height="12" rx="3" fill="#8fa8e0" />
+        <rect x="223" y="148" width="12" height="12" rx="3" fill="#4fd1a1" />
+      </g>
+      <rect x="194" y="88" width="130" height="48" rx="8" fill="#fff" />
+      <use href="#app-icon" x="202" y="97" width="30" height="30" />
+      <rect x="240" y="102" width="66" height="7" rx="3.500" fill="#0c2a1f" />
+      <rect x="240" y="116" width="48" height="6" rx="3" fill="#cfdad5" />
+      <use href="#flying-ghost" transform="translate(84 40) scale(.86)" />
+    </>
+  )}
+  {art === "brew" && (
+    <>
+      <use href="#flying-ghost" transform="translate(228 -6) scale(1.1)" />
+      <rect x="58" y="58" width="284" height="106" rx="14" fill="#0c2a1f" />
+      <g>
+        <circle cx="78" cy="77" r="5" fill="#f0705f" />
+        <circle cx="94" cy="77" r="5" fill="#ffd84d" />
+        <circle cx="110" cy="77" r="5" fill="#4fd1a1" />
+      </g>
+      <text x="78" y="116" class="command">
+        <tspan fill="#4fd1a1">$</tspan> brew install backbell
+      </text>
+      <rect x="78" y="134" width="150" height="8" rx="4" fill="#fff" fill-opacity=".18" />
+      <rect x="78" y="134" width="96" height="8" rx="4" fill="#4fd1a1" />
+    </>
+  )}
+  {art === "unread" && (
+    <>
+      {[1, 0.75, 0.5].map((opacity, index) => (
+        <g transform={`translate(${128 + index * 6} ${14 + index * 38})`} opacity={opacity}>
+          <rect width="190" height="32" rx="10" fill="#fff" />
+          <circle cx="17" cy="16" r="5" fill="#0b7551" />
+          <rect x="32" y="8" width="78" height="6" rx="3" fill="#51665d" />
+          <rect x="32" y="19" width="116" height="5" rx="2.500" fill="#cfdad5" />
+        </g>
+      ))}
+      <g transform="translate(120 134) rotate(-4)">
+        <rect width="206" height="38" rx="12" fill="#ffd84d" />
+        <circle cx="20" cy="19" r="6" fill="#0b7551" />
+        <rect x="36" y="10" width="86" height="7" rx="3.500" fill="#0c2a1f" />
+        <rect x="36" y="23" width="128" height="5" rx="2.500" fill="#0c2a1f" fill-opacity=".3" />
+      </g>
+      <use href="#flying-ghost" transform="translate(44 76) scale(1.050)" />
+    </>
+  )}
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .command {
+    font-size: 17px;
+    font-weight: 700;
+    fill: #fff;
+  }
+</style>
