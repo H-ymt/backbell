@@ -62,7 +62,7 @@ impl PollStatusKind {
             Self::AuthError => "認証エラー",
             Self::NetworkError => "ネットワークエラー",
             Self::RateLimited => "レート制限",
-            Self::Ok => "自動確認はオン",
+            Self::Ok => "自動確認中",
             Self::Error => "エラー",
         }
     }

@@ -272,7 +272,7 @@ function monitorLabel(status: AppStatus): string {
   }
   switch (status.kind) {
     case "ok":
-      return "自動確認はオン";
+      return "自動確認中";
     case "polling":
       return "確認中";
     case "idle":

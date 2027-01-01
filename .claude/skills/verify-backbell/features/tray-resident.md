@@ -30,7 +30,7 @@ control-backbell wait-text "自動確認を一時停止しています（"
 control-backbell capture tray-resident/snoozed
 control-backbell tray                    # 「一時停止中（HH:MM まで）」と「自動確認を再開」が出る
 control-backbell click "再開"
-control-backbell wait-text "自動確認はオン"
+control-backbell wait-text "自動確認中"
 control-backbell close
 control-backbell capture tray-resident/closed   # 「表示中のウィンドウがない」で失敗する
 control-backbell doctor
@@ -44,7 +44,7 @@ control-backbell tray "再開するまで"
 control-backbell wait-text "自動確認を一時停止しています"
 control-backbell capture tray-resident/paused
 control-backbell tray "自動確認を再開"
-control-backbell wait-text "自動確認はオン"
+control-backbell wait-text "自動確認中"
 control-backbell tray "終了"
 sleep 2
 control-backbell doctor
